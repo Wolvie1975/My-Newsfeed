@@ -283,10 +283,23 @@ sudo tailscale serve --bg --https=443  http://127.0.0.1:8085
 sudo tailscale serve --bg --https=8443 http://127.0.0.1:8086
 ```
 
+Since November 10, 2026 the server is the tailnet node `mynewsfeed-new` (a different
+tailnet from the earlier `mynewsfeed-prod`); `PUBLIC_BASE_URL` and `ADMIN_BASE_URL` in
+`.env` use that name. Phones that installed the app under the old address add it again.
+
 The host doesn't resolve its own `ts.net` name; `tools/live-check.cjs` maps it to the
-Tailscale address (`TAILSCALE_IP`, else `tailscale ip -4`). Node and Playwright live in
-the VS Code dev container, which has no Tailscale CLI, so run the check there as
-`TAILSCALE_IP=<tailscale ip -4 on the host> node tools/live-check.cjs`.
+Tailscale address (`TAILSCALE_IP`, else `tailscale ip -4`). Serve answers only on the
+host's network, and the host has no Node, so run the live check from a throwaway
+host-network container of the dev container's image, then the SQL clean-up from the
+host (that image has no docker CLI):
+
+```bash
+img=$(docker inspect <dev container> --format '{{.Config.Image}}')
+docker run --rm --network host -v ~/DotNet_Projects:/workspaces/DotNet_Projects \
+  -e TAILSCALE_IP=$(tailscale ip -4) "$img" bash -lc 'cd /workspaces/DotNet_Projects/My-Newsfeed &&
+  npx playwright install --with-deps chromium-headless-shell >/dev/null && node tools/live-check.cjs'
+tools/sql/cleanup-zz.sh <Start (UTC) from test-results/live/summary.md> --apply
+```
 
 On Android, connect Tailscale, open the HTTPS address in Chrome, and use Install app /
 Add to Home screen. The manifest launches Home standalone. The service worker caches

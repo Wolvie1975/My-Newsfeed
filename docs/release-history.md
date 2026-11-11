@@ -6,6 +6,34 @@ not permanent acceptance totals. Recorded rollback tags describe those deploymen
 verify an image still exists before using it. Runtime configuration and persistent
 keys were preserved by the documented releases unless otherwise stated.
 
+## Server move: new SQL container, host Tailscale and tailnet name — November 10, 2026 (America/Chicago)
+
+The server was rebuilt: SQL Server now runs as `mssql-server-2025` (alias `sql2025` on `dev-bridge`, now
+172.20.0.0/16, data on a host bind mount), Tailscale runs on the host as node `mynewsfeed-new` on a different
+tailnet, and no earlier rollback images survived. `545c2af` (web, admin) was deployed at 2026-11-10T22:27:23Z;
+its live check then failed because `tools/sql` and `live-check.cjs` looked for the old `sql2025` and `tailscale`
+containers, and the private HTTPS site was down (no Serve configuration on the host).
+
+Fixes:
+- Host: Tailscale Serve restored by the owner (443 → 8085 web, 8443 → 8086 admin). `.env`:
+  `REVERSE_PROXY_IP=172.20.0.1` (was empty); `PUBLIC_BASE_URL`/`ADMIN_BASE_URL` moved to the new tailnet name.
+- `549f6ca` Ops: follow the server's new SQL container and host Tailscale. `tools/sql/lib.sh` defaults to
+  `mssql-server-2025` (falls back to `sql2025`); `live-check.cjs` takes the Tailscale address from `TAILSCALE_IP`
+  or the host CLI; confirm-first permission for `docker exec mssql-server-2025`; DEPLOY.md updated; `EventsTests`
+  NFL test reuses the real `espn-nfl` feed the test copy now holds instead of inserting a duplicate.
+
+Verification: full `tools/verify.sh` passed (6/6: build, 1,158 tests, js unit, css check, lint, format).
+`tools/live-check.cjs` (2026-11-11T01:16:27Z, against the new name, from a host-network container): health 2/2,
+admin 53/53, public 176/176 (22 pages × 320/390/430/1440px × light/dark); 390px light/dark screenshots inspected
+(Home, Sports). Its SQL clean-up step couldn't run in that container (no docker CLI), so `cleanup-zz.sh` ran from
+the host: 0 `zz` profiles, 0 unassigned devices since start, admin profile Jason (Id 219). No real-device check.
+
+Deployment: commit `549f6ca94ae3` via `deployment/deploy.sh --env-change` at 2026-11-11T00:33:44Z.
+- mynewspaper-web:549f6ca94ae3 (`9ce427ac621a`): healthy, env changed as intended: ReverseProxy__KnownProxies__0, /version {"commit":"549f6ca94ae37ae419922b3546386b779d07f9cd","builtAt":"2026-11-11T00:33:44Z"}
+  Rollback: `deployment/rollback.sh 549f6ca94ae3 web` → mynewspaper-web:before-549f6ca94ae3 (`928ca004f8bf`)
+- mynewspaper-admin:549f6ca94ae3 (`74b1a2d8f28d`): healthy, env changed as intended: ReverseProxy__KnownProxies__0, /version {"commit":"549f6ca94ae37ae419922b3546386b779d07f9cd","builtAt":"2026-11-11T00:33:44Z"}
+  Rollback: `deployment/rollback.sh 549f6ca94ae3 admin` → mynewspaper-admin:before-549f6ca94ae3 (`6517838a4f4b`)
+
 ## Sports front: keep standings divisions intact and align stat columns — November 7, 2026 (America/Chicago)
 
 Commits:
