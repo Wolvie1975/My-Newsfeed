@@ -436,6 +436,13 @@ prefix_rule(
 )
 
 prefix_rule(
+    pattern = ["docker", "exec", "mssql-server-2025"],
+    decision = "prompt",
+    justification = "Discards work or removes containers and images: confirm first (AGENTS.md)",
+    match = ["docker exec mssql-server-2025"],
+)
+
+prefix_rule(
     pattern = ["git", "push"],
     decision = "forbidden",
     justification = "The user pushes to GitHub themselves; volumes hold keys and data",

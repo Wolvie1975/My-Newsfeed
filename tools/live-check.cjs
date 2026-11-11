@@ -14,7 +14,7 @@
 //
 // Addresses and the admin password come from the environment or .env (PUBLIC_BASE_URL, ADMIN_BASE_URL,
 // ADMIN_PASSWORD); nothing secret is printed. When the tailnet name doesn't resolve here, it is mapped to the
-// Tailscale container's address. Results and screenshots go to test-results/live/ (summary.md for release history).
+// host's Tailscale address (`tailscale ip -4`; the `tailscale` container used before November 10, 2026, if present). Results and screenshots go to test-results/live/ (summary.md for release history).
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
 const dns = require('node:dns').promises;
@@ -93,17 +93,33 @@ function setting(name) {
     return line ? line.slice(name.length + 1).replace(/^['"]|['"]$/g, '') : '';
 }
 
+// This server's tailnet IPv4: TAILSCALE_IP, else the host's tailscale CLI, else the old `tailscale` container.
+function tailscaleIp() {
+    const commands = [
+        ['tailscale', ['ip', '-4']],
+        ['docker', ['exec', 'tailscale', 'tailscale', 'ip', '-4']],
+    ];
+    if (process.env.TAILSCALE_IP) return process.env.TAILSCALE_IP;
+    for (const [cmd, args] of commands) {
+        try {
+            return execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'ignore'] })
+                .toString()
+                .trim()
+                .split('\n')[0];
+        } catch {
+            // try the next way
+        }
+    }
+    throw new Error('No Tailscale address: set TAILSCALE_IP, or run where `tailscale ip -4` works');
+}
+
 async function hostRules(urls) {
     const rules = [];
     for (const host of new Set(urls.map((u) => new URL(u).hostname))) {
         try {
             await dns.lookup(host);
         } catch {
-            const ip = execFileSync('docker', ['exec', 'tailscale', 'tailscale', 'ip', '-4'])
-                .toString()
-                .trim()
-                .split('\n')[0];
-            rules.push(`MAP ${host} ${ip}`);
+            rules.push(`MAP ${host} ${tailscaleIp()}`);
         }
     }
     return rules;

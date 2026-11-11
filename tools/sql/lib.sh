@@ -4,13 +4,18 @@
 # ever travels as the SQLCMDPASSWORD environment variable: never on a command line, where it would show up in
 # permission prompts, transcripts, shell history and the process list (AGENTS.md).
 #
-#   SQL_CONTAINER   container that has sqlcmd (default sql2025)
+#   SQL_CONTAINER   container that has sqlcmd (default mssql-server-2025; falls back to sql2025, its name before
+#                   November 10, 2026, when that is the one that exists)
 #   ENV_FILE        file holding SQL_CONNECTION (default <repo>/.env)
 
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-sql_container="${SQL_CONTAINER:-sql2025}"
+sql_container="${SQL_CONTAINER:-mssql-server-2025}"
+if [[ -z "${SQL_CONTAINER:-}" ]] && ! docker inspect "$sql_container" >/dev/null 2>&1 &&
+    docker inspect sql2025 >/dev/null 2>&1; then
+    sql_container="sql2025"
+fi
 env_file="${ENV_FILE:-$repo_root/.env}"
 
 die() {

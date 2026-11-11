@@ -88,7 +88,8 @@
                 "docker compose rm",
                 "rm -r",
                 "rm -rf",
-                "docker exec sql2025"
+                "docker exec sql2025",
+                "docker exec mssql-server-2025"
             ]
         },
         {
