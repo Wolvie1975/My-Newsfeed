@@ -9,7 +9,7 @@
     var kicker = Kicker ?? (WithCategory && !string.IsNullOrWhiteSpace(Item.CategoryName) ? Item.CategoryName : null);
 }
 
-<li data-news-url="@href" data-news-source="@source">
+<li data-news-url="@href" data-news-source="@source" data-parity-item>
     @if (!string.IsNullOrWhiteSpace(kicker)) { <span class="ef-headlines__kicker">@kicker</span> }
     @if (href is not null) { <a class="ef-headlines__title" href="@href" target="_blank" rel="noopener noreferrer">@title</a> }
     else { <span class="ef-headlines__title">@title</span> }

@@ -1,7 +1,7 @@
 @using myNewspaper.Web.Components.Feed
 @inject FeedDates Dates
 
-<section class="d-card d-lead" data-home-section="lead" data-home-wide data-home-lead
+<section class="d-card d-lead" data-home-section="lead" data-parity="@Parity" data-home-wide data-home-lead
          data-lead-hour="@Snapshot.Hour" data-lead-refresh-after="@Snapshot.RefreshAfterMs" aria-labelledby="h-home-lead">
     <div class="d-card__head">
         <h2 class="d-card__title" id="h-home-lead">Top story</h2>
@@ -22,7 +22,7 @@
         var title = FeedText.StripEmoji(item.Title);
         var summary = FeedText.StripEmoji(FeedQuery.Excerpt(item.Description));
         var sourceName = FeedText.SourceName(item.SourceLabel, item.SourceUrl);
-        <article class="d-lead__story @PhoneColors.ForCategory(item.CategoryName)" data-article-story="feature" data-image-layout="compact" data-news-url="@href" data-news-source="@sourceName">
+        <article class="d-lead__story @PhoneColors.ForCategory(item.CategoryName)" data-article-story="feature" data-image-layout="compact" data-news-url="@href" data-news-source="@sourceName" data-parity-item>
             @if (href is not null)
             {
                 <a class="d-lead__image" data-article-media href="@href" target="_blank" rel="noopener noreferrer" aria-label="Read: @(title.Length > 0 ? title : item.Title)">
@@ -51,4 +51,5 @@
 
 @code {
     [Parameter, EditorRequired] public HomeLeadSnapshot Snapshot { get; set; } = new(null, 0, 60000);
+    [Parameter] public string? Parity { get; set; }
 }

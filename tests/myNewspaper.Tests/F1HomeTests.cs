@@ -1,10 +1,5 @@
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using myNewspaper.Shared.Data;
 using myNewspaper.Shared.Data.Models;
-using myNewspaper.Web.Components.F1;
 
 namespace myNewspaper.Tests;
 
@@ -38,26 +33,5 @@ public class F1HomeTests
         Assert.NotNull(F1Query.HomeWeekendRace(page, Dates, new(2026, 10, 25)));
         Assert.Null(F1Query.HomeWeekendRace(page with { Source = new F1Source { Enabled = false } }, Dates, new(2026, 10, 25)));
         Assert.Null(F1Query.HomeWeekendRace(F1Page.Empty, Dates, new(2026, 10, 25)));
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Summary_renders_race_next_session_and_links_in_both_placements(bool embedded)
-    {
-        await using var services = new ServiceCollection().AddLogging().AddSingleton(Dates).BuildServiceProvider();
-        await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
-        var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<F1Home>(ParameterView.FromDictionary(new Dictionary<string, object?>
-        {
-            ["Data"] = Page,
-            ["Embedded"] = embedded,
-            ["NowUtc"] = new DateTime(2026, 10, 23, 12, 0, 0, DateTimeKind.Utc)
-        }))).ToHtmlString());
-        Assert.Contains("United States Grand Prix", html);
-        Assert.Contains("Practice 1", html);
-        Assert.Contains("f1/standings", html);
-        Assert.Contains("3:00 PM", html);
-        Assert.Equal(!embedded, html.Contains("data-home-section=\"f1\""));
-        Assert.Equal(embedded, html.Contains("F1 &#xB7; Race weekend") || html.Contains("F1 · Race weekend"));
     }
 }

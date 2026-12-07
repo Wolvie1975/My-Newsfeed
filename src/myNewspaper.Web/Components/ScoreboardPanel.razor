@@ -547,7 +547,7 @@
     {
         if (Compact)
         {
-            <article class="scoreboard-game" data-scoreboard-key="@game.Key">
+            <article class="scoreboard-game" data-scoreboard-key="@game.Key" data-parity-item>
                 <header class="scoreboard-game-heading">
                     <span class="scoreboard-competition">@CompetitionLabel(game.Sport, game.League)</span>
                     <strong class="scoreboard-status @(game.Status == "live" ? "scoreboard-live" : "")">@(game.Status == "live" ? "Live" : game.Status == "final" ? "Final" : game.Label)</strong>

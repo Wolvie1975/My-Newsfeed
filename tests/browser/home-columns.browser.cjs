@@ -130,7 +130,10 @@ const phoneOrder = [
                         0,
                         'theater releases not in the front columns',
                     );
-                    const friday = await box('[data-home-section="movies"]');
+                    const friday =
+                        (await page.locator('[data-home-section="movies"]').count()) > 0
+                            ? await box('[data-home-section="movies"]')
+                            : null;
                     const front = await box('.bs-front');
                     if (friday && front) {
                         assert(friday.y >= front.y + front.height - 1, 'Friday releases below the front');

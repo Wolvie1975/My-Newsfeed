@@ -1,7 +1,7 @@
 @using myNewspaper.Web.Components.Feed
 @using myNewspaper.Shared.Data
 
-<section class="d-card d-headline-shelf @CssClass" data-home-section="@SectionKey" aria-labelledby="@HeadingId">
+<section class="d-card d-headline-shelf @CssClass" data-home-section="@SectionKey" data-parity="@Parity" aria-labelledby="@HeadingId">
     <div class="d-card__head">
         <h2 class="d-card__title" id="@HeadingId">@Title</h2>
         <a class="d-more" href="@Href">View all <span aria-hidden="true">→</span></a>
@@ -24,7 +24,7 @@
                 var source = FeedText.SourceName(item.SourceLabel, item.SourceUrl);
                 var displayTitle = title.Length > 0 ? title : item.Title;
                 var summary = FeedText.StripEmoji(FeedQuery.Excerpt(item.Description));
-                <li data-news-url="@href" data-news-source="@source">
+                <li data-news-url="@href" data-news-source="@source" data-parity-item>
                     <div class="d-headline-shelf__body">
                         @if (ShowCategory && !string.IsNullOrWhiteSpace(item.CategoryName)) { <span class="d-headline-shelf__kicker">@item.CategoryName</span> }
                         @if (href is not null) { <a href="@href" target="_blank" rel="noopener noreferrer">@displayTitle</a> }
@@ -53,4 +53,5 @@
     [Parameter] public bool ShowCategory { get; set; }
     /// <summary>The read failed: says so instead of the empty text, so a failure isn't mistaken for no stories.</summary>
     [Parameter] public bool Unavailable { get; set; }
+    [Parameter] public string? Parity { get; set; }
 }

@@ -20,7 +20,7 @@
     </section>
 
     <div class="spf-cols">
-        <section class="spf-upcoming nf-day" aria-labelledby="tc-day-title">
+        <section class="spf-upcoming nf-day" aria-labelledby="tc-day-title" data-parity="day-so-far">
             <div class="ef-head"><h2 id="tc-day-title">The day so far</h2><a href="tech/news">All headlines <span aria-hidden="true">→</span></a></div>
             <p class="ef-note">Newest first, every tech source</p>
             @if (day.Count == 0) { <p class="ef-empty">No stories yet today.</p> }
@@ -31,7 +31,7 @@
                     var time = item.Undated ? "" : Dates.Time(item.Date);
                     var sameAsPrevious = time == previousTime;
                     previousTime = time;
-                    <li class="spf-timeline__item @PhoneColors.ForCategory(item.CategoryName)">
+                    <li class="spf-timeline__item @PhoneColors.ForCategory(item.CategoryName)" data-parity-item>
                         <span class="spf-timeline__time">@if (!sameAsPrevious) { @time } else { <span class="sr-only">@time</span> }</span>
                         <span class="spf-timeline__body">
                             <a href="@Href(item)" target="_blank" rel="noopener noreferrer">@Title(item)</a>
@@ -79,7 +79,7 @@
                     </div>
                 </article>
 
-                <CoveredList Items="@covered.Take(2).ToList()" />
+                <CoveredList Items="@covered.Take(2).ToList()" Parity="most-covered" />
             }
         </div>
 
@@ -87,7 +87,7 @@
             <h3 id="tc-latest-title" class="ef-label@(stories.Count > 1 ? "" : " sr-only")">Latest headlines</h3>
             @if (stories.Count > 1)
             {
-                <ul class="ef-headlines tc-latest-grid">
+                <ul class="ef-headlines tc-latest-grid" data-parity="headlines">
                     @foreach (var item in stories.Skip(1).Take(5)) { @Headline(item, withCategory: true) }
                 </ul>
             }
@@ -107,7 +107,7 @@
                 var items = DeskStories(category);
                 if (items.Count == 0) continue;
                 var slug = CategorySlug(category);
-                <section class="nf-desk @PhoneColors.ForCategory(category)" aria-labelledby="@($"tc-desk-{slug}")">
+                <section class="nf-desk @PhoneColors.ForCategory(category)" aria-labelledby="@($"tc-desk-{slug}")" data-parity="@($"desk-{slug}")">
                     <h2 id="@($"tc-desk-{slug}")" class="ef-label">@category</h2>
                     <ul class="ef-headlines spf-headlines">
                         @foreach (var item in items) { @Headline(item) }
@@ -118,7 +118,7 @@
         </div>
     }
     @* Tech videos: their own row under the desks, three across (six from 1920px), rather than a tall side column. *@
-    <section class="tc-videos tc-video-band" aria-labelledby="tc-videos-title">
+    <section class="tc-videos tc-video-band" aria-labelledby="tc-videos-title" data-parity="videos">
         <h2 id="tc-videos-title" class="ef-label">Tech videos</h2>
         @if (videos.Count == 0)
         {
@@ -131,7 +131,7 @@
                 {
                     var href = FeedQuery.SafeHref(video.Url);
                     var picture = VideosText.Thumbnail(video.ThumbnailUrl, video.VideoId);
-                    <article class="yt-row">
+                    <article class="yt-row" data-parity-item>
                         <a class="yt-row__thumb" href="@href" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">
                             @if (picture is not null) { <img src="@picture" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /> }
                         </a>
@@ -189,12 +189,12 @@
 
     @if (stories.Count > 1)
     {
-        <section class="mx-section" aria-labelledby="tech-top-m">
-            <div class="mx-head"><h2 id="tech-top-m">Top tech</h2><a href="tech/news">All headlines →</a></div>
+        <section class="mx-section" aria-labelledby="tech-top-m" data-parity="headlines">
+            <div class="mx-head"><h2 id="tech-top-m">Latest headlines</h2><a href="tech/news">All headlines →</a></div>
             <ol class="mx-top">
                 @foreach (var (item, i) in stories.Skip(1).Take(5).Select((s, i) => (s, i)))
                 {
-                    <li class="@PhoneColors.ForCategory(item.CategoryName)">
+                    <li class="@PhoneColors.ForCategory(item.CategoryName)" data-parity-item>
                         <span class="mx-top__n" aria-hidden="true">@(i + 1)</span>
                         <span><span class="mx-top__title"><StoryLink Item="item" /></span><span class="mx-top__meta">@Meta(item)</span></span>
                         <span class="mx-top__actions"><SaveButton Item="item" Title="@Title(item)" Source="@Source(item)" Summary="@Summary(item)" /><ShareButton Url="@item.Url" Title="@Title(item)" /></span>
@@ -208,47 +208,53 @@
     {
         <section class="mx-section" aria-labelledby="tech-covered-m">
             <div class="mx-head"><h2 id="tech-covered-m">Most covered</h2></div>
-            <CoveredList Items="@covered.Take(1).ToList()" ShowHeading="false" />
+            <CoveredList Items="@covered.Take(2).ToList()" ShowHeading="false" Parity="most-covered" />
         </section>
     }
 
     <TechJustReleased Compact="true" />
 
-    <FoldGroup Name="tech-desks" Heading="Desks" Foot="All tech headlines" FootHref="tech/news">
+    <FoldGroup Name="tech-more" Heading="More in Tech" Foot="All tech headlines" FootHref="tech/news">
+        <Fold Title="The day so far" Color="mx-c-world" Open="true" Count="@day.Count" Parity="day-so-far"
+              AllHref="tech/news" AllText="All headlines" Gist="Newest first, every tech source">
+            @if (day.Count == 0)
+            {
+                <p class="mx-empty">No stories yet today.</p>
+            }
+            else
+            {
+                <PhoneTimeline Bare="true" Heading="The day so far" Items="@day.Select(item => TimelineItem.ForStory(item, Dates, "tech/news")).ToList()" />
+            }
+        </Fold>
         @foreach (var category in NewsSections.TechCategories)
         {
             var items = DeskStories(category);
             if (items.Count == 0) continue;
-            <Fold Title="@category" Color="@PhoneColors.ForCategory(category)" Open="@(category == NewsSections.Linux)"
+            var slug = CategorySlug(category);
+            <Fold Title="@category" Color="@PhoneColors.ForCategory(category)" Count="@items.Count" Parity="@($"desk-{slug}")"
                   AllHref="@DeskHref(category)" AllText="@($"All {category}")"
                   Gist="@string.Join(" · ", items.Take(2).Select(Title))">
                 @foreach (var item in items) { @FoldRow(item) }
             </Fold>
         }
-    </FoldGroup>
-
-    @if (videos.Count > 0)
-    {
-        <section class="mx-section tc-videos-phone" aria-labelledby="tech-videos-m">
-            <div class="mx-head"><h2 id="tech-videos-m">Tech videos</h2><a href="videos?categories=tech,video-games">All videos →</a></div>
-            <ul class="tc-video-rail">
+        <Fold Title="Tech videos" Color="mx-c-local" Count="@videos.Count" CountNoun="video" Parity="videos"
+              AllHref="videos?categories=tech,video-games" AllText="All videos"
+              Gist="@(videos.Count > 0 ? $"{videos[0].ChannelName} · {videos[0].Title}" : "No recent tech videos yet.")">
+            @if (videos.Count == 0)
+            {
+                <p class="mx-empty">No recent tech videos yet.</p>
+            }
+            else
+            {
                 @foreach (var video in videos)
                 {
-                    var href = FeedQuery.SafeHref(video.Url);
-                    var picture = VideosText.Thumbnail(video.ThumbnailUrl, video.VideoId);
-                    <li class="tc-video-card">
-                        <a class="tc-video-card__thumb" href="@href" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">
-                            @if (picture is not null) { <img src="@picture" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /> }
-                            <span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"></path></svg></span>
-                        </a>
-                        <span class="tc-video-card__channel @PhoneColors.ForCategory(video.Category)">@video.ChannelName</span>
-                        <a class="tc-video-card__title" href="@href" target="_blank" rel="noopener noreferrer">@video.Title</a>
-                        <span class="tc-video-card__when">@Dates.Published(video.PublishedAt)</span>
-                    </li>
+                    <a class="mx-fold__row" href="@(FeedQuery.SafeHref(video.Url) ?? "videos?categories=tech,video-games")" target="_blank" rel="noopener noreferrer" data-parity-item>
+                        <span><b>@video.Title</b><small>@video.ChannelName · @Dates.Published(video.PublishedAt)</small></span>
+                    </a>
                 }
-            </ul>
-        </section>
-    }
+            }
+        </Fold>
+    </FoldGroup>
 </div>
 
 @code {
@@ -344,7 +350,7 @@
     private static string VideosSub(int count) => count == 1 ? "video today" : "videos today";
 
     private RenderFragment Headline(FeedItem item, bool withCategory = false) =>
-        @<li class="@PhoneColors.ForCategory(item.CategoryName)" data-news-url="@FeedQuery.SafeHref(item.Url)" data-news-source="@Source(item)">
+        @<li class="@PhoneColors.ForCategory(item.CategoryName)" data-news-url="@FeedQuery.SafeHref(item.Url)" data-news-source="@Source(item)" data-parity-item>
             @if (withCategory && !string.IsNullOrWhiteSpace(item.CategoryName)) { <span class="ef-headlines__kicker @PhoneColors.ForCategory(item.CategoryName)">@item.CategoryName</span> }
             @if (FeedQuery.SafeHref(item.Url) is { } href) { <a class="ef-headlines__title" href="@href" target="_blank" rel="noopener noreferrer">@Title(item)</a> }
             else { <span class="ef-headlines__title">@Title(item)</span> }
@@ -356,7 +362,7 @@
         </li>;
 
     private RenderFragment FoldRow(FeedItem item) =>
-        @<a class="mx-fold__row" href="@Href(item)" target="_blank" rel="noopener noreferrer">
+        @<a class="mx-fold__row" href="@Href(item)" target="_blank" rel="noopener noreferrer" data-parity-item>
             <span><b>@Title(item)</b><small>@string.Join(" · ", new[] { Source(item), item.Undated ? null : Dates.Time(item.Date) }.Where(p => p is not null))</small></span>
         </a>;
 

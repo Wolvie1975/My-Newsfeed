@@ -354,9 +354,7 @@ else
         withCategory ? item.CategoryName : null, SourceName(item), item.Undated ? null : Dates.Time(item.Date),
     }.Where(p => !string.IsNullOrEmpty(p)));
 
-    private TimelineItem Timeline(FeedItem item) => new(item.Undated ? "" : Dates.Time(item.Date), StoryTitle(item),
-        string.Join(" · ", new[] { SourceName(item), item.CategoryName }.Where(p => !string.IsNullOrEmpty(p))), null,
-        FeedQuery.SafeHref(item.Url) ?? "news/all", PhoneColors.ForCategory(item.CategoryName), External: FeedQuery.SafeHref(item.Url) is not null);
+    private TimelineItem Timeline(FeedItem item) => TimelineItem.ForStory(item, Dates);
 
     /// <summary>"Kansas City News" reads as "Kansas City" on its fold; the See all link keeps the full name.</summary>
     private static string FoldName(string name) => name.EndsWith(" News", StringComparison.Ordinal) ? name[..^5] : name;

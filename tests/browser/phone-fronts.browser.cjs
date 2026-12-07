@@ -229,8 +229,12 @@ const PERSONAL = 'mynewsfeed-personal-v1';
             ]);
             await visit(page, '/', { [PERSONAL]: JSON.stringify({ order: [], hidden: ['videos'] }) });
             const videos = page.locator('.mx-phone [data-home-section="videos"]');
-            if (await videos.count()) assert(!(await videos.isVisible()), 'hidden Videos section hides its fold');
-            else console.log('Note: no videos here; the hidden-section fold was not checked.');
+            const videoCount = await videos.count();
+            if (videoCount) {
+                for (let i = 0; i < videoCount; i++) {
+                    assert(!(await videos.nth(i).isVisible()), 'hidden Videos section hides its chip and section');
+                }
+            } else console.log('Note: no videos here; the hidden-section fold was not checked.');
             await visit(page, '/', { [PERSONAL]: JSON.stringify({ order: [], hidden: [] }) });
             await context.close();
         }

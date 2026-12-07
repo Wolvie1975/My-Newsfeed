@@ -17,7 +17,7 @@ per `tablet.css`) are untouched. All new CSS lives in a new `mobile.css` under a
 
 > **Feedback carried into these designs — keep it.**
 > - No pill chips or segmented tabs on phones. Every filter is one native `<select>` in the ribbon.
-> - Don't show everything at once. Past the lead and one short list, content folds.
+> - Don't show everything at once. Past the lead and one short list, content folds. *(Updated December 7, 2026: folds are no longer capped — an open fold shows every item desktop shows, with a count badge; Home uses one long page in desktop order with a jump bar instead of folds.)*
 > - Only one fold open at a time; the first one starts open.
 
 ---

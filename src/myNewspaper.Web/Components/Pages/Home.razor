@@ -70,7 +70,7 @@
             </section>
         }
 
-        <section class="bs-ear bs-live" aria-labelledby="h-home-live" data-home-live>
+        <section class="bs-ear bs-live" aria-labelledby="h-home-live" data-home-live data-parity="live">
             <h2 class="bs-ear__title" id="h-home-live">@(liveGames.Count > 0 ? "Live now" : "Coming up")</h2>
             <a class="d-more" href="scoreboard">Scoreboard <span aria-hidden="true">→</span></a>
             @if (unavailable.Contains(Scoreboard))
@@ -84,7 +84,7 @@
             <ul class="bs-live__list">
                 @foreach (var game in liveGames.Count > 0 ? liveGames : upcomingGames)
                 {
-                    <li>
+                    <li data-parity-item>
                         <a href="scoreboard">
                             <span class="bs-live__score">@LiveLine(game)</span>
                             <span class="bs-live__clock">@ScoreboardPanel.CompetitionLabel(game.Sport, game.League) · @(game.Active ? game.StatusText ?? game.DisplayClock ?? "Live" : game.StartsAtUtc is { } start ? Dates.Time(start) : "Time TBD")</span>
@@ -95,7 +95,7 @@
         </section>
     </div>
 
-    <section data-home-section="watch" class="bs-ear bs-watch" aria-labelledby="h-home-watch">
+    <section data-home-section="watch" data-parity="watch" class="bs-ear bs-watch" aria-labelledby="h-home-watch">
         <h2 class="bs-ear__title" id="h-home-watch">Where to watch</h2>
         <form method="get" action="watch" class="watch-search bs-watch__search" role="search" aria-label="Where to watch search">
             <label for="home-watch-query">Movie or TV title</label>
@@ -109,7 +109,7 @@
     <div class="bs-sheet">
     <div class="bs-front">
         <div class="bs-col bs-col--left">
-            <section data-home-section="sports" class="d-card d-today bs-tonight" aria-labelledby="h-tonight">
+            <section data-home-section="sports" data-parity="tonight" class="d-card d-today bs-tonight" aria-labelledby="h-tonight">
                 <div class="d-card__head"><h2 class="d-card__title" id="h-tonight">Today &amp; Tonight</h2><a class="d-more" href="events">All games <span aria-hidden="true">→</span></a></div>
                 @if (unavailable.Contains(Events)) { <p class="d-empty">Today’s games are temporarily unavailable.</p> }
                 else if (tonight.Count == 0) { <p class="d-empty">No remaining games today. View All games for upcoming fixtures.</p> }
@@ -127,7 +127,7 @@
                             @foreach (var item in items)
                             {
                                 <li class="spf-timeline__item @PhoneColors.ForSport(item.Kind)" data-home-team-item data-sports-teams="@SportsTeamPreferences.Keys(item.SchoolName, item.OpponentName)"
-                                    data-home-over="@(tonightIndex++ >= TonightLimit ? "" : null)">
+                                    data-home-over="@(tonightIndex++ >= TonightLimit ? "" : null)" data-parity-item>
                                     <span class="spf-timeline__time">@(item.StartsUtc is { } starts ? Dates.Time(starts) : item.TimeLabel)</span>
                                     <span class="spf-timeline__body">
                                         @if (item.Url is not null)
@@ -160,22 +160,26 @@
                     <a class="d-more bs-tonight__more" href="events" data-home-tonight-more>@(tonight.Count - TonightLimit) more today <span aria-hidden="true">→</span></a>
                 }
             </section>
-            @if (FoldF1)
-            {
-                <myNewspaper.Web.Components.F1.F1Home Data="homeF1" Error="@homeF1Error" NowUtc="nowUtc" />
-            }
         </div>
 
         <div class="bs-col bs-col--main">
-            <HomeLeadStory Snapshot="@lead" />
-            <HomeHeadlineShelf SectionKey="news" Title="More headlines" HeadingId="h-news" Href="news/all"
+            <HomeLeadStory Snapshot="@lead" Parity="lead" />
+            <HomeHeadlineShelf SectionKey="news" Parity="headlines" Title="More headlines" HeadingId="h-news" Href="news/all"
                                CssClass="d-news" Stories="@headlineStories" ShowCategory="true" EmptyText="More headlines will appear as new stories arrive."
                                Unavailable="@unavailable.Contains(Headlines)" />
         </div>
 
         <div class="bs-col bs-col--side">
-            @BoxOffice
-            <section data-home-section="tv" class="d-card d-episodes" aria-labelledby="h-tv">
+            @if (showBoxOfficeResults)
+            {
+                <HomeBoxOfficeResults Rows="homeBoxOffice" Weekend="@boxOfficeWeekend" Failed="homeBoxOfficeFailed" Parity="box-office" />
+            }
+            else
+            {
+                <BoxOfficeForecastSection HomeCard="true" Rows="@(homeForecasts.Movies.Where(m => m.Kind == BoxOfficeForecastQuery.Preview).ToList())"
+                    Source="@(homeForecasts.Sources.SingleOrDefault(s => s.Kind == BoxOfficeForecastQuery.Preview))" NowUtc="@nowUtc" Parity="box-office" />
+            }
+            <section data-home-section="tv" data-parity="episodes" class="d-card d-episodes" aria-labelledby="h-tv">
                 <div class="d-card__head">
                     <h2 class="d-card__title" id="h-tv">Today’s episodes @if (!unavailable.Contains(Episodes)) { <span class="d-card__count">@episodes.Count @(episodes.Count == 1 ? "episode" : "episodes")</span> }</h2>
                     <a class="d-more" href="tv">View calendar <span aria-hidden="true">→</span></a>
@@ -204,7 +208,7 @@
                             previousTime = time;
                             var link = FeedQuery.SafeHref(episode.Url);
                             var when = episode.StartsUtc is null ? "Time not confirmed" : time;
-                            <li class="ef-onscreen__item @tvDot">
+                            <li class="ef-onscreen__item @tvDot" data-parity-item>
                                 <span class="ef-onscreen__date" aria-hidden="@(firstOfSlot ? null : "true")" title="@(episode.StartsUtc is null ? "Time not confirmed" : null)">@(firstOfSlot ? time : null)</span>
                                 <span class="ef-onscreen__body">
                                     @if (!firstOfSlot || episode.StartsUtc is null) { <span class="sr-only">@when: </span> }
@@ -238,7 +242,7 @@
        rather than a tall column that left the front half-empty (concept C, November 6, 2026). *@
     @if (ShowTheatrical)
     {
-    <section data-home-section="movies" class="d-card d-movies bs-friday" aria-labelledby="h-movies">
+    <section data-home-section="movies" data-parity="friday-theaters" class="d-card d-movies bs-friday" aria-labelledby="h-movies">
         <div class="d-card__head">
             <h2 class="d-card__title" id="h-movies">Friday theater releases</h2>
             <a class="d-more" href="movies?type=theatrical">View all <span aria-hidden="true">→</span></a>
@@ -257,7 +261,7 @@
                 @foreach (var movie in movies)
                 {
                     var href = FeedQuery.SafeHref(movie.SourceUrl);
-                    <li class="d-movie">
+                    <li class="d-movie" data-parity-item>
                         <MoviePoster Url="@movie.Poster" Title="@movie.Title" Class="d-movie__poster" />
                         <div class="d-movie__body">
                             @if (movie.Date is { } date)
@@ -288,21 +292,21 @@
 
     <div class="bs-more">
         <div class="bs-col bs-col--left">
-            <section data-home-section="scoreboard" class="d-card d-scoreboard" aria-labelledby="h-home-scoreboard">
+            <section data-home-section="scoreboard" data-parity="scoreboard" class="d-card d-scoreboard" aria-labelledby="h-home-scoreboard">
                 <div class="d-card__head"><h2 class="d-card__title" id="h-home-scoreboard">Scoreboard</h2><a class="d-more" href="scoreboard">View all <span aria-hidden="true">→</span></a></div>
                 <ScoreboardPanel Compact="true" SportFilter="true" CompactShow="@ScoreboardShow" />
             </section>
-            <HomeRankings Data="homeRankings" />
+            <HomeRankings Data="homeRankings" Parity="rankings" />
         </div>
 
         <div class="bs-col bs-col--main">
-            <HomeHeadlineShelf SectionKey="sports-news" Title="Sports headlines" HeadingId="h-sports-headlines" Href="sports/news"
+            <HomeHeadlineShelf SectionKey="sports-news" Parity="sports-news" Title="Sports headlines" HeadingId="h-sports-headlines" Href="sports/news"
                                CssClass="d-sports-headlines" Stories="@sportsStories" Unavailable="@unavailable.Contains(SportsNews)" />
-            <HomeHeadlineShelf SectionKey="entertainment-news" Title="Entertainment headlines" HeadingId="h-entertainment-headlines" Href="entertainment/news"
+            <HomeHeadlineShelf SectionKey="entertainment-news" Parity="entertainment-news" Title="Entertainment headlines" HeadingId="h-entertainment-headlines" Href="entertainment/news"
                                CssClass="d-entertainment-headlines" Stories="@entertainmentStories" Unavailable="@unavailable.Contains(EntertainmentNews)" />
-            <HomeHeadlineShelf SectionKey="tech-news" Title="Tech headlines" HeadingId="h-tech-headlines" Href="tech"
+            <HomeHeadlineShelf SectionKey="tech-news" Parity="tech-news" Title="Tech headlines" HeadingId="h-tech-headlines" Href="tech"
                                CssClass="d-tech-headlines" Stories="@techStories" Unavailable="@unavailable.Contains(TechNews)" />
-            <section data-home-section="videos" class="d-card d-vids" aria-labelledby="h-vids">
+            <section data-home-section="videos" data-parity="videos" class="d-card d-vids" aria-labelledby="h-vids">
                 <div class="d-card__head">
                     <h2 class="d-card__title" id="h-vids">Latest videos <span class="d-card__count">Up to <span class="home-limit-desktop">10</span><span class="home-limit-mobile">5</span> channels · rotates hourly</span></h2>
                     <a class="d-more" href="videos">View all <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></a>
@@ -323,7 +327,7 @@
                             var href = FeedQuery.SafeHref(video.Url);
                             var picture = VideosText.Thumbnail(video.ThumbnailUrl, video.VideoId);
                             var views = VideosText.Views(video.ViewCount);
-                            <li class="d-vid">
+                            <li class="d-vid" data-parity-item>
                                 <a class="d-thumb" href="@href" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">
                                     <span class="d-thumb__ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="m21 16-5-5-8 9"></path></svg></span>
                                     @if (picture is not null)
@@ -369,24 +373,36 @@
 </div>
 </div>
 
-@* Phones: the folded front (docs/mobile-refresh-handoff.md), from the same data. Its sections carry the same
-   data-home-section keys, so a section hidden in Settings disappears here too. *@
+@* Phones: one long front in desktop order (concept A, phone-content-parity-build.md), with a jump bar and no folds.
+   Its sections carry the same data-home-section keys, so a section hidden in Settings disappears here too. *@
 <div class="mx-phone tab-phone" data-home-grid>
     <PhoneRibbon Kicker="@($"{Dates.TodayAt(nowUtc).ToString("ddd, MMM d", System.Globalization.CultureInfo.InvariantCulture)} · Kansas City edition")" Title="@Dates.Greeting(nowUtc)">
         <Extra>
-            @if (weather is { Periods.Count: > 0 } forecast)
+            @if (weather is { Periods.Count: > 0 } forecast && ForecastGlance.From(forecast.Periods) is { } glance)
             {
-                <a class="mx-weather" href="news/kansas-city">
-                    <span class="sr-only">Kansas City weather:</span>
-                    @foreach (var period in forecast.Periods.Take(4))
+                <a class="mx-weather-glance" href="news/kansas-city#local-weather">
+                    <div class="mx-weather-glance__lead">
+                        <WeatherIcon Summary="@glance.Lead.Summary" IsDaytime="@glance.Lead.IsDaytime" />
+                        <div>
+                            <span class="mx-weather-glance__name">@glance.Lead.Name in @forecast.Location</span>
+                            <span class="mx-weather-glance__temp">@glance.Lead.Temperature°@if (glance.Low is { } low) { <small> / @low°</small> }</span>
+                            <span class="mx-weather-glance__summary">@glance.Summary</span>
+                        </div>
+                    </div>
+                    @if (glance.Next.Count > 0)
                     {
-                        <span class="mx-weather__period"><span class="mx-weather__name">@ShortPeriod(period.Name)</span><WeatherIcon Summary="@period.Summary" IsDaytime="@period.IsDaytime" /><b class="mx-weather__temp">@period.Temperature°</b><span class="mx-weather__summary">@period.Summary</span></span>
+                        <div class="mx-weather-glance__next">
+                            @foreach (var period in glance.Next)
+                            {
+                                <span class="mx-weather-glance__period"><b>@ShortPeriod(period.Name)</b><WeatherIcon Summary="@period.Summary" IsDaytime="@period.IsDaytime" /><span>@period.Temperature°</span></span>
+                            }
+                        </div>
                     }
                 </a>
             }
         </Extra>
         <ChildContent>
-            <form method="get" action="watch" class="mx-ribbon__search" role="search" aria-label="Where to watch search" data-home-section="watch">
+            <form method="get" action="watch" class="mx-ribbon__search" role="search" aria-label="Where to watch search" data-home-section="watch" data-parity="watch">
                 <label for="home-watch-query-m">Where to watch</label>
                 <div>
                     <input id="home-watch-query-m" name="q" type="search" maxlength="120" placeholder="Movie or TV show…" required />
@@ -396,160 +412,257 @@
         </ChildContent>
     </PhoneRibbon>
 
-    @if (lead.Article is { } top)
-    {
-        <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Top story" data-home-section="lead">
-            @if (FeedQuery.SafeHref(top.ImageUrl) is { } image)
-            {
-                <div class="mx-block__media" data-article-media><img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /></div>
-            }
-            <span class="mx-block__kicker">@string.Join(" · ", new[] { "Top story", Source(top), top.Undated ? null : Dates.Time(top.Date) }.Where(p => !string.IsNullOrEmpty(p)))</span>
-            <h2 class="mx-block__title"><StoryLink Item="top" /></h2>
-            <div class="mx-block__actions">
-                <SaveButton Item="top" Title="@Title(top)" Source="@Source(top)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(top.Description))" Labelled="true" />
-                <ShareButton Url="@top.Url" Title="@Title(top)" Labelled="true" />
-            </div>
-        </article>
-    }
+    <nav class="mx-jump" aria-label="Jump to section">
+        <a class="nw-chip" href="#m-lead" data-home-section="lead">Top story</a>
+        <a class="nw-chip" href="#m-live" data-home-section="sports">@(liveGames.Count > 0 ? "Live now" : "Coming up")</a>
+        <a class="nw-chip" href="#m-tonight" data-home-section="sports">Tonight</a>
+        <a class="nw-chip" href="#m-headlines" data-home-section="news">Headlines</a>
+        <a class="nw-chip" href="#m-box" data-home-section="forecasts">Box office</a>
+        <a class="nw-chip" href="#m-tv" data-home-section="tv">TV</a>
+        @if (ShowTheatrical) { <a class="nw-chip" href="#m-theaters" data-home-section="movies">Theaters</a> }
+        <a class="nw-chip" href="#m-scores" data-home-section="scoreboard">Scores</a>
+        <a class="nw-chip" href="#m-top25" data-home-section="rankings">Top 25</a>
+        <a class="nw-chip" href="#m-sports" data-home-section="sports-news">Sports</a>
+        <a class="nw-chip" href="#m-ent" data-home-section="entertainment-news">Entertainment</a>
+        <a class="nw-chip" href="#m-tech" data-home-section="tech-news">Tech</a>
+        <a class="nw-chip" href="#m-videos" data-home-section="videos">Videos</a>
+    </nav>
 
-    @{ var upNext = tonight.Where(i => i.StartsUtc is null || i.StartsUtc > nowUtc).Take(6).ToList(); }
-    @if (liveGames.Count > 0 || upNext.Count > 0)
-    {
-        <div data-home-section="sports">
-            <PhoneTimeline Heading="Today &amp; Tonight" Sub="@(tonight.Count > 0 ? $"{tonight.Count} {(tonight.Count == 1 ? "game" : "games")}" : null)"
-                           Items="@upNext.Select(UpNext).ToList()" MoreText="All games and schedules" MoreHref="events">
-                @if (liveGames.Count > 0)
+    <section id="m-lead" data-home-section="lead" data-parity="lead">
+        @if (lead.Article is { } top)
+        {
+            <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Top story" data-parity-item>
+                @if (FeedQuery.SafeHref(top.ImageUrl) is { } image)
                 {
-                    <h3 class="mx-live">Live now</h3>
-                    <PhoneScoreTiles Games="liveGames" />
+                    <div class="mx-block__media" data-article-media><img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /></div>
                 }
-                @if (liveGames.Count > 0 && upNext.Count > 0) { <h3 class="mx-subhead">Up next</h3> }
-            </PhoneTimeline>
-        </div>
-    }
+                <span class="mx-block__kicker">@string.Join(" · ", new[] { "Top story", Source(top), top.Undated ? null : Dates.Time(top.Date) }.Where(p => !string.IsNullOrEmpty(p)))</span>
+                <h2 class="mx-block__title"><StoryLink Item="top" /></h2>
+                <div class="mx-block__actions">
+                    <SaveButton Item="top" Title="@Title(top)" Source="@Source(top)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(top.Description))" Labelled="true" />
+                    <ShareButton Url="@top.Url" Title="@Title(top)" Labelled="true" />
+                </div>
+            </article>
+        }
+        else
+        {
+            <div class="mx-section">
+                <div class="mx-head"><h2>Top story</h2><a href="news/all">All headlines →</a></div>
+                <p class="mx-empty">@(lead.Failed ? "The top story is temporarily unavailable." : "No headline is available right now.")</p>
+            </div>
+        }
+    </section>
 
-    @if (headlineStories.Count > 0)
-    {
-        <section class="mx-section" aria-labelledby="home-headlines-m" data-home-section="news">
-            <div class="mx-head"><h2 id="home-headlines-m">Headlines</h2><a href="news/all">View all →</a></div>
+    <section id="m-live" class="mx-section" aria-labelledby="home-live-m" data-home-section="sports" data-parity="live">
+        <div class="mx-head"><h2 id="home-live-m">@(liveGames.Count > 0 ? "Live now" : "Coming up")</h2><a href="scoreboard">Scoreboard →</a></div>
+        @if (unavailable.Contains(Scoreboard))
+        {
+            <p class="mx-empty">Today’s scoreboard is temporarily unavailable.</p>
+        }
+        else if (liveGames.Count > 0)
+        {
+            <PhoneScoreTiles Games="liveGames" />
+        }
+        else if (upcomingGames.Count > 0)
+        {
+            @foreach (var game in upcomingGames)
+            {
+                <a class="mx-fold__row" href="scoreboard" data-parity-item>
+                    <span><b>@LiveLine(game)</b><small>@ScoreboardPanel.CompetitionLabel(game.Sport, game.League) · @(game.StartsAtUtc is { } start ? Dates.Time(start) : "Time TBD")</small></span>
+                </a>
+            }
+        }
+        else
+        {
+            <p class="mx-empty">No games on today’s scoreboard.</p>
+        }
+    </section>
+
+    <section id="m-tonight" data-home-section="sports" data-parity="tonight">
+        <PhoneTimeline Heading="Today &amp; Tonight" Sub="@(tonight.Count > 0 ? $"{tonight.Count} {(tonight.Count == 1 ? "game" : "games")}" : null)"
+                       Items="@tonight.Take(TonightLimit).Select(UpNext).ToList()"
+                       MoreText="@(tonight.Count > TonightLimit ? $"{tonight.Count - TonightLimit} more today" : null)" MoreHref="events" />
+    </section>
+
+    <section id="m-headlines" class="mx-section" aria-labelledby="home-headlines-m" data-home-section="news" data-parity="headlines">
+        <div class="mx-head"><h2 id="home-headlines-m">Headlines</h2><a href="news/all">View all →</a></div>
+        @if (unavailable.Contains(Headlines))
+        {
+            <p class="mx-empty">More headlines are temporarily unavailable.</p>
+        }
+        else if (headlineStories.Count == 0)
+        {
+            <p class="mx-empty">More headlines will appear as new stories arrive.</p>
+        }
+        else
+        {
             <ol class="mx-top">
-                @foreach (var (item, i) in headlineStories.Take(3).Select((s, i) => (s, i)))
+                @foreach (var (item, i) in headlineStories.Select((s, i) => (s, i)))
                 {
-                    <li class="@PhoneColors.ForCategory(item.CategoryName)">
+                    <li class="@PhoneColors.ForCategory(item.CategoryName)" data-parity-item>
                         <span class="mx-top__n" aria-hidden="true">@(i + 1)</span>
                         <span><span class="mx-top__title"><StoryLink Item="item" /></span><span class="mx-top__meta">@string.Join(" · ", new[] { Source(item), item.CategoryName }.Where(p => !string.IsNullOrEmpty(p)))</span></span>
                         <span class="mx-top__actions"><SaveButton Item="item" Title="@Title(item)" Source="@Source(item)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(item.Description))" /><ShareButton Url="@item.Url" Title="@Title(item)" /></span>
                     </li>
                 }
             </ol>
+        }
+    </section>
+
+    @{ var previews = homeForecasts.Movies.Where(m => m.Kind == BoxOfficeForecastQuery.Preview).ToList(); }
+    <section id="m-box" class="mx-section" aria-labelledby="home-box-m" data-home-section="forecasts" data-parity="box-office">
+        <div class="mx-head"><h2 id="home-box-m">@(showBoxOfficeResults ? "Weekend box office" : "Box office forecasts")</h2><a href="box-office">@(showBoxOfficeResults ? "Box office" : "Forecasts") →</a></div>
+        @if (showBoxOfficeResults)
+        {
+            @foreach (var movie in homeBoxOffice)
+            {
+                <a class="mx-fold__row" href="box-office" data-parity-item><span><b>@movie.Title</b><small>No. @movie.Rank · weekend</small></span><span class="mx-fold__value">@Money(movie.WeekendGross)</span></a>
+            }
+        }
+        else if (previews.Count > 0)
+        {
+            @foreach (var movie in previews)
+            {
+                <a class="mx-fold__row" href="box-office" data-parity-item><span><b>@movie.Title</b><small>Forecast · this weekend</small></span><span class="mx-fold__value">@Money(movie.Low)–@Money(movie.High)</span></a>
+            }
+        }
+        else
+        {
+            <p class="mx-empty">@(homeBoxOfficeFailed ? "Box office data is temporarily unavailable." : "No box office numbers yet.")</p>
+        }
+    </section>
+
+    <section id="m-tv" data-home-section="tv" data-parity="episodes">
+        @{
+            var episodeItems = episodes
+                .OrderBy(e => e.StartsUtc is null)
+                .ThenBy(e => e.StartsUtc)
+                .Select(e =>
+                {
+                    var epLabel = e.Special ? "Special" : e.Season is { } s && e.Number is { } n ? $"S{s:00} E{n:00}" : "Episode";
+                    var time = e.StartsUtc is { } starts ? Dates.Time(starts) : "TBA";
+                    var sub = string.Join(" · ", new[] { e.Platform ?? "Network not announced", epLabel }.Where(p => !string.IsNullOrEmpty(p)));
+                    var href = FeedQuery.SafeHref(e.Url);
+                    return new myNewspaper.Web.Components.Phone.TimelineItem(time, e.SeriesTitle, sub, null, href ?? "tv", PhoneColors.ForRelease("tv"), External: href is not null);
+                }).ToList();
+        }
+        <PhoneTimeline Heading="Today’s episodes" Sub="@($"{episodes.Count} {(episodes.Count == 1 ? "episode" : "episodes")}")"
+                       Items="@episodeItems" MoreText="View calendar" MoreHref="tv" />
+    </section>
+
+    @if (ShowTheatrical)
+    {
+        <section id="m-theaters" class="mx-section" aria-labelledby="home-theaters-m" data-home-section="movies" data-parity="friday-theaters">
+            <div class="mx-head"><h2 id="home-theaters-m">Friday theater releases</h2><a href="movies?type=theatrical">View all →</a></div>
+            @if (unavailable.Contains(Movies))
+            {
+                <p class="mx-empty">Theater releases are temporarily unavailable.</p>
+            }
+            else if (movies.Count == 0)
+            {
+                <p class="mx-empty">No theater releases announced for this Friday yet.</p>
+            }
+            else
+            {
+                <div class="mx-poster-rail">
+                    @foreach (var movie in movies)
+                    {
+                        var href = FeedQuery.SafeHref(movie.SourceUrl);
+                        <article class="mx-poster-card" data-parity-item>
+                            <MoviePoster Url="@movie.Poster" Title="@movie.Title" Class="mx-poster-card__img" />
+                            <h3 class="mx-poster-card__title">
+                                @if (href is not null) { <a href="@href" target="_blank" rel="noopener noreferrer">@movie.Title</a> }
+                                else { @movie.Title }
+                            </h3>
+                            <p class="mx-poster-card__meta">@string.Join(" · ", new[] { movie.Certification, movie.Runtime is { } r ? $"{r} min" : null }.Where(x => !string.IsNullOrEmpty(x)))</p>
+                        </article>
+                    }
+                </div>
+            }
         </section>
     }
 
-    <FoldGroup Name="home-more" Heading="More today" Foot="Choose what’s on your home page" FootHref="settings">
-        @if (sportsStories.Count > 0)
+    <section id="m-scores" class="mx-section" aria-labelledby="home-scores-m" data-home-section="scoreboard" data-parity="scoreboard">
+        <div class="mx-head"><h2 id="home-scores-m">Scoreboard</h2><a href="scoreboard">View all →</a></div>
+        @if (unavailable.Contains(Scoreboard))
         {
-            <Fold Title="Sports" Section="sports-news" Color="mx-c-business" Open="true" AllHref="sports/news" AllText="All sports headlines"
-                  Gist="@string.Join(" · ", sportsStories.Take(2).Select(Title))">
-                @foreach (var item in sportsStories.Take(3)) { @StoryRow(item) }
-            </Fold>
+            <p class="mx-empty">Today’s scoreboard is temporarily unavailable.</p>
         }
-        @if (boardGames.Count > 0)
+        else if (boardGames.Count == 0)
         {
-            var liveNow = boardGames.Where(g => g.Active).ToList();
-            var shown = liveNow.Concat(boardGames.Where(g => g.Status == "upcoming")).Concat(boardGames.Where(g => !g.Active && g.Status != "upcoming")).Take(4);
-            <Fold Title="Scoreboard" Section="scoreboard" Color="mx-c-us" AllHref="scoreboard" AllText="Every score"
-                  Gist="@(liveNow.FirstOrDefault() is { } first ? $"{liveNow.Count} live now · {PhoneText.Matchup(first)} {PhoneText.Score(first)}" : $"{boardGames.Count} {(boardGames.Count == 1 ? "game" : "games")} today")">
-                @foreach (var game in shown)
-                {
-                    <a class="mx-fold__row" href="scoreboard">
-                        <span><b>@PhoneText.Matchup(game)</b><small>@ScoreboardPanel.CompetitionLabel(game.Sport, game.League) · @PhoneText.Clock(game, Dates)</small></span>
-                        @if (PhoneText.Score(game) is { } score) { <span class="mx-fold__value">@score</span> }
-                    </a>
-                }
-            </Fold>
+            <p class="mx-empty">No games on today’s scoreboard.</p>
         }
-        @if (homeRankings.Teams.Count > 0)
+        else
+        {
+            var shown = boardGames.Where(g => g.Active)
+                .Concat(boardGames.Where(g => g.Status == "upcoming"))
+                .Concat(boardGames.Where(g => !g.Active && g.Status != "upcoming"))
+                .Take(6);
+            @foreach (var game in shown)
+            {
+                <a class="mx-fold__row" href="scoreboard" data-parity-item>
+                    <span><b>@PhoneText.Matchup(game)</b><small>@ScoreboardPanel.CompetitionLabel(game.Sport, game.League) · @PhoneText.Clock(game, Dates)</small></span>
+                    @if (PhoneText.Score(game) is { } score) { <span class="mx-fold__value">@score</span> }
+                </a>
+            }
+        }
+    </section>
+
+    <section id="m-top25" class="mx-section" aria-labelledby="home-top25-m" data-home-section="rankings" data-parity="rankings">
+        <div class="mx-head"><h2 id="home-top25-m">Top 25</h2><a href="@CollegeHub.RankingsHref(homeRankings.Selected)">All 25 →</a></div>
+        @if (homeRankings.AvailabilityError is { } rankingsError)
+        {
+            <p class="mx-empty">@rankingsError</p>
+        }
+        else if (homeRankings.Teams.Count == 0)
+        {
+            <p class="mx-empty">No Top 25 rankings available.</p>
+        }
+        else
         {
             var poll = homeRankings.Poll?.PollName ?? "Top 25";
-            var big12 = homeRankings.Teams.FirstOrDefault(t => t.IsBig12 == true);
-            <Fold Title="Top 25" Section="rankings" Color="mx-c-world" AllHref="@CollegeHub.RankingsHref(homeRankings.Selected)" AllText="All 25"
-                  Gist="@($"{homeRankings.Teams[0].TeamName} No. {homeRankings.Teams[0].Rank}{(big12 is null || big12 == homeRankings.Teams[0] ? "" : $" · {big12.TeamName} No. {big12.Rank}")}")">
-                @foreach (var team in homeRankings.Teams.Take(3))
-                {
-                    <a class="mx-fold__row" href="@CollegeHub.RankingsHref(homeRankings.Selected)">
-                        <span><b>@team.TeamName</b><small>@string.Join(" · ", new[] { poll, team.Record, team.IsBig12 == true ? "Big 12" : null }.Where(p => !string.IsNullOrEmpty(p)))</small></span>
-                        <span class="mx-fold__value">@team.Rank</span>
-                    </a>
-                }
-            </Fold>
+            @foreach (var team in homeRankings.Teams)
+            {
+                <a class="mx-fold__row" href="@CollegeHub.RankingsHref(homeRankings.Selected)" data-parity-item>
+                    <span><b>@team.TeamName</b><small>@string.Join(" · ", new[] { poll, team.Record, team.IsBig12 == true ? "Big 12" : null }.Where(p => !string.IsNullOrEmpty(p)))</small></span>
+                    <span class="mx-fold__value">@team.Rank</span>
+                </a>
+            }
         }
-        @if (entertainmentStories.Count > 0)
-        {
-            <Fold Title="Entertainment" Section="entertainment-news" Color="mx-c-tech" AllHref="entertainment/news" AllText="All entertainment headlines"
-                  Gist="@string.Join(" · ", entertainmentStories.Take(2).Select(Title))">
-                @foreach (var item in entertainmentStories.Take(3)) { @StoryRow(item) }
-            </Fold>
-        }
-        @if (techStories.Count > 0)
-        {
-            <Fold Title="Tech" Section="tech-news" Color="mx-c-tech" AllHref="tech" AllText="Tech"
-                  Gist="@string.Join(" · ", techStories.Take(2).Select(Title))">
-                @foreach (var item in techStories.Take(3)) { @StoryRow(item) }
-            </Fold>
-        }
-        @if (homeBoxOffice.Count > 0)
-        {
-            <Fold Title="Box office" Section="forecasts" Color="mx-c-tech" AllHref="box-office" AllText="Box office"
-                  Gist="@($"{homeBoxOffice[0].Title}, {Money(homeBoxOffice[0].WeekendGross)}")">
-                @foreach (var movie in homeBoxOffice.Take(3))
-                {
-                    <a class="mx-fold__row" href="box-office"><span><b>@movie.Title</b><small>No. @movie.Rank · weekend</small></span><span class="mx-fold__value">@Money(movie.WeekendGross)</span></a>
-                }
-            </Fold>
-        }
-        else if (homeForecasts.Movies.Where(m => m.Kind == BoxOfficeForecastQuery.Preview).ToList() is { Count: > 0 } previews)
-        {
-            <Fold Title="Box office" Section="forecasts" Color="mx-c-tech" AllHref="box-office" AllText="Forecasts"
-                  Gist="@($"This weekend: {previews[0].Title}, {Money(previews[0].Low)}–{Money(previews[0].High)}")">
-                @foreach (var movie in previews.Take(3))
-                {
-                    <a class="mx-fold__row" href="box-office"><span><b>@movie.Title</b><small>Forecast · this weekend</small></span><span class="mx-fold__value">@Money(movie.Low)–@Money(movie.High)</span></a>
-                }
-            </Fold>
-        }
-        @if (videos.Count > 0)
-        {
-            <Fold Title="Videos" Section="videos" Color="mx-c-local" AllHref="videos" AllText="YouTube"
-                  Gist="@($"{videos.Count} new from {videos.Select(v => v.ChannelId).Distinct().Count()} channels")">
-                @foreach (var video in videos.Take(3))
-                {
-                    <a class="mx-fold__row" href="@(FeedQuery.SafeHref(video.Url) ?? "videos")" target="_blank" rel="noopener noreferrer">
-                        <span><b>@video.Title</b><small>@video.ChannelName</small></span>
-                    </a>
-                }
-            </Fold>
-        }
-        @{
-            var screens = episodes.Take(2).Select(e => (Title: e.SeriesTitle, Sub: string.Join(" · ", new[] { "Tonight", e.StartsUtc is { } t ? Dates.Time(t) : null, e.Platform }.Where(p => !string.IsNullOrEmpty(p))), Href: "tv"))
-                .Concat((ShowTheatrical ? movies : []).Take(1).Select(m => (Title: m.Title, Sub: "Friday · In theaters", Href: "movies?type=theatrical")))
-                .ToList();
-        }
-        @if (screens.Count > 0)
-        {
-            <Fold Title="Coming to screens" Section="tv" Color="mx-c-us" AllHref="tv" AllText="TV and releases"
-                  Gist="@string.Join(" · ", screens.Take(2).Select(s => s.Title))">
-                @foreach (var screen in screens)
-                {
-                    <a class="mx-fold__row" href="@screen.Href"><span><b>@screen.Title</b><small>@screen.Sub</small></span></a>
-                }
-            </Fold>
-        }
-        <Fold Title="Latest YouTube video" Section="opinion" Color="mx-c-local" AllHref="videos" AllText="All videos"
-              Gist="@(latestVideo is { } v ? $"{v.ChannelName} · {v.Title}" : latestVideoFailed ? "Temporarily unavailable" : "Follow channels to see their latest video")">
-            <HomeLatestVideo Item="@latestVideo" Failed="@latestVideoFailed" Embedded="true" />
-        </Fold>
+    </section>
 
-    </FoldGroup>
+    <section id="m-sports" class="mx-section" aria-labelledby="home-sports-m" data-home-section="sports-news" data-parity="sports-news">
+        <div class="mx-head"><h2 id="home-sports-m">Sports headlines</h2><a href="sports/news">View all →</a></div>
+        @foreach (var item in sportsStories) { @StoryRow(item) }
+    </section>
+
+    <section id="m-ent" class="mx-section" aria-labelledby="home-ent-m" data-home-section="entertainment-news" data-parity="entertainment-news">
+        <div class="mx-head"><h2 id="home-ent-m">Entertainment headlines</h2><a href="entertainment/news">View all →</a></div>
+        @foreach (var item in entertainmentStories) { @StoryRow(item) }
+    </section>
+
+    <section id="m-tech" class="mx-section" aria-labelledby="home-tech-m" data-home-section="tech-news" data-parity="tech-news">
+        <div class="mx-head"><h2 id="home-tech-m">Tech headlines</h2><a href="tech">View all →</a></div>
+        @foreach (var item in techStories) { @StoryRow(item) }
+    </section>
+
+    <section id="m-videos" class="mx-section" aria-labelledby="home-videos-m" data-home-section="videos" data-parity="videos">
+        <div class="mx-head"><h2 id="home-videos-m">Latest videos</h2><a href="videos">View all →</a></div>
+        @if (unavailable.Contains(Videos))
+        {
+            <p class="mx-empty">Videos are temporarily unavailable.</p>
+        }
+        else if (videos.Count == 0)
+        {
+            <p class="mx-empty">No videos yet. Check back soon.</p>
+        }
+        else
+        {
+            <PhoneVideoRows Items="videos" />
+        }
+    </section>
+
+    <div class="mx-foot"><a class="mx-more" href="settings">Choose what’s on your home page →</a></div>
 </div>
 
 @code {
@@ -565,9 +678,6 @@
     [SupplyParameterFromQuery(Name = "rankingSourceId")] private string? RankingSourceId { get; set; }
     [SupplyParameterFromQuery(Name = "scoreboardShow")] private string? ScoreboardShow { get; set; }
     private RankingsPage homeRankings = new([], null, null, []);
-    private F1Page homeF1 = F1Page.Empty;
-    private string? homeF1Error;
-    private bool FoldF1 => F1Query.HomeWeekendRace(homeF1, Dates, Dates.TodayAt(nowUtc)) is not null;
     // News used to live at "/", so an old bookmark like "/?category=3" is sent on to "/news/all" with its query intact.
     [SupplyParameterFromQuery(Name = "category")] private string? Category { get; set; }
     [SupplyParameterFromQuery(Name = "q")] private string? Q { get; set; }
@@ -583,8 +693,6 @@
     private IReadOnlyList<FeedItem> sportsStories = [];
     private IReadOnlyList<FeedItem> entertainmentStories = [];
     private IReadOnlyList<FeedItem> techStories = [];
-    private VideoItem? latestVideo;
-    private bool latestVideoFailed;
     private IReadOnlyList<VideoItem> videos = [];
     private IReadOnlyList<BoxOfficeMovie> homeBoxOffice = [];
     private bool homeBoxOfficeFailed;
@@ -607,10 +715,6 @@
 
         nowUtc = Clock.GetUtcNow().UtcDateTime;
         await using var db = await Factory.CreateDbContextAsync(Ct);
-        homeF1 = F1Page.Empty; homeF1Error = null;
-        try { homeF1 = await F1Query.GetAsync(db, "schedule", ct: Ct); }
-        catch (Exception ex) when (DataFailures.IsReadFailure(ex))
-        { Log.LogError(ex, "Could not read home F1 summary."); homeF1Error = "F1 data is temporarily unavailable. Please try again."; }
         try { homeRankings = await RankingsQuery.GetAsync(db, StandingsQuery.ParseSourceId(RankingSourceId), Log, Dates.TodayAt(nowUtc), ct: Ct); }
         catch (Exception ex) when (DataFailures.IsReadFailure(ex))
         { Log.LogError(ex, "Could not read home rankings."); homeRankings = new([], null, null, [], "Rankings are temporarily unavailable."); }
@@ -627,10 +731,6 @@
         sportsStories = await ReadSectionAsync(SportsNews, () => FeedQuery.GetHomeNewsAsync(db, HomeShelfCount, "sports", Ct), []);
         entertainmentStories = await ReadSectionAsync(EntertainmentNews, () => FeedQuery.GetHomeNewsAsync(db, HomeShelfCount, "entertainment", Ct), []);
         techStories = await ReadSectionAsync(TechNews, () => FeedQuery.GetHomeNewsAsync(db, HomeShelfCount, "tech", Ct), []);
-        latestVideo = null; latestVideoFailed = false;
-        try { latestVideo = (await VideosQuery.GetVideosAsync(db, Reader.Viewer, null, null, limit: 1, ct: Ct)).Items.FirstOrDefault(); }
-        catch (Exception ex) when (DataFailures.IsReadFailure(ex))
-        { Log.LogError(ex, "Could not read the latest followed YouTube video."); latestVideoFailed = true; }
         videos = await ReadSectionAsync(Videos, () => VideosQuery.GetHomeVideosAsync(db, Reader.Viewer, ct: Ct), []);
         homeForecasts = new([], []);
         homeBoxOffice = []; homeBoxOfficeFailed = false; showBoxOfficeResults = false;
@@ -707,7 +807,7 @@
 
     private RenderFragment StoryRow(FeedItem item) => __builder =>
     {
-        <a class="mx-fold__row" href="@(FeedQuery.SafeHref(item.Url) ?? "news")" target="_blank" rel="noopener noreferrer">
+        <a class="mx-fold__row" href="@(FeedQuery.SafeHref(item.Url) ?? "news")" target="_blank" rel="noopener noreferrer" data-parity-item>
             <span><b>@Title(item)</b><small>@string.Join(" · ", new[] { Source(item), item.CategoryName }.Where(p => !string.IsNullOrEmpty(p)))</small></span>
         </a>
     };
@@ -729,19 +829,6 @@
     private static string Money(long dollars) => dollars >= 1_000_000
         ? "$" + (dollars / 1_000_000m).ToString(dollars >= 100_000_000 ? "0" : "0.0", System.Globalization.CultureInfo.InvariantCulture) + "M"
         : "$" + (dollars / 1_000m).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "K";
-
-    private RenderFragment BoxOffice => __builder =>
-    {
-        if (showBoxOfficeResults)
-        {
-            <HomeBoxOfficeResults Rows="homeBoxOffice" Weekend="@boxOfficeWeekend" Failed="homeBoxOfficeFailed" />
-        }
-        else
-        {
-            <BoxOfficeForecastSection HomeCard="true" Rows="@(homeForecasts.Movies.Where(m => m.Kind == BoxOfficeForecastQuery.Preview).ToList())"
-                Source="@(homeForecasts.Sources.SingleOrDefault(s => s.Kind == BoxOfficeForecastQuery.Preview))" NowUtc="@nowUtc" />
-        }
-    };
 
     private const int TonightLimit = 5;
     private const int HomeNewsCount = 15;

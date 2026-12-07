@@ -17,13 +17,13 @@
         <div class="nf-brief__tiles">@Tiles</div>
     </section>
 
-    <section class="spf-scores" aria-labelledby="spf-scores-title">
+    <section class="spf-scores" aria-labelledby="spf-scores-title" data-parity="scoreboard">
         <div class="ef-head"><h2 id="spf-scores-title">Today’s scores</h2><a href="scoreboard">Full scoreboard <span aria-hidden="true">→</span></a></div>
         <ScoreboardPanel Compact="true" />
     </section>
 
     <div class="spf-cols">
-        <section class="spf-upcoming" aria-labelledby="spf-up-title">
+        <section class="spf-upcoming" aria-labelledby="spf-up-title" data-parity="upcoming">
             <div class="ef-head"><h2 id="spf-up-title">Upcoming games</h2><a href="events">Schedule <span aria-hidden="true">→</span></a></div>
             <p class="ef-note">Today · @(Dates.ZoneLabel ?? "local") time · TV in bold</p>
             @if (upcoming.Count == 0) { <p class="ef-empty">No remaining games today. See the schedule for what’s next.</p> }
@@ -34,7 +34,7 @@
                     var time = item.StartsUtc is { } starts ? Dates.Time(starts) : item.TimeLabel;
                     var sameAsPrevious = time == previousUpcomingTime;
                     previousUpcomingTime = time;
-                    <li class="spf-timeline__item @PhoneColors.ForSport(item.Kind)">
+                    <li class="spf-timeline__item @PhoneColors.ForSport(item.Kind)" data-parity-item>
                         <span class="spf-timeline__time">@if (!sameAsPrevious) { @time } else { <span class="sr-only">@time</span> }</span>
                         <span class="spf-timeline__body">
                             <a href="@(item.Url ?? "events")" target="@(item.Url is null ? null : "_blank")" rel="@(item.Url is null ? null : "noopener noreferrer")"><TonightMatchup Item="item" /></a>
@@ -53,7 +53,7 @@
                         var time = item.StartsUtc is { } starts ? Dates.Time(starts) : item.TimeLabel;
                         var sameAsPrevious = time == previousTomorrowTime;
                         previousTomorrowTime = time;
-                        <li class="spf-timeline__item @PhoneColors.ForSport(item.Kind)">
+                        <li class="spf-timeline__item @PhoneColors.ForSport(item.Kind)" data-parity-item>
                             <span class="spf-timeline__time">@if (!sameAsPrevious) { @time } else { <span class="sr-only">@time</span> }</span>
                             <span class="spf-timeline__body">
                                 <a href="@(item.Url ?? "events")" target="@(item.Url is null ? null : "_blank")" rel="@(item.Url is null ? null : "noopener noreferrer")"><TonightMatchup Item="item" /></a>
@@ -107,7 +107,7 @@
             @if (stories.Count > 1)
             {
                 <h3 class="ef-label">Latest headlines</h3>
-                <ul class="ef-headlines spf-headlines">
+                <ul class="ef-headlines spf-headlines" data-parity="headlines">
                     @foreach (var item in stories.Skip(1))
                     {
                         <HeadlineRow Item="item" WithCategory="true" />
@@ -121,36 +121,11 @@
     <div class="spf-tables" data-sports-rotation data-rotation-refresh-after="@RotationRefreshAfterMs">
         @if (standingsGroups.Count > 0 && standingsSource is { } table)
         {
-            <section class="spf-standings" aria-labelledby="spf-stand-title">
+            <section class="spf-standings" aria-labelledby="spf-stand-title" data-parity="standings">
                 <div class="ef-head"><h2 id="spf-stand-title" class="ef-label">@table.DisplayName standings</h2></div>
                 @if (standingsGroups.Count > 1)
                 {
-                    IReadOnlyList<StandingGroup> firstGroups;
-                    IReadOnlyList<StandingGroup> secondGroups;
-                    if (table.ProviderKey is "espn-nfl" or "espn-nhl")
-                    {
-                        var confGroups = standingsGroups
-                            .GroupBy(g => table.ProviderKey == "espn-nfl" ? StandingsQuery.NflConference(g) : StandingsQuery.NhlConference(g))
-                            .OrderBy(g => g.Key is "National Football Conference" or "Eastern Conference" ? 0 : 1)
-                            .ToList();
-                        if (confGroups.Count == 2)
-                        {
-                            firstGroups = confGroups[0].OrderBy(g => g.Name, StringComparer.Ordinal).ToList();
-                            secondGroups = confGroups[1].OrderBy(g => g.Name, StringComparer.Ordinal).ToList();
-                        }
-                        else
-                        {
-                            var half = (int)Math.Ceiling(standingsGroups.Count / 2.0);
-                            firstGroups = standingsGroups.Take(half).ToList();
-                            secondGroups = standingsGroups.Skip(half).ToList();
-                        }
-                    }
-                    else
-                    {
-                        var half = (int)Math.Ceiling(standingsGroups.Count / 2.0);
-                        firstGroups = standingsGroups.Take(half).ToList();
-                        secondGroups = standingsGroups.Skip(half).ToList();
-                    }
+                    var (firstGroups, secondGroups) = SplitStandingsGroups(table, standingsGroups);
                     <div class="spf-table-split">
                         <div class="spf-table-col">
                             @foreach (var group in firstGroups)
@@ -180,7 +155,7 @@
                             <tbody>
                                 @foreach (var team in firstHalf)
                                 {
-                                    <tr data-sports-teams="@SportsTeamPreferences.Keys(team.Row.TeamName)">
+                                    <tr data-sports-teams="@SportsTeamPreferences.Keys(team.Row.TeamName)" data-parity-item>
                                         <th scope="row">@team.Row.TeamName</th>
                                         @foreach (var column in columns) { <td>@StandingsQuery.StatisticValue(team, column.Name)</td> }
                                     </tr>
@@ -195,7 +170,7 @@
                                 <tbody>
                                     @foreach (var team in secondHalf)
                                     {
-                                        <tr data-sports-teams="@SportsTeamPreferences.Keys(team.Row.TeamName)">
+                                        <tr data-sports-teams="@SportsTeamPreferences.Keys(team.Row.TeamName)" data-parity-item>
                                             <th scope="row">@team.Row.TeamName</th>
                                             @foreach (var column in columns) { <td>@StandingsQuery.StatisticValue(team, column.Name)</td> }
                                         </tr>
@@ -210,7 +185,7 @@
         }
         @if (rankings.Teams.Count > 0)
         {
-            <section class="spf-rankings" aria-labelledby="spf-rank-title">
+            <section class="spf-rankings" aria-labelledby="spf-rank-title" data-parity="rankings">
                 <h2 id="spf-rank-title" class="ef-label">@rankings.Selected?.Sport · @(rankings.Poll?.PollName ?? "Top 25")</h2>
                 @{
                     var topTeams = rankings.Teams.Where(t => t.Rank is >= 1 and <= 25).ToList();
@@ -225,7 +200,7 @@
                         <tbody>
                             @foreach (var team in firstHalf)
                             {
-                                <tr class="@(team.IsBig12 == true ? "spf-big12" : null)">
+                                <tr class="@(team.IsBig12 == true ? "spf-big12" : null)" data-parity-item>
                                     <td class="spf-table__rank">@team.Rank</td>
                                     <th scope="row">@team.TeamName</th>
                                     <td>@team.Record</td>
@@ -242,7 +217,7 @@
                             <tbody>
                                 @foreach (var team in secondHalf)
                                 {
-                                    <tr class="@(team.IsBig12 == true ? "spf-big12" : null)">
+                                    <tr class="@(team.IsBig12 == true ? "spf-big12" : null)" data-parity-item>
                                         <td class="spf-table__rank">@team.Rank</td>
                                         <th scope="row">@team.TeamName</th>
                                         <td>@team.Record</td>
@@ -287,27 +262,14 @@
         <p class="mx-empty" role="status">Headlines are temporarily unavailable. Please try again.</p>
     }
 
-    @if (live.Count > 0 || upcoming.Count > 0)
-    {
-        <PhoneTimeline Heading="Today’s games" Sub="@(board.Count > 0 ? $"{board.Count} {(board.Count == 1 ? "game" : "games")}" : null)"
-                       Items="@upcoming.Take(5).Select(UpNext).ToList()" MoreText="Full scoreboard and schedule" MoreHref="scoreboard">
-            @if (live.Count > 0)
-            {
-                <h3 class="mx-live">Live now</h3>
-                <PhoneScoreTiles Games="@live.Take(8).ToList()" />
-            }
-            @if (live.Count > 0 && upcoming.Count > 0) { <h3 class="mx-subhead">Up next</h3> }
-        </PhoneTimeline>
-    }
-
     @if (stories.Count > 1)
     {
-        <section class="mx-section" aria-labelledby="sports-top-m">
-            <div class="mx-head"><h2 id="sports-top-m">Top sports headlines</h2><a href="sports/news">All headlines →</a></div>
+        <section class="mx-section" aria-labelledby="sports-top-m" data-parity="headlines">
+            <div class="mx-head"><h2 id="sports-top-m">Latest headlines</h2><a href="sports/news">All headlines →</a></div>
             <ol class="mx-top">
-                @foreach (var (item, i) in stories.Skip(1).Take(3).Select((s, i) => (s, i)))
+                @foreach (var (item, i) in stories.Skip(1).Select((s, i) => (s, i)))
                 {
-                    <li class="@PhoneColors.ForSport(item.CategoryName)">
+                    <li class="@PhoneColors.ForSport(item.CategoryName)" data-parity-item>
                         <span class="mx-top__n" aria-hidden="true">@(i + 1)</span>
                         <span><span class="mx-top__title"><StoryLink Item="item" /></span><span class="mx-top__meta">@string.Join(" · ", new[] { Source(item), item.CategoryName }.Where(p => !string.IsNullOrEmpty(p)))</span></span>
                         <span class="mx-top__actions"><SaveButton Item="item" Title="@Title(item)" Source="@Source(item)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(item.Description))" /><ShareButton Url="@item.Url" Title="@Title(item)" /></span>
@@ -317,69 +279,93 @@
         </section>
     }
 
-    <FoldGroup Name="sports-more" Heading="More in Sports" Foot="Choose your teams" FootHref="settings#my-teams-heading">
-        @{ var first = true; }
-        @if (standingsGroup is { } table && standingsSource is { } standingsTable && table.Teams.Count > 0)
+    <section class="mx-section" aria-labelledby="sports-scores-m" data-parity="scoreboard">
+        <div class="mx-head"><h2 id="sports-scores-m">Today’s scores</h2><a href="scoreboard">Full scoreboard →</a></div>
+        @if (board.Count == 0)
         {
-            var columns = table.Columns.Take(3).ToList();
-            var leader = table.Teams[0];
-            <Fold Title="@($"{standingsTable.DisplayName} standings")" Color="mx-c-world" Open="@first" AllHref="@($"standings?sourceId={standingsTable.Id}")" AllText="All standings"
-                  Gist="@($"{leader.Row.TeamName} leads{(columns.Count > 0 ? " at " + StandingsQuery.StatisticValue(leader, columns[0].Name) : "")}")">
-                @foreach (var team in table.Teams.Take(5))
+            <p class="mx-empty">No games on today’s scoreboard.</p>
+        }
+        else
+        {
+            var compactGames = board.Where(g => g.Active)
+                .Concat(board.Where(g => g.Status == "upcoming"))
+                .Concat(board.Where(g => !g.Active && g.Status != "upcoming"))
+                .Take(6)
+                .ToList();
+            @if (live.Count > 0)
+            {
+                <PhoneScoreTiles Games="@live.Take(8).ToList()" />
+            }
+            @foreach (var game in compactGames)
+            {
+                <a class="mx-fold__row" href="scoreboard" data-scoreboard-key="@game.Key" data-parity-item>
+                    <span><b>@PhoneText.Matchup(game)</b><small>@ScoreboardPanel.CompetitionLabel(game.Sport, game.League) · @PhoneText.Clock(game, Dates)</small></span>
+                    @if (PhoneText.Score(game) is { } score) { <span class="mx-fold__value">@score</span> }
+                </a>
+            }
+        }
+    </section>
+
+    <div data-parity="upcoming">
+        <PhoneTimeline Heading="Upcoming games" Sub="@(upcoming.Count > 0 ? $"{upcoming.Count} {(upcoming.Count == 1 ? "game" : "games")}" : null)"
+                       Items="@upcoming.Select(UpNext).ToList()"
+                       MoreText="@(upcoming.Count < 4 && tomorrow.Count > 0 ? null : "Schedule")"
+                       MoreHref="@(upcoming.Count < 4 && tomorrow.Count > 0 ? null : "events")" />
+        @if (upcoming.Count < 4 && tomorrow.Count > 0)
+        {
+            <PhoneTimeline Heading="@($"Tomorrow · {today.AddDays(1).ToString("ddd, MMM d", CultureInfo.InvariantCulture)}")"
+                           Items="@tomorrow.Select(UpNext).ToList()" MoreText="Schedule" MoreHref="events" />
+        }
+    </div>
+
+    <FoldGroup Name="sports-more" Heading="More in Sports" Foot="Choose your teams" FootHref="settings#my-teams-heading">
+        @if (standingsGroups.Count > 0 && standingsSource is { } standingsTable)
+        {
+            var totalTeams = standingsGroups.Sum(g => g.Teams.Count);
+            var leader = standingsGroups[0].Teams.FirstOrDefault();
+            var firstCols = standingsGroups[0].Columns.Take(3).ToList();
+            <Fold Title="@($"{standingsTable.DisplayName} standings")" Color="mx-c-world" Open="true" Count="@totalTeams" CountNoun="team" Parity="standings"
+                  AllHref="@($"standings?sourceId={standingsTable.Id}")" AllText="All standings"
+                  Gist="@(leader is not null ? $"{leader.Row.TeamName} leads{(firstCols.Count > 0 ? " at " + StandingsQuery.StatisticValue(leader, firstCols[0].Name) : "")}" : $"{totalTeams} teams")">
+                @if (standingsGroups.Count > 1)
                 {
-                    <div class="mx-fold__row">
-                        <span><b>@team.Row.TeamName</b><small>@string.Join(" · ", columns.Skip(1).Select((c, i) => $"{ColumnLabel(columns, i + 1)} {StandingsQuery.StatisticValue(team, c.Name)}"))</small></span>
-                        @if (columns.Count > 0) { <span class="mx-fold__value">@StandingsQuery.StatisticValue(team, columns[0].Name)</span> }
+                    var (firstGroups, secondGroups) = SplitStandingsGroups(standingsTable, standingsGroups);
+                    var (firstLabel, secondLabel) = ConferenceLabels(standingsTable);
+                    <div class="spf-conf">
+                        <input type="radio" name="spf-conf" id="spf-conf-1" class="sr-only" checked />
+                        <input type="radio" name="spf-conf" id="spf-conf-2" class="sr-only" />
+                        <div class="spf-conf__tabs">
+                            <label for="spf-conf-1">@firstLabel</label>
+                            <label for="spf-conf-2">@secondLabel</label>
+                        </div>
+                        <div class="spf-conf__first">
+                            @foreach (var group in firstGroups) { @RenderPhoneStandingsGroup(group) }
+                        </div>
+                        <div class="spf-conf__second">
+                            @foreach (var group in secondGroups) { @RenderPhoneStandingsGroup(group) }
+                        </div>
                     </div>
                 }
+                else
+                {
+                    @RenderPhoneStandingsGroup(standingsGroups[0])
+                }
             </Fold>
-            first = false;
         }
         @if (rankings.Teams.Count > 0)
         {
-            var top = rankings.Teams[0];
-            var riser = rankings.Teams.Where(t => t.PreviousRank > t.Rank).OrderByDescending(t => t.PreviousRank - t.Rank).FirstOrDefault();
-            <Fold Title="@(rankings.Poll?.PollName ?? "Top 25")" Color="mx-c-world" Open="@first" AllHref="@CollegeHub.RankingsHref(rankings.Selected)" AllText="All rankings"
+            var topTeams = rankings.Teams.Where(t => t.Rank is >= 1 and <= 25).ToList();
+            var top = topTeams[0];
+            var riser = topTeams.Where(t => t.PreviousRank > t.Rank).OrderByDescending(t => t.PreviousRank - t.Rank).FirstOrDefault();
+            <Fold Title="@(rankings.Poll?.PollName ?? "Top 25")" Color="mx-c-world" Count="@topTeams.Count" CountNoun="team" Parity="rankings"
+                  AllHref="@CollegeHub.RankingsHref(rankings.Selected)" AllText="All rankings"
                   Gist="@($"{top.TeamName} No. {top.Rank}{(riser is null ? "" : $" · {riser.TeamName} up {riser.PreviousRank - riser.Rank} to No. {riser.Rank}")}")">
-                @foreach (var team in rankings.Teams.Take(5))
+                @foreach (var team in topTeams)
                 {
-                    <div class="mx-fold__row">
+                    <div class="mx-fold__row" data-parity-item>
                         <span><b>@team.TeamName</b><small>@string.Join(" · ", new[] { team.Record, MoveWords(team), team.IsBig12 == true ? "Big 12" : null }.Where(p => !string.IsNullOrEmpty(p)))</small></span>
                         <span class="mx-fold__value">@team.Rank</span>
                     </div>
-                }
-            </Fold>
-            first = false;
-        }
-        @if (f1Race is { } race)
-        {
-            var grandPrix = F1Query.Sessions(race).Last();
-            var leaderDriver = f1.Drivers.FirstOrDefault();
-            <Fold Title="F1" Color="mx-c-us" Open="@first" AllHref="f1" AllText="F1 schedule and standings"
-                  Gist="@($"{race.RaceName} {race.RaceDate.ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture)}{(leaderDriver is null ? "" : $" · {leaderDriver.FamilyName} leads")}")">
-                <div class="mx-fold__row">
-                    <span><b>@race.RaceName</b><small>@race.CircuitName · @race.RaceDate.ToString("ddd, MMM d", System.Globalization.CultureInfo.InvariantCulture)</small></span>
-                    @if (grandPrix.StartsUtc is { } starts) { <span class="mx-fold__value">@Dates.Time(starts)</span> }
-                </div>
-                @foreach (var driver in f1.Drivers.Take(2))
-                {
-                    <div class="mx-fold__row">
-                        <span><b>@driver.GivenName @driver.FamilyName</b><small>@driver.Wins @(driver.Wins == 1 ? "win" : "wins")</small></span>
-                        <span class="mx-fold__value">@F1Query.Points(driver.Points)</span>
-                    </div>
-                }
-            </Fold>
-            first = false;
-        }
-        @if (stories.Count > 4)
-        {
-            <Fold Title="More headlines" Color="mx-c-ink" Open="@first" AllHref="sports/news" AllText="All sports headlines"
-                  Gist="@string.Join(" · ", stories.Skip(4).Take(2).Select(Title))">
-                @foreach (var item in stories.Skip(4))
-                {
-                    <a class="mx-fold__row" href="@(FeedQuery.SafeHref(item.Url) ?? "sports/news")" target="_blank" rel="noopener noreferrer">
-                        <span><b>@Title(item)</b><small>@Source(item)</small></span>
-                    </a>
                 }
             </Fold>
         }
@@ -400,8 +386,6 @@
     private long RotationRefreshAfterMs => (long)(TimeSpan.FromHours(1) - TimeSpan.FromTicks(nowUtc.Ticks % TimeSpan.TicksPerHour)).TotalMilliseconds;
     private IReadOnlyList<myNewspaper.Shared.Data.ScoreboardGame> board = [];
     private IReadOnlyList<myNewspaper.Shared.Data.ScoreboardGame> live = [];
-    private F1Page f1 = F1Page.Empty;
-    private myNewspaper.Shared.Data.Models.F1Race? f1Race;
     private int sportsStoriesToday;
 
     protected override async Task OnParametersSetAsync()
@@ -478,17 +462,9 @@
         catch (Exception ex) when (DataFailures.IsReadFailure(ex))
         { rankings = new([], null, null, []); Log.LogError(ex, "Could not read sports front rankings."); }
 
-        // Phones: live scores for the Today's games band, and the next F1 round for its fold. The scoreboard read
-        // reports its own failures; F1 just drops its fold.
+        // Scoreboard for Today's scores and live tiles. The scoreboard read reports its own failures.
         board = (await ScoreboardQuery.ReadAsync(db, Dates, Log, today, carryOver: true, ct: Ct)).Games;
         live = board.Where(g => g.Active).ToList();
-        try
-        {
-            f1 = await F1Query.GetAsync(db, "standings", ct: Ct);
-            f1Race = f1.Races.FirstOrDefault(r => F1Query.Upcoming(r, Dates, today));
-        }
-        catch (Exception ex) when (DataFailures.IsReadFailure(ex))
-        { f1 = F1Page.Empty; f1Race = null; Log.LogError(ex, "Could not read sports front F1."); }
     }
 
     private static string Source(FeedItem item) => FeedText.SourceName(item.SourceLabel, item.SourceUrl);
@@ -508,6 +484,55 @@
         if (columns.Count(c => c.Label == label) < 2) return label;
         return columns.Take(index).Any(c => c.Label == label) ? "All" : "Conf";
     }
+
+    private static (IReadOnlyList<StandingGroup> First, IReadOnlyList<StandingGroup> Second) SplitStandingsGroups(
+        myNewspaper.Shared.Data.Models.SportsStandingsSource table, IReadOnlyList<StandingGroup> groups)
+    {
+        if (table.ProviderKey is "espn-nfl" or "espn-nhl")
+        {
+            var confGroups = groups
+                .GroupBy(g => table.ProviderKey == "espn-nfl" ? StandingsQuery.NflConference(g) : StandingsQuery.NhlConference(g))
+                .OrderBy(g => g.Key is "National Football Conference" or "Eastern Conference" ? 0 : 1)
+                .ToList();
+            if (confGroups.Count == 2)
+            {
+                return (
+                    confGroups[0].OrderBy(g => g.Name, StringComparer.Ordinal).ToList(),
+                    confGroups[1].OrderBy(g => g.Name, StringComparer.Ordinal).ToList());
+            }
+        }
+        var half = (int)Math.Ceiling(groups.Count / 2.0);
+        return (groups.Take(half).ToList(), groups.Skip(half).ToList());
+    }
+
+    private static (string First, string Second) ConferenceLabels(myNewspaper.Shared.Data.Models.SportsStandingsSource table) =>
+        table.ProviderKey switch
+        {
+            "espn-nfl" => ("NFC", "AFC"),
+            "espn-nhl" => ("Eastern", "Western"),
+            "espn-nba" => ("Eastern", "Western"),
+            "espn-mlb" => ("AL", "NL"),
+            _ => ("Group 1", "Group 2"),
+        };
+
+    private RenderFragment RenderPhoneStandingsGroup(StandingGroup group) => __builder =>
+    {
+        var columns = group.Columns.Take(3).ToList();
+        <div class="spf-conf__group">
+            <div class="spf-conf__caption">
+                <span>@group.Name</span>
+                @for (var i = 0; i < columns.Count; i++) { <span class="spf-conf__stat">@ColumnLabel(columns, i)</span> }
+            </div>
+            @for (var idx = 0; idx < group.Teams.Count; idx++)
+            {
+                var team = group.Teams[idx];
+                <div class="spf-conf__row" data-sports-teams="@SportsTeamPreferences.Keys(team.Row.TeamName)" data-parity-item>
+                    <span class="spf-conf__team"><b>@(idx + 1)</b> @team.Row.TeamName</span>
+                    @foreach (var column in columns) { <span class="spf-conf__stat">@StandingsQuery.StatisticValue(team, column.Name)</span> }
+                </div>
+            }
+        </div>
+    };
 
     private RenderFragment RenderStandingsGroup(StandingGroup group) => __builder =>
     {
@@ -556,13 +581,6 @@
         return string.Join(", ", distinct);
     }
 
-    private string F1Line(myNewspaper.Shared.Data.Models.F1Race race)
-    {
-        var gp = F1Query.Sessions(race).LastOrDefault();
-        var date = race.RaceDate.ToString("ddd, MMM d", CultureInfo.InvariantCulture);
-        return gp?.StartsUtc is { } starts ? $"{date} · {Dates.Time(starts)}" : date;
-    }
-
     private RenderFragment Tiles => @<text>
         @if (board.Count > 0)
         {
@@ -593,11 +611,6 @@
             <BriefTile Href="scoreboard" Color="@PhoneColors.ForSport(ranked[0].Sport)" Label="Top 25 in action"
                 Value="@($"{ranked.Count} {(ranked.Count == 1 ? "game" : "games")}")"
                 Sub="@RankedTeamsLine(ranked)" />
-        }
-        @if (f1Race is { } race)
-        {
-            <BriefTile Href="f1" Color="mx-c-us" Label="F1"
-                Value="@race.RaceName" Sub="@F1Line(race)" />
         }
         <BriefTile Href="sports/news" Color="@PhoneColors.ForCategory("sports")" Label="Sports news"
             Value="@($"{sportsStoriesToday} {(sportsStoriesToday == 1 ? "story" : "stories")}")"
