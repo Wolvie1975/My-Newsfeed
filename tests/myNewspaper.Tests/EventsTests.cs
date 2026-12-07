@@ -649,15 +649,21 @@ public class EventsTests
         await using var tx = await BeginScheduleTransactionAsync(db);
         var token = Tag();
         var day = new DateOnly(2032, 11, 8);
-        var feed = new SportsEventsType
+        // (espn-nfl, 0) is unique and the test copy of the live database has a real NFL feed since November 2026:
+        // use it when present (the transaction rolls back any change), otherwise add one.
+        var feed = await db.SportsEventsTypes.SingleOrDefaultAsync(t => t.ProviderKey == "espn-nfl" && t.ProviderSchoolId == 0);
+        if (feed is null)
         {
-            EventsTypeName = "NFL",
-            RssUrl = $"https://{token}.test.invalid/nfl",
-            ProviderKey = "espn-nfl",
-            ProviderSchoolId = 0,
-            Enabled = true
-        };
-        db.SportsEventsTypes.Add(feed);
+            feed = new SportsEventsType
+            {
+                RssUrl = $"https://{token}.test.invalid/nfl",
+                ProviderKey = "espn-nfl",
+                ProviderSchoolId = 0
+            };
+            db.SportsEventsTypes.Add(feed);
+        }
+        feed.EventsTypeName = "NFL";
+        feed.Enabled = true;
 
         var game = Game(token, "nfl", day, sport: "Football");
         game.ProviderKey = "espn-nfl";

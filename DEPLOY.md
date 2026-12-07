@@ -34,33 +34,29 @@ or configure the scraper, register new providers or enable feeds.
 
 ## SQL Server container
 
-`sql2025` (SQL Server 2025, `mcr.microsoft.com/mssql/server:2025-latest`, image `2b5b58162112`) is not part of this
-repository's Compose file; it serves every project on `dev-bridge`. Since November 5, 2026 all of `/var/opt/mssql`
-(databases, logs, backups, certificates) lives in the Docker volume **`sql2025-data`**, so removing or recreating the
-container no longer loses data. Before that it lived only in the container's own layer.
+Since November 10, 2026 SQL Server 2025 (`mcr.microsoft.com/mssql/server:2025-latest`) runs as
+**`mssql-server-2025`**, managed by the `media-streaming-stack` Compose project (Portainer stack 3,
+`/data/compose/3/docker-compose.yml`), not by this repository. Its data, `/var/opt/mssql`, is the host bind mount
+`/home/jcarpio/SQLServer2025_Data`; restart policy `always`; port 1433. It is on `dev-bridge` (172.20.0.0/16) with
+the network alias **`sql2025`**, so apps and `.env` connection strings still use the name `sql2025`. Keep that alias
+whenever the stack changes. `tools/sql/` scripts `docker exec` into `mssql-server-2025` (or `SQL_CONTAINER`) and
+fall back to a container named `sql2025` if that is the one that exists.
 
-It runs as (settings from a private env file with `ACCEPT_EULA`, `MSSQL_PID`, `MSSQL_SA_PASSWORD`,
-`MSSQL_RPC_PORT`; never on the command line):
+Before November 10 it was a standalone container named `sql2025` (hostname `6dae60fee94f`, IP 172.18.0.6, Docker
+volume `sql2025-data`); neither that container nor its volume exists on the current server.
 
-```bash
-docker run -d --name sql2025 --hostname 6dae60fee94f --restart unless-stopped -p 1433:1433 \
-  --network dev-bridge --ip 172.18.0.6 --env-file <private sql.env> -v sql2025-data:/var/opt/mssql \
-  mcr.microsoft.com/mssql/server:2025-latest
-```
-
-- Keep `--hostname 6dae60fee94f`: SQL Server's `@@SERVERNAME` comes from it. Keep the IP for anything that
-  connects by address; apps use the name `sql2025`.
-- Upgrading the image: back up, stop, recreate with the same command and a newer image; the volume carries the data.
-- To stop it cleanly: `docker update --restart no sql2025`, then `SHUTDOWN` through sqlcmd, and wait until the
-  container has exited (about 2 s); set `--restart unless-stopped` again on the new container. `SHUTDOWN` alone
+- Upgrading the image: back up, then redeploy the `media-streaming-stack` stack with a newer image; the bind mount
+  carries the data.
+- To stop it cleanly: `docker update --restart no mssql-server-2025`, then `SHUTDOWN` through sqlcmd, and wait until the
+  container has exited (about 2 s); set `--restart always` again afterwards. `SHUTDOWN` alone
   isn't enough (the restart policy starts it again), and plain `docker stop` waits 90 s and then kills SQL Server
   (its launcher doesn't pass the stop signal on); the next start runs crash recovery, which is safe but avoidable.
 - Changing `sa`: `ALTER LOGIN [sa]`, then update the private `sql.env` (`MSSQL_SA_PASSWORD`; the log-backup job reads
   it from the container) and anything else you log in with as `sa` (a VS Code connection). Since November 5, 2026 no
   app or test uses `sa` (see "SQL logins"), so no redeploy is needed.
-- `MSSQL_SA_PASSWORD` is read only when the data directory is first created; with the volume, an `ALTER LOGIN [sa]`
+- `MSSQL_SA_PASSWORD` is read only when the data directory is first created; with the bind mount, an `ALTER LOGIN [sa]`
   change persists and the variable is ignored.
-- Backups inside the volume (`/var/opt/mssql/backup`) survive the container, not the disk: keep copies elsewhere.
+- Backups inside the data directory (`/var/opt/mssql/backup`) survive the container, not the disk: keep copies elsewhere.
 
 ### SQL logins
 
@@ -275,14 +271,34 @@ rollback. Images from before November 5, 2026 carry hand-made tags (`mynewspaper
 
 ## Private HTTPS and Android installation
 
-Tailscale Serve proxies host HTTP port 8085 through the server's HTTPS `*.ts.net`
-name. It is tailnet-only; Funnel is not used. Serve configuration lives in the
-Tailscale container's persistent state volume. Review existing Serve configuration
-before replacing it:
+Tailscale Serve proxies host HTTP port 8085 (web) through the server's HTTPS `*.ts.net`
+name on 443, and 8086 (admin) on 8443. It is tailnet-only; Funnel is not used. Since
+November 10, 2026 Tailscale runs on the host (not in a `tailscale` container) and keeps
+Serve configuration in its host state. Review existing Serve configuration before
+replacing it (root, or a user set with `tailscale set --operator`):
 
 ```bash
-docker exec tailscale tailscale serve status
-docker exec tailscale tailscale serve --bg http://127.0.0.1:8085
+tailscale serve status
+sudo tailscale serve --bg --https=443  http://127.0.0.1:8085
+sudo tailscale serve --bg --https=8443 http://127.0.0.1:8086
+```
+
+Since November 10, 2026 the server is the tailnet node `mynewsfeed-new` (a different
+tailnet from the earlier `mynewsfeed-prod`); `PUBLIC_BASE_URL` and `ADMIN_BASE_URL` in
+`.env` use that name. Phones that installed the app under the old address add it again.
+
+The host doesn't resolve its own `ts.net` name; `tools/live-check.cjs` maps it to the
+Tailscale address (`TAILSCALE_IP`, else `tailscale ip -4`). Serve answers only on the
+host's network, and the host has no Node, so run the live check from a throwaway
+host-network container of the dev container's image, then the SQL clean-up from the
+host (that image has no docker CLI):
+
+```bash
+img=$(docker inspect <dev container> --format '{{.Config.Image}}')
+docker run --rm --network host -v ~/DotNet_Projects:/workspaces/DotNet_Projects \
+  -e TAILSCALE_IP=$(tailscale ip -4) "$img" bash -lc 'cd /workspaces/DotNet_Projects/My-Newsfeed &&
+  npx playwright install --with-deps chromium-headless-shell >/dev/null && node tools/live-check.cjs'
+tools/sql/cleanup-zz.sh <Start (UTC) from test-results/live/summary.md> --apply
 ```
 
 On Android, connect Tailscale, open the HTTPS address in Chrome, and use Install app /
@@ -299,6 +315,8 @@ the gateway after recreating the network:
 ```bash
 docker inspect mynewsfeed-web --format '{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}'
 ```
+
+On the current server (`dev-bridge` 172.20.0.0/16, since November 10, 2026) that is `172.20.0.1`.
 
 Check HTTPS certificate, manifest, icons, service worker/offline screen and admin
 login. Service-worker updates remove only prior `mynewsfeed-pwa-*` caches; change
