@@ -4,7 +4,6 @@
 @using myNewspaper.Web.Components.Feed
 @inject IDbContextFactory<WebScraperContext> Factory
 @inject FeedDates Dates
-@inject IConfiguration Config
 @inject LocalWeather Weather
 @inject IMemoryCache Cache
 @inject ILogger<NewsFront> Log
@@ -307,16 +306,6 @@
                 @foreach (var item in Latest(op).Take(2)) { @FoldRow(item) }
             </Fold>
         }
-        @if (ElectionDays is { } days)
-        {
-            <Fold Title="Election 2026" Color="mx-c-us" AllHref="news/all?q=election" AllText="Election coverage" Gist="@($"{ElectionValue(days)} · {ElectionDate}")">
-                <div class="mx-fold__row">
-                    <span><b>Election Day</b><small>@ElectionDate</small></span>
-                    <span class="mx-fold__value">@ElectionValue(days)</span>
-                </div>
-                @foreach (var item in electionStories) { @FoldRow(item) }
-            </Fold>
-        }
         @foreach (var desk in desks.Where(d => Latest(d).Count > 0))
         {
             <Fold Title="@desk.Name" Color="@PhoneColors.ForCategory(desk.Name)" AllHref="@CategoryHref(desk)" AllText="@desk.Name" Gist="@string.Join(" · ", Latest(desk).Take(2).Select(Title))">
@@ -349,7 +338,6 @@
     private IReadOnlyList<FeedItem> stories = [];
     private IReadOnlyList<FeedItem> day = [];
     private IReadOnlyList<FeedItem> photos = [];
-    private IReadOnlyList<FeedItem> electionStories = [];
     private IReadOnlyList<CoveredStory> covered = [];
     private CoveredStory? mostCoveredLead;
     private IReadOnlyList<TrendingPhrase> trending = [];
@@ -406,14 +394,11 @@
             covered = await CoveredQuery.MostCoveredAsync(db, Cache, "headlines", nowUtc.AddHours(-24), minSources: 3, take: 3, ct: Ct);
             mostCoveredLead = covered.FirstOrDefault();
             trending = await TrendingQuery.TodayAsync(db, Cache, nowUtc.AddHours(-24), 6, Ct);
-            electionStories = ElectionDays is not null
-                ? (await FeedQuery.GetFeedAsync(db, null, "election", null, 3, headlinesOnly: true, ct: Ct)).Items
-                : [];
         }
         catch (Exception ex) when (DataFailures.IsReadFailure(ex))
         {
             unavailable = true;
-            stories = day = photos = electionStories = [];
+            stories = day = photos = [];
             covered = [];
             trending = [];
             alerts = [];
@@ -445,7 +430,7 @@
         sourceCount > 0 ? $"{sourceCount} {(sourceCount == 1 ? "source" : "sources")}" : null,
     }.Where(p => p is not null));
 
-    // ---------- Briefing tiles: Since your last visit, Kansas City now, Your top topic, Most covered, Election Day, Weather alert ----------
+    // ---------- Briefing tiles: Since your last visit, Kansas City now, Your top topic, Most covered, Weather alert ----------
 
     private LocalForecast? Now => weather?.Periods.FirstOrDefault();
     private string? WeatherLine => Now is { } now ? $"{now.Name}: {now.Temperature}° · {now.Summary}" : null;
@@ -474,13 +459,6 @@
         _ => "mx-c-tech",
     };
 
-    /// <summary>Days until the configured Election Day (0 on the day); null when it isn't set or has passed.</summary>
-    private int? ElectionDays => DateOnly.TryParse(Config["News:ElectionDay"], CultureInfo.InvariantCulture, out var day)
-        && day.DayNumber - Dates.TodayAt(nowUtc).DayNumber is var days && days >= 0 ? days : null;
-    private string ElectionDate => DateOnly.TryParse(Config["News:ElectionDay"], CultureInfo.InvariantCulture, out var day)
-        ? day.ToString("ddd, MMM d", CultureInfo.InvariantCulture) : "";
-    private static string ElectionValue(int days) => days switch { 0 => "Today", 1 => "Tomorrow", _ => $"{days} days" };
-
     private RenderFragment Tiles => @<text>
         @if (sinceVisit is { } since)
         {
@@ -496,7 +474,6 @@
         {
             <BriefTile Href="@(FeedQuery.SafeHref(mc.Lead.Url) ?? "news/all")" Color="mx-c-us" Label="Most covered" Value="@($"{mc.Sources} sources")" Sub="@Title(mc.Lead)" />
         }
-        @if (ElectionDays is { } days) { <BriefTile Href="news/all?q=election" Color="mx-c-us" Label="Election Day" Value="@ElectionValue(days)" Sub="@ElectionDate" /> }
         @if (ActiveAlert is { } alert)
         {
             <BriefTile Href="news/kansas-city#local-weather" Color="@AlertColor(alert)" Label="Weather alert" Value="@alert.Event" Sub="@AlertSub(alert)" />

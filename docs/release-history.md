@@ -6,6 +6,13 @@ not permanent acceptance totals. Recorded rollback tags describe those deploymen
 verify an image still exists before using it. Runtime configuration and persistent
 keys were preserved by the documented releases unless otherwise stated.
 
+## News front: remove Election 2026 — December 7, 2026 (America/Chicago)
+
+Commit:
+- News front: remove Election 2026 (fold, briefing tile, config). The election has passed, so the feature is removed rather than given a desktop version. `NewsFront.razor` loses the phone `Election 2026` fold, the `Election Day` briefing tile (both layouts), the `electionStories` read and the `ElectionDays`/`ElectionDate`/`ElectionValue` helpers, plus the now-unused `@inject IConfiguration Config`. `appsettings.json` loses the `News:ElectionDay` key (its section's only key). The `/news?q=election` redirect tests are unchanged: they cover the general search redirect.
+
+Verification: pending — run `tools/verify.sh` and `news-front.browser.cjs` before deploying.
+
 ## Sports front: keep standings divisions intact and align stat columns — November 7, 2026 (America/Chicago)
 
 Commits:
