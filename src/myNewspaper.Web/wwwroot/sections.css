@@ -442,6 +442,14 @@
     .pub .ef-desk-row > :only-child {
         grid-column: 1 / -1;
     }
+    .pub .ef-week-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 32px;
+        margin-top: 28px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+    }
     .pub .ef-kicker,
     .pub .ef-lead__image + .ef-kicker {
         margin-top: 12px;

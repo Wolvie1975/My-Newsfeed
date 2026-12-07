@@ -1,4 +1,4 @@
-<section class="@(HomeCard ? "boxoffice-forecasts d-card d-forecasts" : "boxoffice-forecasts")" aria-label="@Title" data-home-section="@(HomeCard ? "forecasts" : null)">
+<section class="@(HomeCard ? "boxoffice-forecasts d-card d-forecasts" : "boxoffice-forecasts")" aria-label="@Title" data-home-section="@(HomeCard ? "forecasts" : null)" data-parity="@Parity">
     @if (HomeCard)
     {
         <div class="d-card__head">
@@ -28,7 +28,7 @@
             <ul class="boxoffice-chart">
                 @foreach (var movie in group)
                 {
-                    <li class="boxoffice-movie">
+                    <li class="boxoffice-movie" data-parity-item>
                         @if (Kind == BoxOfficeForecastQuery.Preview && movie.PredictedRank is { } rank)
                         { <span class="boxoffice-rank" aria-label="@($"Predicted rank {rank}")">@rank</span> }
                         <MoviePoster Url="@movie.PosterUrl" Title="@movie.Title" Class="boxoffice-poster" />
@@ -49,6 +49,7 @@
 </section>
 @code {
     [Parameter] public bool HomeCard { get; set; }
+    [Parameter] public string? Parity { get; set; }
     [Parameter] public string Kind { get; set; } = BoxOfficeForecastQuery.Preview;
     [Parameter] public IReadOnlyList<BoxOfficeForecast> Rows { get; set; } = [];
     [Parameter] public BoxOfficeForecastSource? Source { get; set; }

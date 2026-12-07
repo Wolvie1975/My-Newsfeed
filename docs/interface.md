@@ -46,6 +46,7 @@ screenshots and exercise the controls, alongside automated assertions:
 - Working mobile navigation, forms, dialogs and keyboard/focus behavior.
 - Refresh, persisted preferences, long/empty/error data and no-JavaScript
   fallback where relevant to the change.
+- Content parity check (`tests/browser/layout-parity.browser.cjs`) passes.
 
 Check tablet/desktop layouts for regressions too. Record tested widths, themes,
 flows, results and limits in the handoff and release evidence. If mobile checks

@@ -21,7 +21,7 @@ services:
       Display__TimeZone: ${DISPLAY_TIMEZONE:-America/Chicago}
       Movies__AccessToken: ${MOVIES_ACCESS_TOKEN:-}
       Results__SyncIntervalHours: ${RESULTS_SYNC_INTERVAL_HOURS:-0.16666666666666666}
-      Profiles__Enabled: ${PROFILES_ENABLED:-false}
+      Profiles__Enabled: "false"
       Sites__AdminBaseUrl: ${ADMIN_BASE_URL:-https://admin.mynewspaper}
     volumes:
       - mynewsfeed-keys:/keys
@@ -52,7 +52,7 @@ services:
       ReverseProxy__KnownProxies__0: ${REVERSE_PROXY_IP:-}
       Display__TimeZone: ${DISPLAY_TIMEZONE:-America/Chicago}
       Movies__AccessToken: ${MOVIES_ACCESS_TOKEN:-}
-      Profiles__Enabled: ${PROFILES_ENABLED:-false}
+      Profiles__Enabled: "false"
       Sites__PublicBaseUrl: ${PUBLIC_BASE_URL:-http://localhost:5295}
       Sites__AdminBaseUrl: ${ADMIN_BASE_URL:-https://admin.mynewspaper}
     volumes:

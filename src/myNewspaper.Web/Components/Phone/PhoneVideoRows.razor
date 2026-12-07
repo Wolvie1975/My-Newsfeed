@@ -2,7 +2,7 @@
 @inject FeedDates Dates
 <div class="mx-video-list">
 @foreach (var video in Items) {
-    <article class="mx-video-row">
+    <article class="mx-video-row" data-parity-item>
         <div><span class="mx-item-meta">@video.ChannelName · @Dates.Published(video.PublishedAt)</span>
             <h3>@if (FeedQuery.SafeHref(video.Url) is { } url) { <a href="@url" target="_blank" rel="noopener noreferrer">@video.Title</a> } else { @video.Title }</h3>
         </div>

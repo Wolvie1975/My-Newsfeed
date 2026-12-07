@@ -1,6 +1,6 @@
 @inject FeedDates Dates
 
-<section class="d-card boxoffice-forecasts d-forecasts" data-home-section="forecasts" aria-labelledby="h-home-boxoffice">
+<section class="d-card boxoffice-forecasts d-forecasts" data-home-section="forecasts" data-parity="@Parity" aria-labelledby="h-home-boxoffice">
     <div class="d-card__head">
         <h2 class="d-card__title" id="h-home-boxoffice">Weekend results</h2>
         <a class="d-more" href="box-office">View all <span aria-hidden="true">→</span></a>
@@ -20,7 +20,7 @@
         <ol class="boxoffice-chart" aria-label="Weekend box-office results">
             @foreach (var movie in Rows)
             {
-                <li class="boxoffice-movie">
+                <li class="boxoffice-movie" data-parity-item>
                     <span class="boxoffice-rank" aria-label="@($"Rank {movie.Rank}")">@movie.Rank</span>
                     <MoviePoster Url="@movie.PosterUrl" Title="@movie.Title" Class="boxoffice-poster" />
                     <div class="boxoffice-movie-body">
@@ -42,4 +42,5 @@
     [Parameter] public IReadOnlyList<BoxOfficeMovie> Rows { get; set; } = [];
     [Parameter] public DateOnly Weekend { get; set; }
     [Parameter] public bool Failed { get; set; }
+    [Parameter] public string? Parity { get; set; }
 }

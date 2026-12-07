@@ -116,7 +116,9 @@ fs.mkdirSync(shots, { recursive: true });
                         .querySelector('.mx-phone details.mx-fold[open] .mx-fold__name')
                         ?.textContent.trim();
                     const hasTopics = Boolean(document.querySelector('.mx-phone .nf-topics'));
-                    const videoRail = document.querySelector('.mx-phone .tc-video-rail');
+                    const hasVideoFold = [
+                        ...document.querySelectorAll('.mx-phone details.mx-fold .mx-fold__name'),
+                    ].some((n) => n.textContent.trim() === 'Tech videos');
                     return {
                         ribbonSection: ribbon?.getAttribute('data-section'),
                         ribbonBg: ribbon ? getComputedStyle(ribbon).backgroundColor : null,
@@ -125,7 +127,7 @@ fs.mkdirSync(shots, { recursive: true });
                         topCount,
                         openFold,
                         hasTopics,
-                        hasVideoRail: Boolean(videoRail),
+                        hasVideoFold,
                     };
                 });
 
@@ -136,9 +138,13 @@ fs.mkdirSync(shots, { recursive: true });
                     ['Technology', 'Video Games', 'Linux', 'Tech videos'],
                 );
                 assert.ok(phoneInfo.topCount >= 1 && phoneInfo.topCount <= 5, `/tech ${width} top count`);
-                assert.equal(phoneInfo.openFold, 'Linux', `/tech ${width} Linux fold open by default`);
+                assert.equal(
+                    phoneInfo.openFold,
+                    'The day so far',
+                    `/tech ${width} The day so far fold open by default`,
+                );
                 assert.equal(phoneInfo.hasTopics, false, `/tech ${width} has no topics on phone`);
-                assert.ok(phoneInfo.hasVideoRail, `/tech ${width} video rail`);
+                assert.ok(phoneInfo.hasVideoFold, `/tech ${width} Tech videos fold`);
 
                 await page.screenshot({
                     path: path.join(shots, `tech-phone-${width}-${theme}.png`),

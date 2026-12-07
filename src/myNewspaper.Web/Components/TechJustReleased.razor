@@ -7,15 +7,15 @@
 {
     @if (Compact)
     {
-        <section class="mx-section mx-c-linux" aria-labelledby="tc-just-m-title">
+        <section class="mx-section mx-c-linux" aria-labelledby="tc-just-m-title" data-parity="just-released">
             <div class="mx-head">
                 <h2 id="tc-just-m-title">Just released</h2>
                 <a href="tech/linux">Release tracker →</a>
             </div>
             <ul class="tc-just-list">
-                @foreach (var r in releases.Take(3))
+                @foreach (var r in releases.Take(4))
                 {
-                    <li class="tc-just-row">
+                    <li class="tc-just-row" data-parity-item>
                         <span class="td-tracker__kind">@r.Kind</span>
                         @if (FeedQuery.SafeHref(r.NotesUrl) is { } href)
                         {
@@ -33,7 +33,7 @@
     }
     else
     {
-        <section class="nf-side tc-just mx-c-linux" aria-labelledby="tc-just-title">
+        <section class="nf-side tc-just mx-c-linux" aria-labelledby="tc-just-title" data-parity="just-released">
             <div class="ef-head">
                 <h2 id="tc-just-title" class="ef-label">Just released</h2>
                 <a href="tech/linux">Release tracker <span aria-hidden="true">→</span></a>
@@ -42,7 +42,7 @@
             <ul class="tc-just-list">
                 @foreach (var r in releases.Take(4))
                 {
-                    <li class="tc-just-row">
+                    <li class="tc-just-row" data-parity-item>
                         <span class="td-tracker__kind">@r.Kind</span>
                         @if (FeedQuery.SafeHref(r.NotesUrl) is { } href)
                         {

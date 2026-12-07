@@ -4,7 +4,6 @@
 @using myNewspaper.Web.Components.Feed
 @inject IDbContextFactory<WebScraperContext> Factory
 @inject FeedDates Dates
-@inject IConfiguration Config
 @inject LocalWeather Weather
 @inject IMemoryCache Cache
 @inject ILogger<NewsFront> Log
@@ -24,7 +23,7 @@
     </section>
 
     <div class="spf-cols">
-        <section class="spf-upcoming nf-day" aria-labelledby="nf-day-title">
+        <section class="spf-upcoming nf-day" aria-labelledby="nf-day-title" data-parity="day-so-far">
             <div class="ef-head"><h2 id="nf-day-title">The day so far</h2><a href="news/all">All headlines <span aria-hidden="true">→</span></a></div>
             <p class="ef-note">Newest first, from every source</p>
             @if (day.Count == 0) { <p class="ef-empty">No stories yet today.</p> }
@@ -35,7 +34,7 @@
                     var time = item.Undated ? "" : Dates.Time(item.Date);
                     var sameAsPrevious = time == previousTime;
                     previousTime = time;
-                    <li class="spf-timeline__item @PhoneColors.ForCategory(item.CategoryName)">
+                    <li class="spf-timeline__item @PhoneColors.ForCategory(item.CategoryName)" data-parity-item>
                         <span class="spf-timeline__time">@if (!sameAsPrevious) { @time } else { <span class="sr-only">@time</span> }</span>
                         <span class="spf-timeline__body">
                             <a href="@(FeedQuery.SafeHref(item.Url) ?? "news/all")" target="_blank" rel="noopener noreferrer">@Title(item)</a>
@@ -81,15 +80,17 @@
 
                 @if (covered.Count > 0)
                 {
-                    <CoveredList Items="@covered.Take(3).ToList()" />
+                    <CoveredList Items="@covered.Take(3).ToList()" Parity="most-covered" />
                 }
 
                 @if (stories.Count > 1)
                 {
-                    <h3 class="ef-label">More headlines</h3>
-                    <ul class="ef-headlines spf-headlines">
-                        @foreach (var item in stories.Skip(1)) { @Headline(item, withCategory: true) }
-                    </ul>
+                    <div data-parity="headlines">
+                        <h3 class="ef-label">More headlines</h3>
+                        <ul class="ef-headlines spf-headlines">
+                            @foreach (var item in stories.Skip(1)) { @Headline(item, withCategory: true) }
+                        </ul>
+                    </div>
                 }
             }
             <a class="ef-more" href="news/all">All headlines <span aria-hidden="true">→</span></a>
@@ -98,7 +99,7 @@
         <aside class="ef-side spf-side nw-cascade">
             @if (kansasCity is { } kc)
             {
-                <section class="nf-side" aria-labelledby="nf-kc-title">
+                <section class="nf-side" aria-labelledby="nf-kc-title" data-parity="kc">
                     <h2 id="nf-kc-title" class="ef-label">Kansas City</h2>
                     @if (WeatherLine is { } line) { <p class="ef-note"><a href="news/kansas-city#local-weather">@line</a></p> }
                     <ul class="ef-headlines spf-headlines">
@@ -109,7 +110,7 @@
             }
             @if (opinion is { } op && Latest(op).Count > 0)
             {
-                <section class="nf-side nf-opinion" aria-labelledby="nf-op-title">
+                <section class="nf-side nf-opinion" aria-labelledby="nf-op-title" data-parity="opinion">
                     <h2 id="nf-op-title" class="ef-label">Opinion</h2>
                     <ul class="ef-headlines spf-headlines">
                         @foreach (var item in Latest(op).Take(4)) { @Headline(item) }
@@ -119,13 +120,13 @@
             }
             @if (topics is { } mine)
             {
-                <section class="nf-side nf-topics" aria-labelledby="nf-topics-title">
+                <section class="nf-side nf-topics" aria-labelledby="nf-topics-title" data-parity="your-topics">
                     <h2 id="nf-topics-title" class="ef-label">Your topics</h2>
                     @if (mine.Count == 0) { <p class="ef-note">Follow a word or phrase and see every story that mentions it. Only you see your topics.</p> }
                     <ul class="nf-topics__list">
                         @foreach (var topic in mine)
                         {
-                            <li><a href="@($"news/topics/{topic.Topic.Id}")"><span>@topic.Name</span><b class="@(topic.New > 0 ? "nf-topics__new" : null)">@(topic.New > 0 ? $"{topic.New} new" : "none new")</b></a></li>
+                            <li data-parity-item><a href="@($"news/topics/{topic.Topic.Id}")"><span>@topic.Name</span><b class="@(topic.New > 0 ? "nf-topics__new" : null)">@(topic.New > 0 ? $"{topic.New} new" : "none new")</b></a></li>
                         }
                     </ul>
                     @if (mine.Count < TopicQuery.Limit) { <a class="ef-more" href="news/topics/follow">Follow a topic <span aria-hidden="true">→</span></a> }
@@ -133,13 +134,13 @@
             }
             @if (trending.Count > 0)
             {
-                <section class="nw-trending" aria-labelledby="nw-trending-title">
+                <section class="nw-trending" aria-labelledby="nw-trending-title" data-parity="trending">
                     <h2 id="nw-trending-title" class="ef-label">Trending in headlines</h2>
                     <p class="nw-trending__sub">Most-used names and phrases today</p>
                     <ul class="nw-trending__list">
                         @foreach (var phrase in trending)
                         {
-                            <li class="nw-chip">
+                            <li class="nw-chip" data-parity-item>
                                 <a class="nw-chip__text" href="@($"news/all?q={Uri.EscapeDataString(phrase.Text)}")">@phrase.Text</a>
                                 <span class="nw-chip__count">@phrase.Stories</span>
                                 @if (Reader.HasProfile)
@@ -166,12 +167,12 @@
 
     @if (photos.Count > 0)
     {
-        <section class="nf-pictures" aria-labelledby="nf-pics-title">
+        <section class="nf-pictures" aria-labelledby="nf-pics-title" data-parity="in-pictures">
             <h2 id="nf-pics-title" class="ef-label">In pictures</h2>
             <ul class="nf-pictures__grid">
                 @foreach (var photo in photos)
                 {
-                    <li>
+                    <li data-parity-item>
                         <a class="nf-pictures__image" href="@FeedQuery.SafeHref(photo.Url)" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">
                             <img src="@FeedQuery.SafeHref(photo.ImageUrl)" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('li').remove()" />
                         </a>
@@ -188,7 +189,7 @@
         <div class="nf-desks">
             @foreach (var desk in desks.Where(d => Latest(d).Count > 0))
             {
-                <section class="nf-desk" aria-labelledby="@($"nf-desk-{desk.Id}")">
+                <section class="nf-desk" aria-labelledby="@($"nf-desk-{desk.Id}")" data-parity="@DeskParityKey(desk.Name)">
                     <h2 id="@($"nf-desk-{desk.Id}")" class="ef-label">@desk.Name</h2>
                     <ul class="ef-headlines spf-headlines">
                         @foreach (var item in Latest(desk).Take(4)) { @Headline(item) }
@@ -233,12 +234,12 @@
 
     @if (stories.Count > 1)
     {
-        <section class="mx-section" aria-labelledby="news-top-m">
+        <section class="mx-section" aria-labelledby="news-top-m" data-parity="headlines">
             <div class="mx-head"><h2 id="news-top-m">More headlines</h2><a href="news/all">All headlines →</a></div>
             <ol class="mx-top">
-                @foreach (var (item, i) in stories.Skip(1).Take(3).Select((s, i) => (s, i)))
+                @foreach (var (item, i) in stories.Skip(1).Select((s, i) => (s, i)))
                 {
-                    <li class="@PhoneColors.ForCategory(item.CategoryName)">
+                    <li class="@PhoneColors.ForCategory(item.CategoryName)" data-parity-item>
                         <span class="mx-top__n" aria-hidden="true">@(i + 1)</span>
                         <span><span class="mx-top__title"><StoryLink Item="item" /></span><span class="mx-top__meta">@Meta(item)</span></span>
                         <span class="mx-top__actions"><SaveButton Item="item" Title="@Title(item)" Source="@Source(item)" Summary="@Summary(item)" /><ShareButton Url="@item.Url" Title="@Title(item)" /></span>
@@ -252,23 +253,30 @@
     {
         <section class="mx-section" aria-labelledby="news-covered-m">
             <div class="mx-head"><h2 id="news-covered-m">Most covered</h2></div>
-            <CoveredList Items="@covered.Take(1).ToList()" ShowHeading="false" />
+            <CoveredList Items="@covered.Take(3).ToList()" ShowHeading="false" Parity="most-covered" />
         </section>
     }
 
-    @if (day.Count > 0)
-    {
-        <PhoneTimeline Heading="The day so far" Sub="newest first" Items="@day.Take(3).Select(Timeline).ToList()" MoreText="All headlines" MoreHref="news/all" />
-    }
-
     <FoldGroup Name="news-more" Heading="More News" Foot="@(topics is { Count: < TopicQuery.Limit } ? "Follow a topic" : null)" FootHref="news/topics/follow">
-        @if (topics is { Count: > 0 } followed)
+        @if (day.Count > 0)
         {
-            <Fold Title="Your topics" Color="mx-c-world" AllHref="news/topics/follow" AllText="Follow a topic"
-                  Gist="@string.Join(" · ", followed.Take(2).Select(t => t.New > 0 ? $"{t.Name} · {t.New} new" : t.Name))">
+            <Fold Title="The day so far" Color="mx-c-world" Open="true" Count="@day.Count" Parity="day-so-far"
+                  AllHref="news/all" AllText="All headlines" Gist="Newest first, from every source">
+                <PhoneTimeline Bare="true" Heading="The day so far" Items="@day.Select(Timeline).ToList()" />
+            </Fold>
+        }
+        @if (topics is { } followed)
+        {
+            <Fold Title="Your topics" Color="mx-c-world" Count="@followed.Count" CountNoun="topic" Parity="your-topics"
+                  AllHref="@(followed.Count < TopicQuery.Limit ? "news/topics/follow" : null)" AllText="Follow a topic"
+                  Gist="@(followed.Count > 0 ? string.Join(" · ", followed.Take(2).Select(t => t.New > 0 ? $"{t.Name} · {t.New} new" : t.Name)) : "Follow a word or phrase")">
+                @if (followed.Count == 0)
+                {
+                    <p class="mx-empty">Follow a word or phrase and see every story that mentions it. Only you see your topics.</p>
+                }
                 @foreach (var topic in followed)
                 {
-                    <a class="mx-fold__row" href="@($"news/topics/{topic.Topic.Id}")">
+                    <a class="mx-fold__row" href="@($"news/topics/{topic.Topic.Id}")" data-parity-item>
                         <span><b>@topic.Name</b><small>Only you see this</small></span>
                         <span class="mx-fold__value">@(topic.New > 0 ? topic.New.ToString(CultureInfo.InvariantCulture) : "–")</span>
                     </a>
@@ -277,12 +285,12 @@
         }
         @if (trending.Count > 0)
         {
-            <div class="nw-trending--phone" aria-labelledby="news-trending-m">
+            <div class="nw-trending--phone" aria-labelledby="news-trending-m" data-parity="trending">
                 <div class="mx-head"><h2 id="news-trending-m">Trending in headlines</h2></div>
                 <ul class="nw-chips-rail">
                     @foreach (var phrase in trending)
                     {
-                        <li class="nw-chip">
+                        <li class="nw-chip" data-parity-item>
                             <a class="nw-chip__text" href="@($"news/all?q={Uri.EscapeDataString(phrase.Text)}")">@phrase.Text</a>
                             <span class="nw-chip__count">@phrase.Stories</span>
                             @if (Reader.HasProfile)
@@ -294,42 +302,40 @@
                 </ul>
             </div>
         }
-        @if (kansasCity is { } kc && Latest(kc).Count > 0)
+        @if (kansasCity is { } kc)
         {
-            <Fold Title="Kansas City" Color="mx-c-local" Open="true" AllHref="news/kansas-city" AllText="Kansas City"
-                  Gist="@string.Join(" · ", new[] { WeatherShort }.Concat(Latest(kc).Take(1).Select(Title)).Where(p => !string.IsNullOrEmpty(p)))">
-                @foreach (var item in Latest(kc)) { @FoldRow(item) }
+            var kcItems = Latest(kc).Take(5).ToList();
+            <Fold Title="Kansas City" Color="mx-c-local" Count="@kcItems.Count" Parity="kc" AllHref="news/kansas-city" AllText="Kansas City"
+                  Gist="@string.Join(" · ", new[] { WeatherShort }.Concat(kcItems.Take(1).Select(Title)).Where(p => !string.IsNullOrEmpty(p)))">
+                @if (WeatherLine is { } line)
+                {
+                    <a class="mx-fold__row" href="news/kansas-city#local-weather"><span><b>@line</b><small>Local weather</small></span></a>
+                }
+                @foreach (var item in kcItems) { @FoldRow(item) }
             </Fold>
         }
         @if (opinion is { } op && Latest(op).Count > 0)
         {
-            <Fold Title="Opinion" Color="mx-c-ink" AllHref="@CategoryHref(op)" AllText="All opinion" Gist="@string.Join(" · ", Latest(op).Take(2).Select(Title))">
-                @foreach (var item in Latest(op).Take(2)) { @FoldRow(item) }
-            </Fold>
-        }
-        @if (ElectionDays is { } days)
-        {
-            <Fold Title="Election 2026" Color="mx-c-us" AllHref="news/all?q=election" AllText="Election coverage" Gist="@($"{ElectionValue(days)} · {ElectionDate}")">
-                <div class="mx-fold__row">
-                    <span><b>Election Day</b><small>@ElectionDate</small></span>
-                    <span class="mx-fold__value">@ElectionValue(days)</span>
-                </div>
-                @foreach (var item in electionStories) { @FoldRow(item) }
+            var opItems = Latest(op).Take(4).ToList();
+            <Fold Title="Opinion" Color="mx-c-ink" Count="@opItems.Count" Parity="opinion" AllHref="@CategoryHref(op)" AllText="All opinion" Gist="@string.Join(" · ", opItems.Take(2).Select(Title))">
+                @foreach (var item in opItems) { @FoldRow(item) }
             </Fold>
         }
         @foreach (var desk in desks.Where(d => Latest(d).Count > 0))
         {
-            <Fold Title="@desk.Name" Color="@PhoneColors.ForCategory(desk.Name)" AllHref="@CategoryHref(desk)" AllText="@desk.Name" Gist="@string.Join(" · ", Latest(desk).Take(2).Select(Title))">
-                @foreach (var item in Latest(desk)) { @FoldRow(item) }
+            var deskItems = Latest(desk).Take(4).ToList();
+            <Fold Title="@desk.Name" Color="@PhoneColors.ForCategory(desk.Name)" Count="@deskItems.Count" Parity="@DeskParityKey(desk.Name)"
+                  AllHref="@CategoryHref(desk)" AllText="@desk.Name" Gist="@string.Join(" · ", deskItems.Take(2).Select(Title))">
+                @foreach (var item in deskItems) { @FoldRow(item) }
             </Fold>
         }
         @if (photos.Count > 0)
         {
-            <Fold Title="In pictures" Color="mx-c-local" Gist="@string.Join(" · ", photos.Take(2).Select(Title))">
+            <Fold Title="In pictures" Color="mx-c-local" Count="@photos.Count" CountNoun="photo" Parity="in-pictures" Gist="@string.Join(" · ", photos.Take(2).Select(Title))">
                 <ul class="nf-pictures__strip">
                     @foreach (var photo in photos)
                     {
-                        <li>
+                        <li data-parity-item>
                             <a href="@FeedQuery.SafeHref(photo.Url)" target="_blank" rel="noopener noreferrer">
                                 <img src="@FeedQuery.SafeHref(photo.ImageUrl)" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('li').remove()" />
                                 <span><b>@Title(photo)</b><small>@Source(photo)</small></span>
@@ -349,7 +355,6 @@
     private IReadOnlyList<FeedItem> stories = [];
     private IReadOnlyList<FeedItem> day = [];
     private IReadOnlyList<FeedItem> photos = [];
-    private IReadOnlyList<FeedItem> electionStories = [];
     private IReadOnlyList<CoveredStory> covered = [];
     private CoveredStory? mostCoveredLead;
     private IReadOnlyList<TrendingPhrase> trending = [];
@@ -406,14 +411,11 @@
             covered = await CoveredQuery.MostCoveredAsync(db, Cache, "headlines", nowUtc.AddHours(-24), minSources: 3, take: 3, ct: Ct);
             mostCoveredLead = covered.FirstOrDefault();
             trending = await TrendingQuery.TodayAsync(db, Cache, nowUtc.AddHours(-24), 6, Ct);
-            electionStories = ElectionDays is not null
-                ? (await FeedQuery.GetFeedAsync(db, null, "election", null, 3, headlinesOnly: true, ct: Ct)).Items
-                : [];
         }
         catch (Exception ex) when (DataFailures.IsReadFailure(ex))
         {
             unavailable = true;
-            stories = day = photos = electionStories = [];
+            stories = day = photos = [];
             covered = [];
             trending = [];
             alerts = [];
@@ -445,7 +447,7 @@
         sourceCount > 0 ? $"{sourceCount} {(sourceCount == 1 ? "source" : "sources")}" : null,
     }.Where(p => p is not null));
 
-    // ---------- Briefing tiles: Since your last visit, Kansas City now, Your top topic, Most covered, Election Day, Weather alert ----------
+    // ---------- Briefing tiles: Since your last visit, Kansas City now, Your top topic, Most covered, Weather alert ----------
 
     private LocalForecast? Now => weather?.Periods.FirstOrDefault();
     private string? WeatherLine => Now is { } now ? $"{now.Name}: {now.Temperature}° · {now.Summary}" : null;
@@ -474,13 +476,6 @@
         _ => "mx-c-tech",
     };
 
-    /// <summary>Days until the configured Election Day (0 on the day); null when it isn't set or has passed.</summary>
-    private int? ElectionDays => DateOnly.TryParse(Config["News:ElectionDay"], CultureInfo.InvariantCulture, out var day)
-        && day.DayNumber - Dates.TodayAt(nowUtc).DayNumber is var days && days >= 0 ? days : null;
-    private string ElectionDate => DateOnly.TryParse(Config["News:ElectionDay"], CultureInfo.InvariantCulture, out var day)
-        ? day.ToString("ddd, MMM d", CultureInfo.InvariantCulture) : "";
-    private static string ElectionValue(int days) => days switch { 0 => "Today", 1 => "Tomorrow", _ => $"{days} days" };
-
     private RenderFragment Tiles => @<text>
         @if (sinceVisit is { } since)
         {
@@ -496,7 +491,6 @@
         {
             <BriefTile Href="@(FeedQuery.SafeHref(mc.Lead.Url) ?? "news/all")" Color="mx-c-us" Label="Most covered" Value="@($"{mc.Sources} sources")" Sub="@Title(mc.Lead)" />
         }
-        @if (ElectionDays is { } days) { <BriefTile Href="news/all?q=election" Color="mx-c-us" Label="Election Day" Value="@ElectionValue(days)" Sub="@ElectionDate" /> }
         @if (ActiveAlert is { } alert)
         {
             <BriefTile Href="news/kansas-city#local-weather" Color="@AlertColor(alert)" Label="Weather alert" Value="@alert.Event" Sub="@AlertSub(alert)" />
@@ -507,7 +501,7 @@
 
     /// <summary>A headline row with Share and Save, as in the Sports and Entertainment fronts.</summary>
     private RenderFragment Headline(FeedItem item, bool withCategory = false) =>
-        @<li data-news-url="@FeedQuery.SafeHref(item.Url)" data-news-source="@Source(item)">
+        @<li data-news-url="@FeedQuery.SafeHref(item.Url)" data-news-source="@Source(item)" data-parity-item>
             @if (withCategory && !string.IsNullOrWhiteSpace(item.CategoryName)) { <span class="ef-headlines__kicker">@item.CategoryName</span> }
             @if (FeedQuery.SafeHref(item.Url) is { } href) { <a class="ef-headlines__title" href="@href" target="_blank" rel="noopener noreferrer">@Title(item)</a> }
             else { <span class="ef-headlines__title">@Title(item)</span> }
@@ -519,13 +513,19 @@
         </li>;
 
     private RenderFragment FoldRow(FeedItem item) =>
-        @<a class="mx-fold__row" href="@(FeedQuery.SafeHref(item.Url) ?? "news/all")" target="_blank" rel="noopener noreferrer">
+        @<a class="mx-fold__row" href="@(FeedQuery.SafeHref(item.Url) ?? "news/all")" target="_blank" rel="noopener noreferrer" data-parity-item>
             <span><b>@Title(item)</b><small>@string.Join(" · ", new[] { Source(item), item.Undated ? null : Dates.Time(item.Date) }.Where(p => p is not null))</small></span>
         </a>;
 
-    private TimelineItem Timeline(FeedItem item) => new(item.Undated ? "" : Dates.Time(item.Date), Title(item),
-        string.Join(" · ", new[] { Source(item), item.CategoryName }.Where(p => !string.IsNullOrEmpty(p))), null,
-        FeedQuery.SafeHref(item.Url) ?? "news/all", PhoneColors.ForCategory(item.CategoryName), External: FeedQuery.SafeHref(item.Url) is not null);
+    private TimelineItem Timeline(FeedItem item) => TimelineItem.ForStory(item, Dates);
+
+    private static string DeskParityKey(string name) => name switch
+    {
+        "U.S. News" => "desk-us",
+        "Top Headlines" => "desk-top-headlines",
+        "World" => "desk-world",
+        _ => "desk-" + name.ToLowerInvariant().Replace(' ', '-'),
+    };
 
     private static string Title(FeedItem item) => FeedText.StripEmoji(item.Title) is { Length: > 0 } title ? title : item.Title;
     private static string Source(FeedItem item) => FeedText.SourceName(item.SourceLabel, item.SourceUrl);

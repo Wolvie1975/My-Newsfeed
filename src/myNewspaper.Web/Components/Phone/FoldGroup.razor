@@ -1,5 +1,5 @@
 @* A run of folds sharing one <details name>, so opening one closes the others without JavaScript. *@
-<section class="mx-folds" aria-labelledby="@($"{Name}-h")">
+<section class="mx-folds" aria-labelledby="@($"{Name}-h")" data-parity="@Parity">
     <div class="mx-head"><h2 id="@($"{Name}-h")">@Heading</h2></div>
     <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
     @if (Foot is not null) { <a class="mx-more" href="@FootHref">@Foot</a> }
@@ -11,5 +11,7 @@
     [Parameter, EditorRequired] public string Heading { get; set; } = "";
     [Parameter] public string? Foot { get; set; }
     [Parameter] public string? FootHref { get; set; }
+    /// <summary>Section key shared with the desktop half (LayoutParityTests).</summary>
+    [Parameter] public string? Parity { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }

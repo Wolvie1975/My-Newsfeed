@@ -7,10 +7,10 @@
     {
         <h3 class="ef-label">@Heading</h3>
     }
-    <ul class="cv-list">
+    <ul class="cv-list" data-parity="@Parity">
         @foreach (var story in Items)
         {
-            <li class="cv-item @PhoneColors.ForCategory(story.Lead.CategoryName)">
+            <li class="cv-item @PhoneColors.ForCategory(story.Lead.CategoryName)" data-parity-item>
                 <p class="ef-kicker">@Desk(story.Lead)</p>
                 <a class="ef-headlines__title" href="@Href(story.Lead)" target="_blank" rel="noopener noreferrer">@Title(story.Lead)</a>
                 <span class="cv-item__sources">
@@ -32,6 +32,7 @@
     [Parameter] public bool Compact { get; set; }
     [Parameter] public string Heading { get; set; } = "Most covered";
     [Parameter] public bool ShowHeading { get; set; } = true;
+    [Parameter] public string? Parity { get; set; }
 
     private static string Href(FeedItem item) => FeedQuery.SafeHref(item.Url) ?? "news/all";
     private static string Desk(FeedItem item) => item.CategoryName ?? "News";
