@@ -68,7 +68,18 @@ browser checks can't run until the .NET work below is in, and the SQL hasn't run
 - [ ] **1, verification** The database tests and the topic and request flows need 025 on `WebScraper_Test`; the
   login on the build machine can't apply it. Deploy, the live check and 026 are still to do.
 
-Left: Phase 1 verification and release, Phase 2's markup, and Phase 3's components and pages.
+- [x] **1, verification (local)** 025 applied to `WebScraper_Test` (December 12, 2026); `tools/verify.sh` passes
+  with the test login; `site-topics`, `news-front`, `admin-requests` and `admin-layout` pass. Deploy, the live check
+  and 026 are still to do.
+- [x] **2b, shell** `PhoneTabs` (Status and Requests with counts, `aria-current`) under the bar; View site stays; the
+  menu toggle is gone below 900px; `AdminNavData` loads the counts once for the sidebar and the tabs;
+  `AdminContent PhoneAllowed` shows the bigger-screen card on every other page. `admin-layout` and
+  `admin-requests` check it at 320–1440px in both themes; `AdminHttpTests` checks the markup.
+- [ ] **2b, phone Status and Requests views** Not started. Open: the scraper has no run trigger ("Run all now",
+  "Retry now") and no run log ("Today, runs so far").
+- [ ] **2a** Not started.
+
+Left: Phase 1 release, 2a, the phone Status and Requests views, and Phase 3.
 
 ---
 

@@ -1,6 +1,6 @@
 // Admin · Requests and the header alert at phone, iPad and desktop widths in light and dark: no sideways scroll,
 // readable text, 44px controls, the queue and editor, Test feed, Decline, and the alert's panel (popover on desktop,
-// bottom sheet on phones). Requesters are anonymous, so no names show anywhere.
+// the Requests tab's count on phones). Requesters are anonymous, so no names show anywhere.
 //
 // It sends its own requests from the public Settings form, named "zz requests …", and only declines one of them; it
 // never adds a feed or source and never presses Mark all seen (a shared timestamp it couldn't put back; the Admin
@@ -161,8 +161,19 @@ async function sendRequest(page, kind, name, link) {
                     }
                 }
 
-                // The header alert on Home: a sheet on phones, a popover from 744px.
+                // Below 900px the Requests tab carries the waiting count in place of the alert (build.md, 2b).
                 await open('/');
+                if (width <= 900) {
+                    const tab = p.locator('.adm-ptabs a[href="admin/requests"]');
+                    assert(await tab.isVisible(), `${theme} ${width}px Requests tab`);
+                    assert(
+                        Number(await tab.locator('.adm-nav__count').innerText()) >= 1,
+                        `${theme} ${width}px Requests tab counts the waiting request`,
+                    );
+                    assert.deepEqual(errors, [], `${theme} ${width}px script errors`);
+                    continue;
+                }
+                // The header alert on Home: a popover beside the sidebar.
                 const button = p.locator('[data-admin-alert-toggle]');
                 assert(await button.isVisible(), `${theme} ${width}px alert button`);
                 const box = await button.boundingBox();

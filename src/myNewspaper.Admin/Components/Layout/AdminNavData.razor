@@ -1,0 +1,44 @@
+@inject IDbContextFactory<WebScraperContext> Factory
+@inject IConfiguration Config
+@inject FeedDates Dates
+@inject TimeProvider Clock
+@inherits DataComponentBase
+
+@* Loads the menu's counts once per page (the layout renders on the server with each request, so they refresh as you
+   move between pages) and hands them to the sidebar and the phone tabs. A failed count never breaks the menu. *@
+<CascadingValue Value="state">@ChildContent</CascadingValue>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    private AdminNavState state = AdminNavState.None;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null || (await AuthState).User.Identity?.IsAuthenticated != true) return;
+        var counts = AdminNavCounts.None;
+        var waiting = 0;
+        try
+        {
+            var now = Clock.GetUtcNow().UtcDateTime;
+            await using var db = await Factory.CreateDbContextAsync(Ct);
+            var report = await ScraperHealth.GetReportAsync(
+                db, now, Dates.TodayAt(now), ScraperHealth.StaleAfter(Config["Scraper:StaleAfterHours"]), Ct);
+            counts = AdminNavCounts.From(report);
+        }
+        catch (Exception ex) when (DataFailures.IsReadFailure(ex))
+        {
+            // the menu still renders; the status page shows the real error
+        }
+        try
+        {
+            await using var db = await Factory.CreateDbContextAsync(Ct);
+            waiting = await AdminQuery.WaitingRequestsAsync(db, Ct);
+        }
+        catch (Exception ex) when (DataFailures.IsReadFailure(ex))
+        {
+            // as above
+        }
+        state = new AdminNavState(counts, waiting);
+    }
+}

@@ -1920,8 +1920,9 @@
 }
 
 @media (max-width: 900px) {
-    /* The tabs replace the menu toggle and the sidebar. */
-    .adm .adm-bar__btn,
+    /* The tabs replace the menu toggle and the sidebar; View site stays. */
+    .adm .adm-bar__menu,
+    .adm .adm-menu-toggle,
     .adm-menu-toggle:checked ~ .adm-side {
         display: none;
     }

@@ -66,6 +66,38 @@ public class AdminHttpTests
     }
 
     [Fact]
+    public async Task Phones_get_two_tabs_and_every_page_but_status_and_requests_shows_the_bigger_screen_card()
+    {
+        await using var app = new AdminApp();
+        var client = app.Browser();
+        var login = await PostFormAsync(client, "/account/login", new()
+        {
+            ["password"] = AdminApp.AdminPassword,
+            ["returnUrl"] = "/admin",
+            ["__RequestVerificationToken"] = await TokenFromLoginPageAsync(client),
+        });
+        Assert.Equal("/admin", login.Headers.Location!.OriginalString);
+
+        foreach (var path in new[] { "/admin", "/admin/requests" })
+        {
+            var html = await (await client.SendAsync(Page(path))).Content.ReadAsStringAsync();
+            Assert.Contains("class=\"adm-ptabs\"", html);
+            Assert.Contains("data-phone-allowed", html);
+            Assert.DoesNotContain("adm-bigscreen", html);
+        }
+        foreach (var path in new[] { "/admin/sources", "/admin/categories", "/admin/tv-series", "/admin/schedule-coverage" })
+        {
+            var html = await (await client.SendAsync(Page(path))).Content.ReadAsStringAsync();
+            Assert.Contains("This page needs a bigger screen", html);
+            Assert.DoesNotContain("data-phone-allowed", html);
+            Assert.Contains("adm-content__body", html); // the desktop content is still there; CSS picks one
+        }
+        var status = await (await client.SendAsync(Page("/admin"))).Content.ReadAsStringAsync();
+        Assert.Contains("href=\"admin\" aria-current=\"page\"", status);
+        Assert.DoesNotContain("href=\"admin/requests\" aria-current=\"page\"", status);
+    }
+
+    [Fact]
     public async Task The_request_api_needs_the_admin_and_antiforgery_and_carries_no_names()
     {
         await using var app = new AdminApp();
