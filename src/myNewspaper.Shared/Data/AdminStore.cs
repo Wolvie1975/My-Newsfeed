@@ -187,7 +187,7 @@ public static class AdminStore
     /// channel surfaces as <see cref="DbUpdateException"/> (<see cref="IsUniqueViolation"/>).
     /// </summary>
     public static async Task<bool> SaveYoutubeFeedAsync(WebScraperContext db, int? id, string channelId, string? name, string url,
-        int? categoryId, bool householdPick, bool keepChannelId, CancellationToken ct = default)
+        int? categoryId, bool keepChannelId, CancellationToken ct = default)
     {
         if (id is null)
         {
@@ -197,7 +197,6 @@ public static class AdminStore
                 ChannelName = name,
                 Url = url,
                 YoutubeCategoryId = categoryId,
-                IsHouseholdPick = householdPick,
             });
         }
         else
@@ -208,7 +207,6 @@ public static class AdminStore
             feed.ChannelName = name;
             feed.Url = url;
             feed.YoutubeCategoryId = categoryId;
-            feed.IsHouseholdPick = householdPick;
         }
         await db.SaveChangesAsync(ct);
         return true;

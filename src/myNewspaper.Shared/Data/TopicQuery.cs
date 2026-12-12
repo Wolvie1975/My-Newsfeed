@@ -1,9 +1,8 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
-using myNewspaper.Shared.Data;
 using myNewspaper.Shared.Data.Models;
 
-namespace myNewspaper.Shared.Profiles;
+namespace myNewspaper.Shared.Data;
 
 /// <summary>One part of a title for display: plain text, or a matched term to wrap in &lt;mark&gt;.</summary>
 public sealed record TopicSpan(string Text, bool Match);
@@ -13,12 +12,11 @@ public sealed record TopicPreview(int Total, IReadOnlyList<(DateOnly Day, int Co
     IReadOnlyList<FeedItem> Latest, int HiddenByExcept);
 
 /// <summary>A followed topic with how many matches are new since it was last marked read.</summary>
-public sealed record TopicSummary(ProfileTopic Topic, string Name, int New);
+public sealed record TopicSummary(Topic Topic, string Name, int New);
 
 /// <summary>
-/// Your topics (docs/news-section-handoff.md, phase 5): words or phrases a profile follows. Every method takes the
-/// open profile's ID and only ever reads or changes that profile's rows; like FollowQuery, there is deliberately no way
-/// to read another profile's topics. The admin sees counts only.
+/// Your topics (docs/news-section-handoff.md, phase 5): words or phrases the site follows, as one list for everyone
+/// (docs/f-redesign/build.md, 1b). <see cref="Limit"/> is a site limit.
 /// </summary>
 public static class TopicQuery
 {
@@ -30,7 +28,7 @@ public static class TopicQuery
     public const int PageSize = 20;
     public static readonly string[] Hubs = ["headlines", "sports", "entertainment", "tech"];
 
-    public sealed class TooManyTopicsException() : Exception($"A profile can follow {Limit} topics.");
+    public sealed class TooManyTopicsException() : Exception($"The site can follow {Limit} topics. Stop following one first.");
 
     /// <summary>Comma-separated alternatives, each 2–60 characters, without repeats (any capitals).</summary>
     public static string[] Split(string? text, int max) =>
@@ -46,7 +44,7 @@ public static class TopicQuery
         new(@"(?<![\w])(" + string.Join("|", terms.OrderByDescending(t => t.Length).Select(t => Regex.Escape(t).Replace(@"\ ", @"\s+"))) + @")(?![\w])",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
 
-    public static string NameOf(ProfileTopic topic) => string.Join(", ", Split(topic.Terms, MaxTerms));
+    public static string NameOf(Topic topic) => string.Join(", ", Split(topic.Terms, MaxTerms));
 
     /// <summary>Matching stories since <paramref name="since"/>, newest first. Candidates come from SQL; whole-word and Except run here.</summary>
     public static async Task<(List<FeedItem> Items, int HiddenByExcept)> MatchAsync(
@@ -113,23 +111,23 @@ public static class TopicQuery
 
     public static string? ValidHub(string? hub) => Hubs.Contains(hub) ? hub : null;
 
-    // ---------- The open profile's topics ----------
+    // ---------- The site's topics ----------
 
-    public static Task<List<ProfileTopic>> ListAsync(WebScraperContext db, int profileId, CancellationToken ct = default) =>
-        db.ProfileTopics.AsNoTracking().Where(t => t.ProfileId == profileId).OrderBy(t => t.CreatedAt).ThenBy(t => t.Id).ToListAsync(ct);
+    public static Task<List<Topic>> ListAsync(WebScraperContext db, CancellationToken ct = default) =>
+        db.Topics.AsNoTracking().OrderBy(t => t.CreatedAt).ThenBy(t => t.Id).ToListAsync(ct);
 
-    public static Task<ProfileTopic?> GetAsync(WebScraperContext db, int profileId, int id, CancellationToken ct = default) =>
-        db.ProfileTopics.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id && t.ProfileId == profileId, ct);
+    public static Task<Topic?> GetAsync(WebScraperContext db, int id, CancellationToken ct = default) =>
+        db.Topics.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct);
 
     /// <summary>Where "new" starts for a topic: when it was last marked read, else when it was followed.</summary>
-    public static DateTime NewSince(ProfileTopic topic) => topic.LastViewedAt ?? topic.CreatedAt;
+    public static DateTime NewSince(Topic topic) => topic.LastViewedAt ?? topic.CreatedAt;
 
     /// <summary>Each topic with its count of new matches (from the last 30 days at most).</summary>
-    public static async Task<List<TopicSummary>> SummariesAsync(WebScraperContext db, int profileId, DateTime nowUtc, CancellationToken ct = default)
+    public static async Task<List<TopicSummary>> SummariesAsync(WebScraperContext db, DateTime nowUtc, CancellationToken ct = default)
     {
         var floor = nowUtc.AddDays(-PageDays);
         var list = new List<TopicSummary>();
-        foreach (var topic in await ListAsync(db, profileId, ct))
+        foreach (var topic in await ListAsync(db, ct))
         {
             var since = NewSince(topic) > floor ? NewSince(topic) : floor;
             var (items, _) = await MatchAsync(db, topic.Terms, topic.ExceptTerms, topic.Hub, since, cap: 200, ct: ct);
@@ -149,34 +147,34 @@ public static class TopicQuery
         return (string.Join(", ", include), exclude.Length > 0 ? string.Join(", ", exclude) : null, ValidHub(hub));
     }
 
-    public static async Task<ProfileTopic> CreateAsync(WebScraperContext db, int profileId, string? terms, string? except, string? hub,
+    public static async Task<Topic> CreateAsync(WebScraperContext db, string? terms, string? except, string? hub,
         DateTime nowUtc, CancellationToken ct = default)
     {
         var (t, x, h) = Normalize(terms, except, hub);
-        if (await db.ProfileTopics.CountAsync(p => p.ProfileId == profileId, ct) >= Limit) throw new TooManyTopicsException();
-        var topic = new ProfileTopic { ProfileId = profileId, Terms = t, ExceptTerms = x, Hub = h, CreatedAt = nowUtc };
-        db.ProfileTopics.Add(topic);
+        if (await db.Topics.CountAsync(ct) >= Limit) throw new TooManyTopicsException();
+        var topic = new Topic { Terms = t, ExceptTerms = x, Hub = h, CreatedAt = nowUtc };
+        db.Topics.Add(topic);
         await db.SaveChangesAsync(ct);
         db.Entry(topic).State = EntityState.Detached;
         return topic;
     }
 
-    public static async Task<bool> UpdateAsync(WebScraperContext db, int profileId, int id, string? terms, string? except, string? hub,
+    public static async Task<bool> UpdateAsync(WebScraperContext db, int id, string? terms, string? except, string? hub,
         CancellationToken ct = default)
     {
         var (t, x, h) = Normalize(terms, except, hub);
-        return await db.ProfileTopics.Where(p => p.Id == id && p.ProfileId == profileId)
+        return await db.Topics.Where(p => p.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.Terms, t).SetProperty(p => p.ExceptTerms, x).SetProperty(p => p.Hub, h), ct) > 0;
     }
 
-    public static async Task<bool> MarkReadAsync(WebScraperContext db, int profileId, int id, DateTime nowUtc, CancellationToken ct = default) =>
-        await db.ProfileTopics.Where(p => p.Id == id && p.ProfileId == profileId)
+    public static async Task<bool> MarkReadAsync(WebScraperContext db, int id, DateTime nowUtc, CancellationToken ct = default) =>
+        await db.Topics.Where(p => p.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.LastViewedAt, nowUtc), ct) > 0;
 
-    public static async Task<bool> DeleteAsync(WebScraperContext db, int profileId, int id, CancellationToken ct = default) =>
-        await db.ProfileTopics.Where(p => p.Id == id && p.ProfileId == profileId).ExecuteDeleteAsync(ct) > 0;
+    public static async Task<bool> DeleteAsync(WebScraperContext db, int id, CancellationToken ct = default) =>
+        await db.Topics.Where(p => p.Id == id).ExecuteDeleteAsync(ct) > 0;
 
-    /// <summary>How many topics a profile follows: the only thing the admin may see.</summary>
-    public static Task<int> CountAsync(WebScraperContext db, int profileId, CancellationToken ct = default) =>
-        db.ProfileTopics.CountAsync(p => p.ProfileId == profileId, ct);
+    /// <summary>How many topics the site follows.</summary>
+    public static Task<int> CountAsync(WebScraperContext db, CancellationToken ct = default) =>
+        db.Topics.CountAsync(ct);
 }

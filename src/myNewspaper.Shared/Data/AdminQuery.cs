@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using myNewspaper.Shared.Requests;
 using myNewspaper.Shared.Scores;
 
 namespace myNewspaper.Shared.Data;
@@ -55,7 +56,7 @@ public sealed record AdminYoutubeFeedList(IReadOnlyList<AdminYoutubeFeedRow> Row
 
 /// <summary>A YouTube feed as its edit page shows it.</summary>
 public sealed record AdminYoutubeFeedDetail(int Id, string ChannelId, string? ChannelName, string Url, int? YoutubeCategoryId,
-    bool IsHouseholdPick, DateTime DateAdded, int VideoCount);
+    DateTime DateAdded, int VideoCount);
 
 /// <summary>A row of Admin · YouTube videos.</summary>
 public sealed record AdminYoutubeVideoRow(
@@ -105,9 +106,6 @@ public sealed record AdminEventDetail(int Id, string Url, string Title, string? 
 /// <summary>A row of Admin · Results follows.</summary>
 public sealed record AdminResultFollowRow(int Id, string Kind, string Sport, string League, string Name, string? LogoUrl, bool Enabled,
     DateTime? LastSyncedAt, string? LastError);
-
-/// <summary>What the admin header alert counts: locked profiles and requests waiting for an answer.</summary>
-public sealed record AdminAlertCounts(int LockedProfiles, int WaitingRequests);
 
 /// <summary>A row of Admin · TV series: a tracked TVmaze show, titled from the matched series once there is one.</summary>
 public sealed record AdminTvSeriesRow(int Id, int TvmazeShowId, string Title, bool Enabled, int? EpisodeCount, DateTime? LastSuccessAt,
@@ -254,7 +252,7 @@ public static class AdminQuery
 
     public static async Task<AdminYoutubeFeedDetail?> YoutubeFeedAsync(WebScraperContext db, int id, CancellationToken ct = default) =>
         await db.YoutubeVideoFeeds.AsNoTracking().Where(f => f.Id == id)
-            .Select(f => new AdminYoutubeFeedDetail(f.Id, f.ChannelId, f.ChannelName, f.Url, f.YoutubeCategoryId, f.IsHouseholdPick, f.DateAdded,
+            .Select(f => new AdminYoutubeFeedDetail(f.Id, f.ChannelId, f.ChannelName, f.Url, f.YoutubeCategoryId, f.DateAdded,
                 db.YouTubeVideos.Count(v => v.YoutubeVideoFeedId == f.Id)))
             .FirstOrDefaultAsync(ct);
 
@@ -393,8 +391,9 @@ public static class AdminQuery
 
     // ---- Header alert and TV -------------------------------------------------------------------------------------
 
-    public static async Task<AdminAlertCounts> AlertCountsAsync(WebScraperContext db, CancellationToken ct = default) =>
-        new(await db.Profiles.CountAsync(p => p.LockedAt != null, ct), await db.ContentRequests.CountAsync(r => r.Status == "waiting", ct));
+    /// <summary>Waiting requests, for the menu's count next to Requests.</summary>
+    public static Task<int> WaitingRequestsAsync(WebScraperContext db, CancellationToken ct = default) =>
+        db.ContentRequests.CountAsync(r => r.Status == RequestStore.Waiting, ct);
 
     /// <summary>Admin · TV series: followed shows first, then by expected title. The page index is clamped to the last page.</summary>
     public static async Task<AdminTvSeriesList> TvSeriesAsync(WebScraperContext db, int pageIndex, int pageSize, CancellationToken ct = default)

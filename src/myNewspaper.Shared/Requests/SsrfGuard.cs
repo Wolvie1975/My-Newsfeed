@@ -4,7 +4,7 @@ using System.Net.Sockets;
 namespace myNewspaper.Shared.Requests;
 
 /// <summary>
-/// Keeps request links from reaching inside the network (profiles handoff 5.2). The address is checked when the socket
+/// Keeps request links from reaching inside the network. The address is checked when the socket
 /// connects, not in an earlier DNS lookup that could change before the client connects, and redirects aren't followed
 /// automatically.
 /// </summary>

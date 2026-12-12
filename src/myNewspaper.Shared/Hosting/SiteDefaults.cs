@@ -1,9 +1,9 @@
-namespace myNewspaper.Shared.Profiles;
+namespace myNewspaper.Shared.Hosting;
 
 /// <summary>
-/// The site's built-in settings, in one place (profiles handoff, "Profile settings JSON"). A profile key that's missing
-/// means the value here. The scripts still carry their own copies until stage U2 renders these into the page; keep
-/// them in step until then: theme-init.js, personal.js and settings-order.js.
+/// The site's built-in reader settings, in one place. Settings are kept in each browser and the scripts are the source
+/// of the browser defaults; keep these in step with theme-init.js, personal.js and settings-order.js
+/// (SiteDefaultsTests checks it).
 /// </summary>
 public static class SiteDefaults
 {
@@ -73,17 +73,6 @@ public static class SiteDefaults
         ["f1"] = "Formula 1",
     };
 
-    /// <summary>The six profile colors offered in setup and admin; each takes white text at 4.5:1 or better.</summary>
-    public static readonly IReadOnlyList<(string Hex, string Name)> ProfileColors =
-    [
-        ("#0051BA", "Blue"), ("#B4235A", "Raspberry"), ("#0F766E", "Teal"), ("#B45309", "Amber"), ("#6D28D9", "Violet"),
-        ("#B0001E", "Red"),
-    ];
-
     /// <summary>Settings page sections in their default order (settings-order.js).</summary>
     public static readonly IReadOnlyList<string> SettingsOrder = ["appearance", "colors", "services", "teams"];
-
-    public const int MaxTeams = 1000;
-    public const int MaxTeamKeyLength = 200;
-    public const int MaxServices = 20;
 }
