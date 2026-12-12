@@ -11,11 +11,11 @@
 
 <PageTitle>Requests</PageTitle>
 
-@* Admin · Requests (profiles handoff 5.3): YouTube channels and news sources people asked for. Nothing is collected
-   until the admin fills in the feed details and approves. The checker's findings are shown here and never to the
-   requester, who only sees Waiting, Added or Declined (with the reason). *@
+@* Admin · Requests: YouTube channels and news sources asked for from Settings, without names. Nothing is collected
+   until the admin fills in the feed details and approves. The checker's findings are shown here and never on the
+   site, which only shows Waiting, Added or Declined (with the reason) under Recent requests. *@
 <AdminContent>
-    <AdminPageHeader Eyebrow="Household" Title="Requests" Description="YouTube channels and news sources people have asked for. Nothing is collected until you add the feed details and approve it. TV shows are added by each person directly.">
+    <AdminPageHeader Eyebrow="Overview" Title="Requests" Description="YouTube channels and news sources asked for from the site's Settings page. Nothing is collected until you add the feed details and approve it. TV shows are added under TV series.">
         <Actions>
             <div class="adm-seg" role="group" aria-label="Show">
                 @foreach (var (value, label, count) in StatusChoices)
@@ -62,7 +62,6 @@
                             <span class="adm-help">@When(item.CreatedAt)</span>
                         </span>
                         <b class="adm-req__name">@item.Name</b>
-                        <span class="adm-req__who"><ProfileTile Name="@item.ProfileName" Color="@item.ProfileColor" />Requested by @item.ProfileName</span>
                         @if (item.Note is { Length: > 0 } note) { <span class="adm-req__note">“@note”</span> }
                     </a>
                 }
@@ -75,7 +74,7 @@
                     {
                         <a class="adm-req__back" href="@StatusHref(StatusKey)"><AdminIcon Name="back" />All @StatusName.ToLowerInvariant() requests</a>
                     }
-                    <span class="adm-head__eyebrow">@KindName(r.Kind) · requested by @r.ProfileName · @Dates.Stamp(r.CreatedAt)</span>
+                    <span class="adm-head__eyebrow">@KindName(r.Kind) · @Dates.Stamp(r.CreatedAt)</span>
                     <h2 id="req-title" class="adm-req__title">@r.Name</h2>
                     <p class="adm-help">
                         @if (SafeLink(r.Link) is { } link)
@@ -124,10 +123,10 @@
                     else if (r.Kind == RequestStore.Youtube && r.AlreadyCollected)
                     {
                         <div class="adm-notice" role="note">
-                            This channel is already collected (@r.ResolvedChannelId). Approving only follows it for @r.ProfileName; nothing new is collected.
+                            This channel is already collected (@r.ResolvedChannelId). Approving marks the request added; nothing new is collected.
                         </div>
                         <div class="adm-req__actions">
-                            <button type="button" class="btn btn-primary" disabled="@busy" @onclick="ApproveCollectedAsync">Approve and follow for @r.ProfileName</button>
+                            <button type="button" class="btn btn-primary" disabled="@busy" @onclick="ApproveCollectedAsync">Approve</button>
                         </div>
                     }
                     else if (r.Kind == RequestStore.Youtube)
@@ -157,13 +156,6 @@
                         <div class="adm-req__test">
                             <button type="button" class="btn btn-outline-secondary" disabled="@(busy || !RequestChecks.IsChannelId(channelId.Trim()))" @onclick="() => TestAsync(RequestChecks.FeedUrl(channelId.Trim()))">Test feed</button>
                             <TestResult Result="test" />
-                        </div>
-                        <div class="adm-toggle-row">
-                            <span>
-                                <span id="req-follow-l" class="adm-label d-block">Follow it for @r.ProfileName</span>
-                                <span id="req-follow-d" class="adm-help d-block">Others in the house can follow it from their Settings.</span>
-                            </span>
-                            <AdminSwitch Checked="follow" LabelledBy="req-follow-l" DescribedBy="req-follow-d" OnChange="v => follow = v" />
                         </div>
                         <div class="adm-req__actions">
                             <button type="button" class="btn btn-primary" disabled="@(busy || !RequestChecks.IsChannelId(channelId.Trim()))" @onclick="ApproveYoutubeAsync">Add channel and approve</button>
@@ -209,7 +201,7 @@
                             <button type="button" class="btn btn-outline-secondary" disabled="@(busy || string.IsNullOrWhiteSpace(feedUrl))" @onclick="() => TestAsync(feedUrl)">Test feed</button>
                             <TestResult Result="test" />
                         </div>
-                        <p class="adm-help">News sources aren’t followed: once added, the source appears for everyone in its section.</p>
+                        <p class="adm-help">Once added, the source appears for everyone in its section.</p>
                         <div class="adm-req__actions">
                             <button type="button" class="btn btn-primary" disabled="@(busy || string.IsNullOrWhiteSpace(feedUrl))" @onclick="ApproveNewsAsync">Add source and approve</button>
                         </div>
@@ -220,7 +212,7 @@
                         <form id="decline" class="adm-req__decline" @onsubmit="DeclineAsync" @onsubmit:preventDefault>
                             <label class="adm-label" for="req-reason">Reason for declining</label>
                             <div class="adm-req__row">
-                                <input id="req-reason" class="form-control" type="text" maxlength="500" placeholder="@($"Optional, shown to {r.ProfileName}")" @bind="reason" />
+                                <input id="req-reason" class="form-control" type="text" maxlength="500" placeholder="Optional, shown under Recent requests on the site" @bind="reason" />
                                 <button type="submit" class="btn btn-outline-danger" disabled="@busy">Decline</button>
                             </div>
                         </form>
@@ -250,7 +242,6 @@
     private string displayName = "";
     private string categoryId = "";
     private string feedUrl = "";
-    private bool follow = true;
     private string? reason;
     private IReadOnlyList<string> foundFeeds = [];
     private CheckResult? test;
@@ -281,7 +272,7 @@
         }
         counts = await RequestStore.CountsAsync(db, ct: Ct);
         rows = await RequestStore.ListAsync(db, StatusKey == "all" ? null : StatusKey, ct: Ct);
-        // A request picked from a link (the header alert, Manage profile) opens even when it isn't in this filter.
+        // A request picked from a link (the header alert) opens even when it isn't in this filter.
         var picked = Id is { } id ? rows.FirstOrDefault(r => r.Id == id) ?? (await RequestStore.ListAsync(db, id: id, ct: Ct)).FirstOrDefault() : rows.FirstOrDefault();
         if (resetForm || picked?.Id != selected?.Id) Fill(picked);
         selected = picked;
@@ -292,7 +283,6 @@
     {
         test = null;
         reason = null;
-        follow = true;
         categoryId = "";
         channelId = r?.ResolvedChannelId ?? "";
         displayName = r?.Name ?? "";
@@ -378,7 +368,7 @@
         {
             ApproveOutcome.Approved => (done, false),
             ApproveOutcome.NotWaiting => ("That request was already answered.", true),
-            ApproveOutcome.AlreadyCollected => ("That channel is already collected. Approve and follow it instead.", true),
+            ApproveOutcome.AlreadyCollected => ("That channel is already collected. Approve it instead.", true),
             ApproveOutcome.NotCollected => ("That channel isn’t collected yet. Add it with its channel ID.", true),
             _ => ("That request no longer exists.", true),
         };
@@ -388,15 +378,15 @@
     private Task ApproveYoutubeAsync() => Run(async db =>
     {
         var r = selected!;
-        var outcome = await RequestStore.ApproveYoutubeAsync(db, r.Id, channelId, displayName, CategoryId, follow, Clock.GetUtcNow().UtcDateTime, CancellationToken.None);
-        await Decided(outcome, follow ? $"Added {r.Name} and followed it for {r.ProfileName}." : $"Added {r.Name}.");
+        var outcome = await RequestStore.ApproveYoutubeAsync(db, r.Id, channelId, displayName, CategoryId, Clock.GetUtcNow().UtcDateTime, CancellationToken.None);
+        await Decided(outcome, $"Added {r.Name}.");
     });
 
     private Task ApproveCollectedAsync() => Run(async db =>
     {
         var r = selected!;
         var outcome = await RequestStore.ApproveCollectedYoutubeAsync(db, r.Id, r.ResolvedChannelId, Clock.GetUtcNow().UtcDateTime, CancellationToken.None);
-        await Decided(outcome, $"Approved. {r.ProfileName} now follows {r.Name}.");
+        await Decided(outcome, $"Approved {r.Name}.");
     });
 
     private Task ApproveNewsAsync() => Run(async db =>
@@ -410,7 +400,7 @@
     {
         var r = selected!;
         var outcome = await RequestStore.DeclineAsync(db, r.Id, reason, Clock.GetUtcNow().UtcDateTime, CancellationToken.None);
-        await Decided(outcome, string.IsNullOrWhiteSpace(reason) ? $"Declined {r.Name}." : $"Declined {r.Name}. {r.ProfileName} will see your reason.");
+        await Decided(outcome, string.IsNullOrWhiteSpace(reason) ? $"Declined {r.Name}." : $"Declined {r.Name}. Your reason shows under Recent requests.");
     });
 
     private Task CheckAgainAsync() => Run(async db =>

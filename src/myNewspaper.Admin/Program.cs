@@ -59,7 +59,7 @@ public partial class AdminProgram
         app.UseAntiforgery();
         app.MapStaticAssets();
         app.MapAccount();
-        app.MapAdminProfiles();
+        app.MapAdminRequests();
         app.MapGet("/", () => Results.LocalRedirect("/admin"));
         app.MapHealthChecks("/healthz");
         app.MapVersion();

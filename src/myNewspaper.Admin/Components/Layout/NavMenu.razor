@@ -17,6 +17,10 @@
             <AdminIcon Name="status" /><span class="adm-nav__text">Scraper status</span>
             @if (counts.Total > 0) { <span class="adm-nav__count" aria-label="@($"{counts.Total} need attention")">@counts.Total</span> }
         </NavLink>
+        <NavLink class="adm-nav__link" href="admin/requests">
+            <AdminIcon Name="requests" /><span class="adm-nav__text">Requests</span>
+            @if (waitingRequests > 0) { <span class="adm-nav__count" aria-label="@($"{waitingRequests} waiting")">@waitingRequests</span> }
+        </NavLink>
         <NavLink class="adm-nav__link" href="admin/schedule-coverage"><AdminIcon Name="coverage" /><span class="adm-nav__text">Schedule coverage</span></NavLink>
     </div>
     <div class="adm-nav__group">
@@ -52,17 +56,6 @@
             @if (counts.TvSeries > 0) { <span class="adm-nav__count" aria-label="@($"{counts.TvSeries} with problems")">@counts.TvSeries</span> }
         </NavLink>
     </div>
-    <div class="adm-nav__group">
-        <span class="adm-nav__label">Household</span>
-        <NavLink class="adm-nav__link" href="admin/profiles">
-            <AdminIcon Name="profiles" /><span class="adm-nav__text">Profiles</span>
-            @if (lockedProfiles > 0) { <span class="adm-nav__count" aria-label="@($"{lockedProfiles} locked")">@lockedProfiles</span> }
-        </NavLink>
-        <NavLink class="adm-nav__link" href="admin/requests">
-            <AdminIcon Name="requests" /><span class="adm-nav__text">Requests</span>
-            @if (waitingRequests > 0) { <span class="adm-nav__count" aria-label="@($"{waitingRequests} waiting")">@waitingRequests</span> }
-        </NavLink>
-    </div>
 </nav>
 
 <div class="adm-side__foot">
@@ -76,7 +69,6 @@
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
     private AdminNavCounts counts = AdminNavCounts.None;
-    private int lockedProfiles;
     private int waitingRequests;
 
     protected override async Task OnInitializedAsync()
@@ -97,11 +89,11 @@
         try
         {
             await using var db = await Factory.CreateDbContextAsync(Ct);
-            (lockedProfiles, waitingRequests) = await AdminQuery.AlertCountsAsync(db, Ct);
+            waitingRequests = await AdminQuery.WaitingRequestsAsync(db, Ct);
         }
         catch (Exception ex) when (DataFailures.IsReadFailure(ex))
         {
-            lockedProfiles = waitingRequests = 0;
+            waitingRequests = 0;
         }
     }
 }
