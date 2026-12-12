@@ -1,4 +1,4 @@
-// The admin's Requests alert in the public header (profiles handoff 5.4). The header link works on its own; this turns
+// The Requests alert in the Admin bar. The header link works on its own; this turns
 // it into a quick-look panel (a popover on wide screens, a bottom sheet on phones) that loads its list from
 // /admin/api/requests/summary each time it opens. Opening doesn't mark anything seen; only Mark all seen does.
 // Event delegation keeps it working after Blazor's enhanced navigation swaps the header.
@@ -50,18 +50,11 @@
         if (minutes < 24 * 60) return Math.floor(minutes / 60) + ' h ago';
         return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
     }
-    const clock = (value) => utc(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
     function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
         if (text !== undefined) node.textContent = text;
-        return node;
-    }
-    function avatar(name, color) {
-        const node = el('span', 'adm-alert__avatar', (name.trim()[0] || '?').toUpperCase());
-        node.setAttribute('aria-hidden', 'true');
-        if (/^#[0-9a-fA-F]{6}$/.test(color)) node.style.background = color;
         return node;
     }
     function action(href, text, primary) {
@@ -70,36 +63,13 @@
         return link;
     }
 
-    function lockedItem(p) {
-        const li = el('li', 'adm-alert__item adm-alert__item--locked');
-        li.append(avatar(p.name, p.color));
-        const body = el('div', 'adm-alert__body');
-        body.append(el('b', 'adm-alert__name', p.name + ' is locked'));
-        body.append(
-            el(
-                'span',
-                'adm-alert__meta',
-                '5 wrong PINs' + (p.device ? ' on ' + p.device : '') + ' · ' + clock(p.lockedAt),
-            ),
-        );
-        const actions = el('span', 'adm-alert__actions');
-        const unlock = el('button', 'adm-alert__action adm-alert__action--primary', 'Unlock');
-        unlock.type = 'button';
-        unlock.dataset.adminAlertUnlock = p.profileId;
-        actions.append(unlock, action('admin/profiles/' + p.profileId + '#pin', 'Reset PIN'));
-        body.append(actions);
-        li.append(body);
-        return li;
-    }
-
     function requestItem(r, seenAt) {
         const fresh = !seenAt || utc(r.createdAt) > utc(seenAt);
         const li = el('li', 'adm-alert__item' + (fresh ? ' is-new' : ''));
-        li.append(avatar(r.profileName, r.profileColor));
         const body = el('div', 'adm-alert__body');
         const meta = el('span', 'adm-alert__meta');
         meta.append(el('span', 'adm-alert__kind', r.kind === 'youtube' ? 'YouTube' : 'News source'));
-        meta.append(document.createTextNode(' ' + r.profileName + ' · ' + when(r.createdAt)));
+        meta.append(document.createTextNode(' · ' + when(r.createdAt)));
         if (fresh) meta.append(el('span', 'adm-alert__new', 'New'));
         body.append(meta, el('b', 'adm-alert__name', r.name));
         if (r.note) body.append(el('span', 'adm-alert__note', '“' + r.note + '”'));
@@ -143,9 +113,9 @@
             const waiting = data.waiting.length;
             p.panel.querySelector('#admin-alert-title').textContent =
                 'Requests · ' + (waiting === 0 ? 'none waiting' : waiting + ' waiting');
-            p.list.append(...data.locked.map(lockedItem), ...data.waiting.map((r) => requestItem(r, data.seenAt)));
-            p.status.textContent = data.locked.length + waiting === 0 ? 'Nothing needs you right now.' : '';
-            p.status.hidden = data.locked.length + waiting > 0;
+            p.list.append(...data.waiting.map((r) => requestItem(r, data.seenAt)));
+            p.status.textContent = waiting === 0 ? 'Nothing needs you right now.' : '';
+            p.status.hidden = waiting > 0;
             p.seen.hidden = waiting === 0;
         } catch (error) {
             p.status.textContent = error.message;
@@ -183,14 +153,12 @@
             return;
         }
         if (target.closest('[data-admin-alert-close]')) return close(p, true);
-        const unlock = target.closest('[data-admin-alert-unlock]');
         const seen = target.closest('[data-admin-alert-seen]');
-        if (unlock || seen) {
-            const button = unlock || seen;
+        if (seen) {
+            const button = seen;
             button.disabled = true;
             try {
-                if (unlock) await api('/profiles/' + Number(unlock.dataset.adminAlertUnlock) + '/unlock', 'POST');
-                else showCount(p, (await api('/requests/mark-seen', 'POST')).count);
+                showCount(p, (await api('/requests/mark-seen', 'POST')).count);
                 await load(p);
             } catch (error) {
                 p.status.hidden = false;

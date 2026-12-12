@@ -46,10 +46,7 @@
     :root:is([data-color-scheme], :not([data-color-scheme])):is([data-theme], :not([data-theme]))
         .pub
         .header-actions
-        > .adm-link,
-    :root:is([data-color-scheme], :not([data-color-scheme])):is([data-theme], :not([data-theme]))
-        .pub
-        .edition-chip__name {
+        > .adm-link {
         display: none;
     }
     :root:is([data-color-scheme], :not([data-color-scheme])):is([data-theme], :not([data-theme])) .pub .brand-tile {
@@ -193,25 +190,6 @@
     }
     .pub .header-actions > .header-search-link {
         order: -3;
-    }
-    .pub .edition-chip {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 44px;
-        height: 44px;
-        order: 2;
-        color: inherit;
-    }
-    .pub .edition-chip__tile {
-        display: grid;
-        place-items: center;
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background: var(--ed);
-        color: #fff;
-        font-weight: 800;
     }
     .pub .settings-panel,
     .pub .settings-panel > summary,
