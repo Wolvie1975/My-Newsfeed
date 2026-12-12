@@ -75,8 +75,11 @@ browser checks can't run until the .NET work below is in, and the SQL hasn't run
   menu toggle is gone below 900px; `AdminNavData` loads the counts once for the sidebar and the tabs;
   `AdminContent PhoneAllowed` shows the bigger-screen card on every other page. `admin-layout` and
   `admin-requests` check it at 320–1440px in both themes; `AdminHttpTests` checks the markup.
-- [ ] **2b, phone Status and Requests views** Not started. Open: the scraper has no run trigger ("Run all now",
-  "Retry now") and no run log ("Today, runs so far").
+- [x] **2b, phone Status and Requests views** Status on the spine: Now, Needs attention (the worst eight), Catch-up,
+  Areas, Today. The user decided December 12, 2026: no Run all now or Retry now (the scraper can't be asked to run),
+  and Today comes from each area's newest write (`ScraperHealth.Today`; there's no run log). Requests: a Show select
+  and Mark seen, then New and Waiting on the spine; each card opens the existing editor (category, Add, Decline)
+  rather than editing inline.
 - [ ] **2a** Not started.
 
 Left: Phase 1 release, 2a, the phone Status and Requests views, and Phase 3.

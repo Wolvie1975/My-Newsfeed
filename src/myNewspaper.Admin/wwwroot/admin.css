@@ -1895,7 +1895,9 @@
    ===================================================================================================================== */
 .adm-ptabs,
 .adm-bigscreen,
-.adm-pstatus {
+.adm-pstatus,
+.adm-pbar,
+.adm-pqueue {
     display: none;
 }
 
@@ -2122,6 +2124,61 @@
     .adm-ptoday__what span {
         color: var(--adm-off-fg);
         font-size: 13px;
+    }
+
+    /* Requests on phones: Show and Mark seen, then the queue on the spine; a card opens the editor. */
+    .adm-pbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .adm-pbar :is(.form-select, .btn) {
+        min-height: 44px;
+    }
+    .adm-pqueue {
+        display: block;
+        margin: 8px -16px 0 -8px;
+    }
+    .adm-req--auto {
+        display: none;
+    }
+    .adm .adm-pcard--link {
+        color: var(--adm-text);
+        text-decoration: none;
+    }
+    .adm .adm-pcard--link:hover {
+        border-color: var(--adm-accent);
+        color: var(--adm-text);
+        text-decoration: none;
+    }
+    .adm-pcard--link:focus-visible {
+        outline: 3px solid #73aef5;
+        outline-offset: 2px;
+    }
+    .adm-pcard__name {
+        font-family: var(--adm-serif);
+        font-size: 20px;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+    }
+    .adm-pcard__note {
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: var(--adm-off-bg);
+        overflow-wrap: anywhere;
+    }
+    .adm-pcard__check {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+    .adm-pcard__go {
+        color: var(--adm-accent);
+        font-weight: 700;
     }
 
     .adm-toolbar {

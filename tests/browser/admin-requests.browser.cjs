@@ -131,9 +131,11 @@ async function sendRequest(page, kind, name, link) {
                         over: document.documentElement.scrollWidth - innerWidth,
                         queue: !!document.querySelector('.adm-req__queue')?.offsetParent,
                         editor: !!document.querySelector('.adm-req__editor')?.offsetParent,
+                        spine: !!document.querySelector('.adm-pqueue')?.offsetParent,
+                        bar: !!document.querySelector('.adm-pbar')?.offsetParent,
                         small: [
                             ...document.querySelectorAll(
-                                '.adm-req .btn, .adm-req__back, .adm-req__item, .adm-req .adm-switch, .adm-req .form-control, .adm-req .form-select',
+                                '.adm-req .btn, .adm-req__back, .adm-req__item, .adm-req .adm-switch, .adm-req .form-control, .adm-req .form-select, .adm-pbar .btn, .adm-pbar .form-select, .adm-pcard--link',
                             ),
                         ]
                             .filter((n) => n.offsetParent !== null)
@@ -149,9 +151,21 @@ async function sendRequest(page, kind, name, link) {
                     assert.equal(r.over, 0, label + ' scrolls sideways');
                     assert.equal(r.small, 0, label + ' touch targets under 44px');
                     const pickedPage = path.includes('id=');
-                    if (width >= 1024) assert(r.queue && r.editor, label + ' queue beside the request');
-                    else if (pickedPage) assert(!r.queue && r.editor, label + ' phone shows only the picked request');
-                    else assert(r.queue && !r.editor, label + ' phone shows only the queue');
+                    assert.equal(r.bar, width <= 900, label + ' Show and Mark seen only on phones');
+                    if (width >= 1024) assert(r.queue && r.editor && !r.spine, label + ' queue beside the request');
+                    else if (pickedPage)
+                        assert(!r.queue && r.editor && !r.spine, label + ' phone shows only the picked request');
+                    else {
+                        // Phones (build.md 2b): the queue on the spine; this run's waiting request is in it.
+                        assert(r.spine && !r.queue && !r.editor, label + ' phone shows the spine');
+                        if (!path.includes('status='))
+                            assert(
+                                await p
+                                    .locator('.adm-pqueue .adm-pcard', { hasText: tag + ' Linus Tech Tips' })
+                                    .isVisible(),
+                                label + ' waiting request on the spine',
+                            );
+                    }
                     if (width === 390 || width === 1440) {
                         assert.deepEqual(await p.evaluate(audit), [], label + ' contrast');
                         if (shots) {
@@ -216,7 +230,7 @@ async function sendRequest(page, kind, name, link) {
 
         assert.deepEqual(errors, []);
         console.log(
-            `Admin requests and alert at ${widths.join('/')}px light/dark: anonymous requests from Settings, queue and editor, Test feed, decline and panel passed.`,
+            `Admin requests and alert at ${widths.join('/')}px light/dark: anonymous requests from Settings, queue and editor, phone spine, Test feed, decline and panel passed.`,
         );
     } finally {
         await browser.close();

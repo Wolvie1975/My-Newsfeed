@@ -131,6 +131,7 @@ const widths = lib.widths('320,390,430,744,820,1024,1440');
         await p.setViewportSize({ width: 1440, height: 1000 });
         await p.evaluate(() => localStorage.setItem('theme', 'light'));
         await open('/admin');
+        await p.locator('.adm-health').waitFor(); // the report has loaded
         const navTotal = Number(
             (await p
                 .locator('.adm-nav__link[href="admin"] .adm-nav__count')

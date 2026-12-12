@@ -17,7 +17,7 @@
 <AdminContent PhoneAllowed="true">
     <AdminPageHeader Eyebrow="Overview" Title="Requests" Description="YouTube channels and news sources asked for from the site's Settings page. Nothing is collected until you add the feed details and approve it. TV shows are added under TV series.">
         <Actions>
-            <div class="adm-seg" role="group" aria-label="Show">
+            <div class="adm-seg adm-pdesk" role="group" aria-label="Show">
                 @foreach (var (value, label, count) in StatusChoices)
                 {
                     <a href="@StatusHref(value)" aria-current="@(StatusKey == value ? "page" : null)">@label<span class="adm-seg__n">@count</span></a>
@@ -25,6 +25,15 @@
             </div>
         </Actions>
     </AdminPageHeader>
+
+    @* Phones (build.md 2b): a Show select and Mark seen in place of the segments. *@
+    <div class="adm-pbar">
+        <label class="visually-hidden" for="req-show">Show</label>
+        <select id="req-show" class="form-select" value="@StatusKey" @onchange="Show">
+            @foreach (var (value, label, count) in StatusChoices) { <option value="@value">@label (@count)</option> }
+        </select>
+        <button type="button" class="btn btn-outline-secondary" disabled="@(busy || NewCount == 0)" @onclick="MarkSeenAsync">Mark seen</button>
+    </div>
 
     @if (message is not null)
     {
@@ -51,6 +60,42 @@
     }
     else
     {
+        @if (Id is null)
+        {
+            @* Phones: the queue on F's spine. Each card opens the request's editor below. *@
+            <div class="adm-pqueue">
+                @foreach (var (title, when, band, items) in PhoneBands)
+                {
+                    <section class="adm-band adm-band--@band" aria-label="@title">
+                        <div class="adm-band__rail" aria-hidden="true"><span class="adm-band__dot"></span><span class="adm-band__line"></span></div>
+                        <div class="adm-band__body">
+                            <h2 class="adm-band__title">@title</h2>
+                            <span class="adm-band__when">@when</span>
+                            @foreach (var item in items)
+                            {
+                                <a class="adm-pcard adm-pcard--link" href="@ItemHref(item.Id)" @key="item.Id">
+                                    <span class="adm-pcard__head">
+                                        <b class="adm-pcard__name">@item.Name</b>
+                                        @if (IsNew(item)) { <span class="adm-pill adm-pill--bad">New</span> }
+                                        @if (StatusKey != RequestStore.Waiting) { <span class="adm-pill @StatusPill(item.Status)">@StatusLabel(item.Status)</span> }
+                                    </span>
+                                    <span class="adm-pcard__meta">@(item.Kind == RequestStore.Youtube ? "YouTube channel" : "News source") · @When(item.CreatedAt)</span>
+                                    @if (item.Note is { Length: > 0 } note) { <span class="adm-pcard__note">“@note”</span> }
+                                    @if (item.Status == RequestStore.Waiting)
+                                    {
+                                        <span class="adm-pcard__check">
+                                            <span class="adm-pill @(item.CheckOk switch { true => "adm-pill--ok", false => "adm-pill--warn", _ => "adm-pill--off" })">@(item.CheckOk switch { true => "Checked", false => "Needs details", _ => "Unchecked" })</span>
+                                            @(item.CheckSummary ?? "Not checked yet")
+                                        </span>
+                                    }
+                                    <span class="adm-pcard__go">Review →</span>
+                                </a>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+        }
         <div class="adm-req @(Id is null ? "adm-req--auto" : "adm-req--picked")">
             <section class="adm-req__queue" aria-label="@($"{StatusName} requests")">
                 @foreach (var item in rows)
@@ -233,6 +278,7 @@
     private IReadOnlyList<YoutubeCategoryOption> youtubeCategories = [];
     private IReadOnlyList<CategoryOption> sourceCategories = [];
     private int? loadedFor;
+    private DateTime? seenAt;
     private bool busy;
     private string? message;
     private bool messageBad;
@@ -271,12 +317,57 @@
             sourceCategories = await AdminQuery.CategoryOptionsAsync(db, Ct);
         }
         counts = await RequestStore.CountsAsync(db, ct: Ct);
+        seenAt = await RequestStore.SeenAtAsync(db, Ct);
         rows = await RequestStore.ListAsync(db, StatusKey == "all" ? null : StatusKey, ct: Ct);
         // A request picked from a link (the header alert) opens even when it isn't in this filter.
         var picked = Id is { } id ? rows.FirstOrDefault(r => r.Id == id) ?? (await RequestStore.ListAsync(db, id: id, ct: Ct)).FirstOrDefault() : rows.FirstOrDefault();
         if (resetForm || picked?.Id != selected?.Id) Fill(picked);
         selected = picked;
         loadedFor = Id;
+    }
+
+    // New = waiting and sent after the last Mark seen (the same rule as the header alert).
+    private bool IsNew(AdminRequestRow r) => r.Status == RequestStore.Waiting && (seenAt is null || r.CreatedAt > seenAt);
+
+    private int NewCount => rows?.Count(IsNew) ?? 0;
+
+    // The phone spine: Waiting splits into New and older; the other filters are one band.
+    private IEnumerable<(string Title, string When, string Band, IReadOnlyList<AdminRequestRow> Items)> PhoneBands
+    {
+        get
+        {
+            if (rows is null) yield break;
+            if (StatusKey != RequestStore.Waiting)
+            {
+                yield return (StatusName, $"{rows.Count} {(rows.Count == 1 ? "request" : "requests")}", "muted", rows);
+                yield break;
+            }
+            var fresh = rows.Where(IsNew).ToList();
+            var older = rows.Where(r => !IsNew(r)).ToList();
+            if (fresh.Count > 0) yield return ("New", "Since you last marked seen", "bad", fresh);
+            if (older.Count > 0) yield return ("Waiting", fresh.Count > 0 ? "Older" : "Already seen", "muted", older);
+        }
+    }
+
+    private void Show(ChangeEventArgs e) => Nav.NavigateTo(StatusHref(e.Value?.ToString() ?? RequestStore.Waiting));
+
+    private async Task MarkSeenAsync()
+    {
+        busy = true;
+        try
+        {
+            await using var db = await Factory.CreateDbContextAsync(CancellationToken.None);
+            await RequestStore.MarkSeenAsync(db, Clock.GetUtcNow().UtcDateTime, CancellationToken.None);
+            seenAt = await RequestStore.SeenAtAsync(db, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is DbUpdateException || DataFailures.IsReadFailure(ex))
+        {
+            (message, messageBad) = ("Couldn’t mark them seen. Try again in a moment.", true);
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private void Fill(AdminRequestRow? r)
