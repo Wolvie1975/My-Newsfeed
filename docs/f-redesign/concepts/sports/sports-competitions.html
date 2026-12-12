@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept F · Competitions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<style>
+body{margin:0}
+a{color:#166534}a:hover{color:#0f4d27}
+.band{display:grid;grid-template-columns:36px minmax(0,1fr)}
+.spine{display:flex;flex-direction:column;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;border:3px solid #f4f6fa;box-sizing:content-box;flex:none}
+.line{flex:1;width:2px;background:#cfd6e2}
+.bh{margin:0;font-family:Newsreader,Georgia,serif;font-size:28px;font-weight:600;color:#141b2b;line-height:1}
+.sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4b5563;margin:2px 0 8px}
+.rh{display:flex;align-items:baseline;gap:8px;padding:8px 16px 0 0;font-size:15px;font-weight:700;color:#141b2b}
+.cnt{font-size:12px;font-weight:700;color:#4b5563;background:#e3e8f0;border-radius:999px;padding:2px 8px}
+.all{margin-left:auto;font-size:13px;font-weight:600;text-decoration:none}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:8px 0 6px;scrollbar-width:none}
+.card{flex:none;background:#fff;border-radius:12px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:1.35;color:#141b2b}
+.meta{font-size:12px;color:#4b5563}
+.tr{display:flex;gap:6px;font-size:13px;padding:4px 0;border-top:1px solid #e5e8ef;font-variant-numeric:tabular-nums}
+.rowl{display:flex;gap:10px;align-items:flex-start;padding:10px 16px 10px 0;border-top:1px solid #e5e8ef;font-size:15px;line-height:1.35;color:#141b2b}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;border:1px solid #c5ccd8;background:#fff;color:#141b2b}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#141b2b}
+.fld input,.fld select{height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 12px;font-size:15px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;color:#141b2b}
+.tb th{font-size:12px;font-weight:700;color:#4b5563;text-align:right;padding:6px 4px;border-bottom:1px solid #d3d9e4}
+.tb td{text-align:right;padding:8px 4px;border-top:1px solid #e5e8ef}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.step{display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:1150px;box-sizing:border-box;background:#f4f6fa;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;overflow:hidden">
+  <header style="background:#166534;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;height:64px;box-sizing:border-box">
+    <span style="flex:1;font-family:Newsreader,Georgia,serif;font-size:26px;font-weight:600">Sports</span>
+    <label for="f-sec" style="position:absolute;left:-9999px">Section</label>
+    <select id="f-sec" style="height:40px;border-radius:10px;border:0;padding:0 10px;font-size:14px;background:#bbf7d0;color:#0f2e1a"><option>All sports</option><option>NFL</option><option>College</option><option>F1</option></select>
+    <button type="button" aria-label="Menu" style="color:#fff;background:none;border:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+  </header>
+  <nav aria-label="Sections" style="background:#0f4d27;display:flex;gap:4px;padding:0 8px;overflow:hidden">
+    <a href="#" style="color:#bbf7d0;font-size:14px;padding:12px 10px;text-decoration:none">Home</a><a href="#" style="color:#bbf7d0;font-size:14px;padding:12px 10px;text-decoration:none">News</a>
+    <a href="#" style="color:#fff;font-size:14px;font-weight:700;padding:12px 10px;text-decoration:none;border-bottom:3px solid #86efac">Sports</a>
+    <a href="#" style="color:#bbf7d0;font-size:14px;padding:12px 10px;text-decoration:none">Entertainment</a><a href="#" style="color:#bbf7d0;font-size:14px;padding:12px 10px;text-decoration:none">Tech</a>
+  </nav>
+
+  <section style="padding:18px 16px 4px;display:flex;flex-direction:column;gap:6px">
+    <span class="sub" style="margin:0">Sports · your sports calendar</span>
+    <h1 style="margin:0;font-family:Newsreader,Georgia,serif;font-size:32px;font-weight:600;color:#141b2b;line-height:1.1">Competitions</h1>
+    <div style="display:flex;gap:8px;padding-top:6px"><span style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"><label for="ev-sched" class="meta" style="font-weight:700">League or sport</label><select id="ev-sched" style="height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 10px;font-size:15px;background:#fff;color:#141b2b"><option>All schedules</option><option>NFL</option><option>NBA</option><option>College basketball</option><option>Soccer</option><option>F1</option></select></span></div>
+  </section>
+  <div style="padding:14px 0 28px 4px;display:flex;flex-direction:column">
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#166534"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Today</h2>
+        <div class="sub">Saturday, Dec 12</div>
+        <div class="rowl"><span style="width:62px;flex:none;font-size:12px;color:#4b5563;line-height:1.3"><b style="color:#141b2b">1:00 PM</b><br>CBS</span><span style="flex:1"><span class="meta" style="font-weight:700;color:#b45309">College football</span><br>Army vs. Navy</span></div>
+        <div class="rowl"><span style="width:62px;flex:none;font-size:12px;color:#4b5563;line-height:1.3"><b style="color:#141b2b">2:30 PM</b><br>ABC</span><span style="flex:1"><span class="meta" style="font-weight:700;color:#b0001e">Men’s basketball</span><br>Kentucky at Louisville</span></div>
+        <div class="rowl"><span style="width:62px;flex:none;font-size:12px;color:#4b5563;line-height:1.3"><b style="color:#141b2b">7:00 PM</b><br>FanDuel</span><span style="flex:1"><span class="meta" style="font-weight:700;color:#475569">NHL</span><br>Blues at Jets</span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#0051ba"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Tomorrow</h2>
+        <div class="sub">Sunday, Dec 13</div>
+        <div class="rowl"><span style="width:62px;flex:none;font-size:12px;color:#4b5563;line-height:1.3"><b style="color:#141b2b">12:00 PM</b><br>FOX</span><span style="flex:1"><span class="meta" style="font-weight:700;color:#b45309">NFL</span><br>Bills at Lions</span></div>
+        <div class="rowl"><span style="width:62px;flex:none;font-size:12px;color:#4b5563;line-height:1.3"><b style="color:#141b2b">3:25 PM</b><br>CBS</span><span style="flex:1"><span class="meta" style="font-weight:700;color:#b45309">NFL · your team</span><br>Chiefs at Broncos</span></div>
+        <div class="rowl"><span style="width:62px;flex:none;font-size:12px;color:#4b5563;line-height:1.3"><b style="color:#141b2b">7:20 PM</b><br>NBC</span><span style="flex:1"><span class="meta" style="font-weight:700;color:#b45309">NFL</span><br>Eagles at Cowboys</span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#475569"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">This week</h2>
+        <div class="sub">Mon, Dec 14 – Fri, Dec 18</div>
+        <div class="rowl"><span style="width:62px;flex:none;font-size:12px;color:#4b5563;line-height:1.3"><b style="color:#141b2b">Mon 7:15</b><br>ESPN</span><span style="flex:1"><span class="meta" style="font-weight:700;color:#b45309">NFL</span><br>Rams at 49ers</span></div>
+        <div class="rowl"><span style="width:62px;flex:none;font-size:12px;color:#4b5563;line-height:1.3"><b style="color:#141b2b">Tue 8:00</b><br>ESPN</span><span style="flex:1"><span class="meta" style="font-weight:700;color:#b0001e">Men’s basketball</span><br>Duke at Kentucky</span></div>
+        <div class="rowl"><span style="width:62px;flex:none;font-size:12px;color:#4b5563;line-height:1.3"><b style="color:#141b2b">Thu 7:15</b><br>Prime</span><span style="flex:1"><span class="meta" style="font-weight:700;color:#b45309">NFL</span><br>Seahawks at Cardinals</span></div>
+        <div style="padding:10px 16px 0 0"><a class="btn" href="#">Next week →</a></div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

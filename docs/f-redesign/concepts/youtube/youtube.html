@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept F · YouTube</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<style>
+body{margin:0}
+a{color:#0051ba}a:hover{color:#00479f}
+.band{display:grid;grid-template-columns:36px minmax(0,1fr)}
+.spine{display:flex;flex-direction:column;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;border:3px solid #f4f6fa;box-sizing:content-box;flex:none}
+.line{flex:1;width:2px;background:#cfd6e2}
+.bh{margin:0;font-family:Newsreader,Georgia,serif;font-size:28px;font-weight:600;color:#141b2b;line-height:1}
+.sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4b5563;margin:2px 0 8px}
+.rh{display:flex;align-items:baseline;gap:8px;padding:8px 16px 0 0;font-size:15px;font-weight:700;color:#141b2b}
+.cnt{font-size:12px;font-weight:700;color:#4b5563;background:#e3e8f0;border-radius:999px;padding:2px 8px}
+.all{margin-left:auto;font-size:13px;font-weight:600;text-decoration:none}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:8px 0 6px;scrollbar-width:none}
+.card{flex:none;background:#fff;border-radius:12px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:1.35;color:#141b2b}
+.meta{font-size:12px;color:#4b5563}
+.tr{display:flex;gap:6px;font-size:13px;padding:4px 0;border-top:1px solid #e5e8ef;font-variant-numeric:tabular-nums}
+.rowl{display:flex;gap:10px;align-items:flex-start;padding:10px 16px 10px 0;border-top:1px solid #e5e8ef;font-size:15px;line-height:1.35;color:#141b2b}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;border:1px solid #c5ccd8;background:#fff;color:#141b2b}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#141b2b}
+.fld input,.fld select{height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 12px;font-size:15px;background:#fff}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:1850px;box-sizing:border-box;background:#f4f6fa;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;overflow:hidden">
+  <header style="background:#0051ba;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;height:64px;box-sizing:border-box">
+    <span style="flex:1;font-family:Newsreader,Georgia,serif;font-size:26px;font-weight:600">YouTube</span>
+    <label for="yt-pick" style="position:absolute;left:-9999px">Category or channel</label>
+    <select id="yt-pick" style="height:40px;max-width:170px;border-radius:10px;border:0;padding:0 10px;font-size:14px;background:#dbeafe;color:#141b2b"><option>Everything</option><optgroup label="Categories"><option>Tech</option><option>Linux</option><option>Homelab</option><option>Sports</option><option>Movies &amp; TV</option></optgroup><optgroup label="Tech channels"><option>Homelab channel</option><option>Linux channel</option><option>Dev channel</option></optgroup><optgroup label="Sports channels"><option>NFL channel</option><option>Chiefs channel</option></optgroup><optgroup label="Movies &amp; TV channels"><option>Film channel</option></optgroup></select>
+    <button type="button" aria-label="Menu" style="color:#fff;background:none;border:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+  </header>
+  <nav aria-label="Sections" style="background:#00479f;display:flex;gap:4px;padding:0 8px;overflow:hidden">
+    <a href="#" style="color:#dbeafe;font-size:14px;padding:12px 10px;text-decoration:none">Home</a><a href="#" style="color:#dbeafe;font-size:14px;padding:12px 10px;text-decoration:none">News</a><a href="#" style="color:#dbeafe;font-size:14px;padding:12px 10px;text-decoration:none">Sports</a><a href="#" style="color:#dbeafe;font-size:14px;padding:12px 10px;text-decoration:none">Entertainment</a><a href="#" style="color:#dbeafe;font-size:14px;padding:12px 10px;text-decoration:none">Tech</a>
+  </nav>
+
+  <section style="padding:18px 16px 4px;display:flex;flex-direction:column;gap:6px">
+    <span class="sub" style="margin:0">From your channels · 18 channels</span>
+    <h1 style="margin:0;font-family:Newsreader,Georgia,serif;font-size:32px;font-weight:600;color:#141b2b;line-height:1.1">YouTube</h1>
+    <form role="search" style="display:flex;gap:8px;padding-top:6px"><label for="yt-q" style="position:absolute;left:-9999px">Search videos</label><input id="yt-q" type="search" placeholder="Search your videos…" style="flex: 1 1 0%; min-width: 0px; height: 44px; border: 1px solid rgb(197, 204, 216); border-radius: 10px; padding: 0px 12px; font-size: 15px;"><button type="button" class="btn">Search</button></form>
+  </section>
+  <div style="padding:14px 0 28px 4px;display:flex;flex-direction:column">
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#0051ba"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Featured</h2>
+        <div class="sub">Newest from your channels · 1 of 5</div>
+        <article style="margin-right:16px;background:#141b2b;color:#fff;border-radius:14px;overflow:hidden">
+          <div style="aspect-ratio:16/9;background:#2a3550;display:flex;align-items:center;justify-content:center"><span style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span></div>
+          <div style="padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px">
+            <span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.25;font-weight:600">Building a homelab NAS in 2026</span>
+            <span style="font-size:12px;color:#c7d2e3">Homelab channel · 3 hr ago · 18:42 · 24K views</span>
+            <div style="display:flex;gap:8px;padding-top:4px"><button type="button" aria-label="Previous featured video" class="btn" style="background:#1f2a40;color:#fff;border-color:#33405c;width:44px;padding:0">‹</button><button type="button" aria-label="Next featured video" class="btn" style="background:#1f2a40;color:#fff;border-color:#33405c;width:44px;padding:0">›</button><button type="button" class="btn" style="background:#1f2a40;color:#fff;border-color:#33405c;margin-left:auto">Watch later</button></div>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#0051ba"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Today</h2>
+        <div class="sub">Latest videos</div>
+        <div class="rowl" style="align-items:flex-start"><span style="width:128px;aspect-ratio:16/9;border-radius:8px;background:#d9dfea;flex:none;position:relative"><span style="position:absolute;right:4px;bottom:4px;background:#141b2b;color:#fff;font-size:11px;padding:1px 4px;border-radius:4px">14:05</span></span><span style="flex:1;min-width:0"><b style="font-weight:600;font-size:14px">Every GNOME 50 change, explained</b><br><span class="meta">Linux channel<br>6 hr ago · 31K views</span></span></div>
+        <div class="rowl" style="align-items:flex-start"><span style="width:128px;aspect-ratio:16/9;border-radius:8px;background:#d9dfea;flex:none;position:relative"><span style="position:absolute;right:4px;bottom:4px;background:#141b2b;color:#fff;font-size:11px;padding:1px 4px;border-radius:4px">22:10</span></span><span style="flex:1;min-width:0"><b style="font-weight:600;font-size:14px">Week 15 picks and predictions</b><br><span class="meta">NFL channel<br>8 hr ago · 120K views</span></span></div>
+        <div class="rowl" style="align-items:flex-start"><span style="width:128px;aspect-ratio:16/9;border-radius:8px;background:#d9dfea;flex:none;position:relative"><span style="position:absolute;right:4px;bottom:4px;background:#141b2b;color:#fff;font-size:11px;padding:1px 4px;border-radius:4px">11:37</span></span><span style="flex:1;min-width:0"><b style="font-weight:600;font-size:14px">Rust 1.92: what’s new</b><br><span class="meta">Dev channel<br>9 hr ago · 18K views</span></span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#475569"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Yesterday</h2>
+        <div class="sub">Friday, Dec 11</div>
+        <div class="rowl" style="align-items:flex-start"><span style="width:128px;aspect-ratio:16/9;border-radius:8px;background:#d9dfea;flex:none;position:relative"><span style="position:absolute;right:4px;bottom:4px;background:#141b2b;color:#fff;font-size:11px;padding:1px 4px;border-radius:4px">19:58</span></span><span style="flex:1;min-width:0"><b style="font-weight:600;font-size:14px">The best movies of the year so far</b><br><span class="meta">Film channel<br>Fri · 210K views</span></span></div>
+        <div class="rowl" style="align-items:flex-start"><span style="width:128px;aspect-ratio:16/9;border-radius:8px;background:#d9dfea;flex:none;position:relative"><span style="position:absolute;right:4px;bottom:4px;background:#141b2b;color:#fff;font-size:11px;padding:1px 4px;border-radius:4px">9:12</span></span><span style="flex:1;min-width:0"><b style="font-weight:600;font-size:14px">Chiefs film room: the red-zone plan</b><br><span class="meta">Chiefs channel<br>Fri · 44K views</span></span></div>
+        <div style="padding:10px 16px 0 0"><a class="btn" href="#">More videos</a></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#0f766e"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Saved</h2>
+        <div class="sub">Watch later</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#0f766e;align-self:center"></span>Watch later<span class="cnt">4</span><a class="all" href="#">Open saved →</a></div>
+        <div class="rail"><div class="card" style="width:190px"><span style="height:64px;border-radius:8px;background:#d9dfea"></span><span class="meta" style="font-weight:700;color:#0f766e">Homelab · 26:10</span><span style="font-weight:600">Proxmox clustering, start to finish</span><span class="meta">Saved Wed</span></div><div class="card" style="width:190px"><span style="height:64px;border-radius:8px;background:#d9dfea"></span><span class="meta" style="font-weight:700;color:#0f766e">Film · 15:02</span><span style="font-weight:600">How trailers are cut</span><span class="meta">Saved Mon</span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#475569"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Channels</h2>
+        <div class="sub">By channel · new this week</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#475569;align-self:center"></span>By channel<span class="cnt">18</span><a class="all" href="#">Request a channel →</a></div>
+        <div class="rail"><div class="card" style="width:130px"><span class="meta" style="font-weight:700;color:#475569">Tech</span><span style="font-weight:600">Homelab channel</span><span class="meta">3 new</span></div><div class="card" style="width:130px"><span class="meta" style="font-weight:700;color:#475569">Linux</span><span style="font-weight:600">Linux channel</span><span class="meta">5 new</span></div><div class="card" style="width:130px"><span class="meta" style="font-weight:700;color:#475569">Sports</span><span style="font-weight:600">NFL channel</span><span class="meta">7 new</span></div><div class="card" style="width:130px"><span class="meta" style="font-weight:700;color:#475569">Movies &amp; TV</span><span style="font-weight:600">Film channel</span><span class="meta">2 new</span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>
