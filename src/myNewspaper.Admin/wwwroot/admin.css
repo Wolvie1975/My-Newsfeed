@@ -1886,3 +1886,153 @@
         overflow-y: auto;
     }
 }
+
+/* =====================================================================================================================
+   Admin on phones (docs/f-redesign/build.md, 2b): below 900px, Admin does two jobs, Scraper status and Requests.
+   The bar gets two tabs (.adm-ptabs) in place of the menu, and every other page shows .adm-bigscreen instead of its
+   content (AdminContent renders both; CSS picks one, so it works without a circuit and covers new pages by default). Desktop list pages share one
+   toolbar (.adm-toolbar, 2a).
+   ===================================================================================================================== */
+.adm-ptabs,
+.adm-bigscreen {
+    display: none;
+}
+
+/* ---------- List toolbar (desktop and up) ---------- */
+.adm-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--adm-border);
+    border-radius: 12px;
+    background: var(--adm-surface);
+}
+.adm-toolbar__search {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+.adm-toolbar__count {
+    margin-left: auto;
+    color: var(--adm-off-fg);
+    font-size: 13px;
+}
+
+@media (max-width: 900px) {
+    /* The tabs replace the menu toggle and the sidebar. */
+    .adm .adm-bar__btn,
+    .adm-menu-toggle:checked ~ .adm-side {
+        display: none;
+    }
+    .adm-ptabs {
+        position: sticky;
+        top: 68px;
+        z-index: 9;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        border-top: 1px solid var(--adm-side-rule);
+        background: var(--adm-side-bg);
+    }
+    .adm-ptabs a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        color: var(--adm-side-text);
+        font-size: 15px;
+        text-decoration: none;
+    }
+    .adm-ptabs a[aria-current='page'] {
+        box-shadow: inset 0 -3px 0 var(--adm-yellow);
+        color: #fff;
+        font-weight: 700;
+    }
+    .adm-ptabs a:focus-visible {
+        outline: 3px solid #73aef5;
+        outline-offset: -3px;
+    }
+
+    /* Pages that aren't Status or Requests: the card instead of the content. AdminContent renders
+       <div class="adm-content" data-phone-allowed?> with .adm-bigscreen and .adm-content__body inside. */
+    .adm-content:not([data-phone-allowed]) > .adm-content__body {
+        display: none;
+    }
+    .adm-content:not([data-phone-allowed]) > .adm-bigscreen {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 16px;
+        padding: 16px;
+        border: 1px solid var(--adm-border);
+        border-radius: 12px;
+        background: var(--adm-surface);
+        color: var(--adm-text);
+        font-size: 15px;
+    }
+    .adm-bigscreen__title {
+        margin: 0;
+        font-family: var(--adm-serif);
+        font-size: 22px;
+    }
+    .adm-bigscreen__links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    /* Status and Requests on phones: F's spine (the same shape as the public site's .mx-band). */
+    .adm-band {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr);
+    }
+    .adm-band__rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .adm-band__dot {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        border: 3px solid var(--adm-bg);
+        border-radius: 50%;
+        background: var(--adm-band-color, var(--adm-accent));
+    }
+    .adm-band__line {
+        flex: 1;
+        width: 2px;
+        background: var(--adm-border);
+    }
+    .adm-band:last-child .adm-band__line {
+        display: none;
+    }
+    .adm-band__body {
+        min-width: 0;
+        padding: 0 16px 20px 6px;
+    }
+    .adm-band__title {
+        margin: 0;
+        font-family: var(--adm-serif);
+        font-size: 24px;
+        line-height: 1;
+    }
+    .adm-band__when {
+        display: block;
+        margin: 3px 0 10px;
+        color: var(--adm-off-fg);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .adm-toolbar {
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+    .adm-toolbar :is(select, input, .btn) {
+        min-height: 44px;
+    }
+}
