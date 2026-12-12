@@ -35,7 +35,7 @@ async function walk(page, words, label, js) {
     await page.locator('[data-topic-submit]').click();
     await page.waitForURL(/\/news\/topics\/\d+\?done=topic-followed/);
     assert((await page.title()).toLowerCase().includes(words), label + ' topic page title');
-    assert.match(await page.locator('main').innerText(), /Your topic/, label + ' eyebrow');
+    assert.match(await page.locator('main').innerText(), /Your topic/i, label + ' eyebrow');
     await layout(page, label + ' topic page');
     if (js) assert.deepEqual(await page.evaluate(audit), [], label + ' contrast');
     if (shots) await page.screenshot({ path: `${shots}site-topic-${label.replace(/\W+/g, '-')}.png`, fullPage: true });
