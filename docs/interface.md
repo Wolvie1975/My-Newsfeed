@@ -129,8 +129,8 @@ rental/purchase. Movie type selections survive paging. Digital has its own mobil
 section label and current-page marker; selected-provider scope remains explicit.
 Home's main **Top story**, on desktop and phones, uses only the **Top Headlines** category from enabled
 Headlines sources. It rotates publishers hourly, using each publisher's newest dated story (undated stories last).
-If that category has no eligible stories, it does not substitute another category. The `/home/lead` refresh and
-edition-picker lead preview use the same selection.
+If that category has no eligible stories, it does not substitute another category. The `/home/lead` refresh uses the
+same selection.
 
 Home's Latest news shows the newest story from up to ten randomly selected enabled
 sources with articles. Selection stays stable within the latest successful news scrape's
@@ -421,8 +421,8 @@ the ribbon and plain view links. F1 folds driver/constructor standings below its
 summary and upcoming-round timeline. Weekend timetables and the collected full calendar remain available; date-only
 sessions still say Time TBD. F1's View and championship-table controls are native selects on phones.
 
-The open profile's teams render without JavaScript; browser-only preferences apply with JavaScript while profiles
-are off. Missing data does not create empty data folds or invented ranks, records, games or point gaps. See
+Reader preferences (teams, theme, color scheme, services, Home sections) live in the browser and apply with
+JavaScript; there are no profiles (December 2026, `docs/f-redesign/build.md`). Missing data does not create empty data folds or invented ranks, records, games or point gaps. See
 [the mobile refresh handoff](mobile-refresh-handoff.md) and [release verification](release-history.md).
 
 ## Folded phone Entertainment, Movies, TV, Digital releases and Box office
@@ -443,8 +443,8 @@ Theatres link under In theaters, and folds for Looking ahead and In theaters (la
 search keeps the full layout at every width.
 
 TV & Streaming: Week select (This week, Next week, In two weeks; weeks start today), tonight's or the next episode
-(multi-episode drops keep their batch label), the week's timeline, and Your shows with each show's next day.
-Manage your shows appears with a profile open. TVmaze attribution stays visible.
+(multi-episode drops keep their batch label), the week's timeline, and Tracked series (every series enabled in
+Admin) with each show's next day. Series are added in Admin · TV series. TVmaze attribution stays visible.
 
 Digital releases: Source select, the next rent-or-buy release (or the empty state with the other sources and
 Fandango at Home), every remaining release in Coming soon to digital, and Still in theaters (biggest totals).
@@ -497,8 +497,9 @@ loads `saved?list=…`. The first displayed item is featured after filtering and
 item is removed. The Saved API, empty/error states and the no-JavaScript message are unchanged.
 
 Settings replaces the section index with a Jump to select. With JavaScript it moves to the section in place;
-without it, Go uses the local `/navigate` redirect, which keeps the `#section`. Your profile, TV shows,
-YouTube channels and Requests are offered only while a profile is open.
+without it, Go uses the local `/navigate` redirect, which keeps the `#section`. Settings has Appearance, My Teams,
+My services and Requests (anyone can ask for a YouTube channel or news source; Admin handles them). There are no
+Your profile, TV shows or YouTube channels sections: TV and YouTube show everything enabled in Admin.
 
 Each Settings section has an expand/collapse heading, like Arrange Settings sections.
 Panels start closed and open independently using a tap, click, Enter or Space.

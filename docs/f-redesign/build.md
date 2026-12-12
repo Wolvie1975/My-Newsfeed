@@ -35,6 +35,33 @@ concepts" (https://claude.ai/artifact/3ftNxYUEmc3qqgfrzD1Rg3); the repo copies a
 
 ---
 
+## Status (December 12, 2026)
+
+Done on `feature/f-redesign` without .NET (lint, Prettier, `check-css` and `npm run test:unit` pass; the SQL and the
+browser checks can't run until the .NET work below is in, and the SQL hasn't run on a server yet):
+
+- [x] **1a** `db/025_profiles_removal_prepare.sql`, `db/026_profiles_removal_drop.sql`; grants
+  (`deployment/sql-logins/01`, `02`), the test-database reset, `tools/sql/cleanup-zz.sh` and `household-check.sh`;
+  `DEPLOY.md` migration and role tables.
+- [x] **1c, scripts and styles** `profiles.js` deleted; `personal.js`, `settings-order.js`, `watch.js`, `public.js`,
+  `scoreboard.js` and `theme-init.js` use `localStorage` only; picker, PIN, edition-chip and household-Requests styles
+  removed (`public.css`, `tablet.css`), with their prefixes retired in `tools/check-css.cjs`. `Profiles` removed from
+  `appsettings.json` and `docker-compose.yml`.
+- [x] **1e, scripts and styles** `admin-alert.js` without locked profiles or "asked by"; Admin's profile-page styles
+  removed from `admin.css`.
+- [x] **1f, browser checks and docs** `tests/browser/lib.cjs` and every check without profiles; profile-only checks
+  removed; `browser-lib.test.cjs` guards it. `AGENTS.md` (clean-up rules), `docs/coding-standards.md`,
+  `docs/interface.md`. These describe the state after Phase 1.
+- [x] **2, styles** `.adm-toolbar`, `.adm-ptabs`, `.adm-bigscreen`, `.adm-band` in `admin.css`.
+- [x] **3, styles** every F piece in `mobile.css` (class contract in 3a), checked in a static page at 320/390/430px,
+  light and dark: no sideways scroll, 44px targets.
+
+Left for the .NET work: everything in 1b, the Razor and C# parts of 1c–1e, 1d, the C# tests in 1f, Phase 2's markup,
+and Phase 3's components and pages. Also rewrite `tests/browser/admin-requests.browser.cjs` (it seeds requests through
+a profile) and add a site-topics browser check to replace the removed `topics.browser.cjs`.
+
+---
+
 ## Phase 1: remove profiles (desktop and phones)
 
 Do this first. It shrinks the code Phase 3 touches and removes the `ProfileContext` branches from most pages.
@@ -155,7 +182,14 @@ today). Remove the parameter and the profile import path.
 ### 1e. Admin project (`src/myNewspaper.Admin`)
 
 **Delete:** `Pages/Admin/ProfileList.razor`, `ProfileEdit.razor`, `ProfileTile.razor`, `ProfileColorPicker.razor`,
-`PinFields.razor`, `BaseEdition.razor`, `Endpoints/AdminProfileEndpoints.cs`.
+`PinFields.razor`, `BaseEdition.razor`, and the profile routes in `Endpoints/AdminProfileEndpoints.cs`.
+
+**Keep the Admin API:** `AdminProfileEndpoints.cs` also maps the `/admin/api` group (`/token`, `/requests/summary`,
+`/requests/mark-seen`) that `admin-alert.js` uses. Move those into `Endpoints/AdminRequestEndpoints.cs`
+(`MapAdminRequests`), drop `/profiles/*`, then delete the old file. `/admin/api/requests/summary` returns
+`{ count, waiting: [{ id, kind, name, note, checkOk, checkSummary, nextAction, createdAt }], seenAt }`: no
+`locked`, `profileName` or `profileColor` (the script no longer reads them). `admin-separation.browser.cjs` checks
+this route.
 
 - `Layout/NavMenu.razor`: remove the **Household** group. **Requests** moves under **Overview** (Scraper status,
   Requests, Schedule coverage), with its waiting count. Remove `lockedProfiles`.
@@ -225,10 +259,57 @@ Event feeds, Events, Results follows, TV series, Schedule coverage**:
 
 ---
 
-## Phase 3: the F phone layout (public site, below 744px)
+## Phase 3: the F phone layout (public site, below 1024px)
 
-Desktop and iPad portrait are unchanged except where Phase 1 removed profile parts. Everything new lives in
-`mobile.css` under `.mx`.
+The phone halves show below 1024px, as they do today (`mobile.css`, iPad portrait included). Desktop (1024px and up)
+is unchanged except where Phase 1 removed profile parts. Everything new lives in `mobile.css` under `.mx`.
+
+**Class contract** (the styles exist; the Razor must produce this markup):
+
+```html
+<div class="pub" data-section="sports">                 <!-- PublicLayout: news|sports|entertainment|tech|watch|tools -->
+  <header class="site-header">
+    …brand…
+    <span class="mx-htitle">Sports</span>               <!-- add mx-htitle--long for Entertainment, Where to watch -->
+    <div class="mx-hctl"><label class="sr-only" for="…">Section</label><select id="…">…</select></div>
+    …clock, actions, Menu (the clock and quick actions hide when mx-htitle is present)…
+  </header>
+  <nav class="mx-strip" aria-label="Sections"><a href="" aria-current="page">Home</a>…</nav>
+  <section class="mx-page">                              <!-- sub pages only -->
+    <span class="mx-page__kicker">…</span><h1 class="mx-page__title">…</h1>
+    <div class="mx-page__controls">…selects, search, stepper…</div>
+  </section>
+  <div class="mx-spine">
+    <section class="mx-band" style="--mx-band-color: var(--mx-us)">
+      <div class="mx-band__rail" aria-hidden="true"><span class="mx-band__dot"></span><span class="mx-band__line"></span></div>
+      <div class="mx-band__body">
+        <h2 class="mx-band__title">Live now</h2><span class="mx-band__when">2 games</span>
+        <div class="mx-rail" data-parity="…" style="--mx-rail-color: var(--mx-us)">
+          <div class="mx-rail__head"><span class="mx-rail__dot"></span>Live<span class="mx-rail__count">2</span>
+            <a class="mx-rail__all" href="…">All →</a></div>
+          <ul class="mx-rail__list" tabindex="0" aria-label="Live">
+            <li data-parity-item><a class="mx-card mx-card--w190" href="…">
+              <span class="mx-card__kicker">…</span><span class="mx-card__title">…</span><span class="mx-card__meta">…</span>
+            </a></li>
+          </ul>
+        </div>
+        <ul class="mx-rows"><li data-parity-item><span class="mx-rows__time">…</span>
+          <span class="mx-rows__main"><span class="mx-rows__kicker">…</span>…<span class="mx-rows__meta">…</span></span></li></ul>
+        <a class="mx-rows__more" href="…">Show all 6</a>
+        <div class="mx-band-table"><table>…<th class="mx-band-table__name">Team</th>…</table></div>
+      </div>
+    </section>
+  </div>
+</div>
+```
+
+Card modifiers: `mx-card--w120` / `--w190` / `--w220` / `--w240` (150px by default), `mx-card--poster` (2:3
+`mx-card__pic`), `mx-card__pic` (64px picture), `mx-card__team` (a team with `<b>` score), `mx-card__rows` (a short
+list on a card). **Colors:** set `--mx-band-color`, `--mx-rail-color` and `--mx-row-color` from the theme tokens
+(`var(--mx-world)`, `var(--mx-us)`, `var(--mx-local)`, `var(--mx-business)`, `var(--mx-tech)`, `var(--mx-gain)`,
+`var(--sec)`), never fixed hex: the tokens switch for dark mode, hex doesn't (a red kicker fails contrast on the dark
+surface). Admin on phones uses `adm-ptabs`, `adm-bigscreen` (inside `<div class="adm-content" data-phone-allowed?>`
+with `adm-content__body`), `adm-band` (same shape as `mx-band`) and `adm-toolbar` on desktop lists.
 
 ### 3a. Shared pieces (`Components/Phone/`)
 

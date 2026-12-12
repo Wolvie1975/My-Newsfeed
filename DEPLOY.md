@@ -66,8 +66,8 @@ environment variables (`MNP_DATABASE`, `MNP_WEB_SQL_PASSWORD`, `MNP_ADMIN_SQL_PA
 
 | Runtime | Login (`.env` setting) | Can do |
 | --- | --- | --- |
-| Web (`mynewsfeed-web`) | `mynewspaper_web` (`SQL_CONNECTION`) | Role `MyNewspaperWebApp`: SELECT on schema `dbo`; INSERT/UPDATE/DELETE on 15 app tables (profiles, devices, follows, topics, Saved, requests, rollouts, `TvTrackedSeries`, Results tables) |
-| Admin (`mynewspaper-admin`) | `mynewspaper_admin` (`ADMIN_SQL_CONNECTION`) | Role `MyNewspaperAdminApp`: SELECT on `dbo`; INSERT/UPDATE/DELETE on 22 tables (the web list plus `Sources`, `SourceCategories`, `Pages`, YouTube feeds/videos, sports events and types) |
+| Web (`mynewsfeed-web`) | `mynewspaper_web` (`SQL_CONNECTION`) | Role `MyNewspaperWebApp`: SELECT on schema `dbo`; INSERT/UPDATE/DELETE on 7 app tables (topics, Saved and its import receipts, requests, Results tables) |
+| Admin (`mynewspaper-admin`) | `mynewspaper_admin` (`ADMIN_SQL_CONNECTION`) | Role `MyNewspaperAdminApp`: SELECT on `dbo`; INSERT/UPDATE/DELETE on 13 tables (requests and Mark all seen, `Sources`, `SourceCategories`, `Pages`, YouTube feeds/videos, sports events and types, `TvTrackedSeries`, Results tables) |
 | .NET tests (`tools/verify.sh`) | `mynewspaper_test` (`TEST_SQL_CONNECTION`) | `db_owner` of `WebScraper_Test` only, plus `CREATE ANY DATABASE` for the scratch database in `SharedArticlesTests` |
 | Rust scraper and scoreboard | `webscraper_ingest` | Role `WebScraperIngest` (managed by that project) |
 | Migrations, maintenance, backups | `sa` | You only, from the password manager or the private host file; no app container holds it |
@@ -126,6 +126,8 @@ Keep scraper-owned `sql/` migrations in their separate repository.
 | [022](db/022_household_admin_profile.sql) | Nullable `MyDailyFeedHousehold.AdminProfileId` (which profile shows "Admin sign in"); after 020; repeatable. **Required before any web build with profiles on**: the profile gate reads this column on every request |
 | [023](db/023_news_section.sql) | News section: nullable `MyDailyFeedProfiles.PreviousVisitAt` and the app-owned `MyDailyFeedProfileTopics` table (cascades with its profile); additive and repeatable; apply before deploying any web build that maps them |
 | [024](db/024_tech_hub.sql) | Tech hub (`docs/tech/`): extends `CK_SourceCategories_NewsHub` and `CK_MyDailyFeedProfileTopics_Hub` to allow `tech`, and moves `Technology`, `Video Games` and `Linux` from `headlines` to `tech` (preserving later admin changes); additive and repeatable; run after 019 and 023 before deploying the Tech hub |
+| [025](db/025_profiles_removal_prepare.sql) | Profile removal, part 1 (`docs/f-redesign/build.md`): the site-wide `MyDailyFeedTopics` table with every profile topic copied in; every profile Saved list merged back into the shared list; `MyDailyFeedContentRequests.ProfileId` nullable without its foreign key; web role may write topics. Additive and repeatable; back up first and apply **before** deploying the builds without profiles |
+| [026](db/026_profiles_removal_drop.sql) | Profile removal, part 2: **drops** the profile, device, follow, rollout, per-profile Saved and topic tables, `MyDailyFeedContentRequests.ProfileId`, the household picker and base-edition columns, and `YoutubeVideoFeed.IsHouseholdPick`. Destructive: run only after 025 and the new builds are deployed and verified, after a fresh backup, **and after the user confirms** (AGENTS.md). Refuses while a profile Saved item hasn't reached the shared list. Then re-run `deployment/sql-logins/01-app-logins.sql` so the grants match |
 
 Feature prerequisites include SELECT access to scraper-owned standings, ranking,
 movie, TV, box-office and Championship result tables. Apply scraper schema/runtime

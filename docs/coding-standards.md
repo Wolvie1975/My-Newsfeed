@@ -15,7 +15,7 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
 | --- | --- | --- |
 | `src/myNewspaper.Web` | Public site | Static SSR. Interactivity only where a component opts in (today: `SeriesFollowForm` on `/tv/track`). |
 | `src/myNewspaper.Admin` | Admin site, separate container | `@rendermode InteractiveServer` on admin pages. |
-| `src/myNewspaper.Shared` | Data model, queries, stores, profiles, endpoints helpers, shared components and `wwwroot` | Used by both hosts. |
+| `src/myNewspaper.Shared` | Data model, queries, stores, endpoints helpers, shared components and `wwwroot` | Used by both hosts. |
 
 - **[Review]** Code used by both hosts goes in Shared. Host-only code stays in its host. Registrations that both
   hosts need go in `AddMyNewspaperCore()` (`src/myNewspaper.Shared/Hosting/CoreServices.cs`); each `Program.cs`
@@ -31,8 +31,8 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
   - **Scraper-owned** tables (articles, sources, sports, movies, TV, YouTube): the separate Rust scraper writes
     them. This app reads them and writes only the columns documented as web-owned (for example
     `YoutubeVideoFeed.IsHouseholdPick`, `SourceCategories.NewsHub`).
-  - **App-owned** tables are prefixed `MyDailyFeed` (profiles, devices, follows, topics, saved lists, requests,
-    household). The app creates them in `db/` migrations.
+  - **App-owned** tables are prefixed `MyDailyFeed` (topics, the saved list, requests, household). The app creates
+    them in `db/` migrations.
 - **[Enforced]** Components inject `IDbContextFactory<WebScraperContext>` as `Factory`, create the context as `db`
   and call `XxxQuery`/`XxxStore` methods, which return records rather than entities. Admin reads are in `AdminQuery`
   and writes in `AdminStore`. `RepositoryHygieneTests` fails on `db.<DbSet>` in any `.razor` file or in Web/Admin host
@@ -44,8 +44,10 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
   "unavailable" state. Don't add `catch (DbException)` or unfiltered catches.
 - **[Review]** Display dates come from the injected `FeedDates` (configured by `Display:TimeZone`). Feature code
   doesn't convert time zones itself.
-- **[Review]** The current household profile is the scoped `ProfileContext`. Profile data is always filtered by
-  the server-side profile id, never an id from the URL or form.
+- **[Review]** There are no profiles (removed December 2026, `docs/f-redesign/build.md`). Reader settings (theme,
+  color scheme, teams, services, Home sections) live in the browser's `localStorage`; the site's own app data (Your
+  topics, requests, Saved) is one site-wide list with no owner column. Don't add per-person state on the server
+  without a new decision.
 - **[Review]** Admin endpoints bind `RequestDb` (context, clock and token together). JSON APIs use the shared
   `JsonApi.Filter`, which also checks antiforgery.
 
@@ -136,11 +138,13 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
   for the site addresses (`lib.base`, default `http://localhost:5295`; `lib.adminBase`, default
   `http://localhost:5297`) and admin password, screenshots (`lib.shotDir`, `lib.screenshots(name)`), widths and themes
   (`lib.PHONE_WIDTHS`, `lib.WIDTHS`, `lib.THEMES`, `lib.widths(defaults)`; at least 320, 390 and 430, plus 768 and
-  1440 when layout changes, light and dark), and temporary profiles (`lib.signInAdmin`, `lib.addProfile`,
-  `lib.openProfile`, `lib.deleteProfiles()` in `finally`). The `zz ` clean-up (AGENTS.md) runs when a check exits, or
-  once at the end under `npm run test:browser`; set `CLEANUP_DB` to the database behind a local site.
-  `tests/browser/browser-lib.test.cjs` (in `npm run test:unit`) fails on a check that doesn't require the helper,
-  reads those settings or hard-codes an address itself, or adds or deletes profiles on its own.
+  1440 when layout changes, light and dark), reader settings (`lib.setPreference`, `lib.getPreference`, in
+  `localStorage`) and Admin sign-in (`lib.signInAdmin`). Topics and requests a check creates are named `zz …` and
+  removed in teardown; the `zz ` clean-up (AGENTS.md) runs when a check exits, or once at the end under
+  `npm run test:browser`; set `CLEANUP_DB` to the database behind a local site. Checks that save to the shared Saved
+  list refuse the live database. `tests/browser/browser-lib.test.cjs` (in `npm run test:unit`) fails on a check that
+  doesn't require the helper, reads those settings or hard-codes an address itself, uses the removed profile helpers,
+  or creates a topic or request not named `zz …`.
 
 ## Documentation
 

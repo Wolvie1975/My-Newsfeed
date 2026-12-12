@@ -125,30 +125,27 @@ switch that check off; the user's Claude Code settings can.
 User direction, November 4, 2026 (America/Chicago): every browser test run must
 delete the data it creates when it finishes, against any database, live
 included. On November 4, 383 leftover device rows and a stray
-`zz Columns` profile had to be removed by hand.
+`zz Columns` profile had to be removed by hand. (Profiles and devices were
+removed in December 2026, `docs/f-redesign/build.md`; the rule stands for
+what checks create now.)
 
 - Browser checks get this from [tests/browser/lib.cjs](tests/browser/lib.cjs):
-  `lib.addProfile`/`lib.deleteProfiles()` for profiles, and the `zz` clean-up
-  when a check exits (once per run under `npm run test:browser`). Tell it the
-  database behind the site with `CLEANUP_DB` (`WebScraper_Test` for a local
-  preview); it assumes `WebScraper` only for the live site.
-- Run cleanup in teardown (`finally`, `after`/`afterAll`) so it also runs when a
-  check fails or the run is interrupted. If cleanup can't run, report what was
-  left behind and remove it before calling the work done.
-- Temporary profiles get a `zz ` name prefix. Delete them through Admin's profile
-  delete, which also removes their devices, follows, Saved list, topics and
-  requests.
-- Devices: any page visit from a browser without a device cookie creates a
-  `MyDailyFeedProfileDevices` row with no profile (`ProfileGateMiddleware`), so
-  every fresh browser context adds one. Reuse one context or saved storage state
-  where you can. Record the UTC start time of the run, and at the end delete the
-  unassigned devices (`ProfileId IS NULL`) created since then. Deleting a profile
-  does not remove devices that never picked one.
-- Put back anything the run changed: the household admin profile
-  (`AdminProfileId`, currently Jason), household settings, picker mode, real
-  profiles' settings and follows, request statuses, and Admin switches.
-- Never delete or change real household profiles (currently only Jason) or data
-  the run didn't create.
-- After cleanup, check the database (no `zz ` profiles, no new unassigned
-  devices, admin profile intact). Record the result in the handoff and release
+  the `zz` clean-up when a check exits (once per run under
+  `npm run test:browser`). Tell it the database behind the site with
+  `CLEANUP_DB` (`WebScraper_Test` for a local preview); it assumes
+  `WebScraper` only for the live site.
+- Anything a check creates is named `zz …`: Your topics (the words) and
+  content requests (the name). Remove them in teardown (`finally`,
+  `after`/`afterAll`) so it also runs when a check fails or the run is
+  interrupted; `tools/sql/cleanup-zz.sh` is the safety net. If cleanup can't
+  run, report what was left behind and remove it before calling the work done.
+- Checks that save to Saved use only a local preview: Saved is one shared
+  list, so they refuse the live database.
+- Put back anything the run changed: request statuses and Mark all seen,
+  Admin switches, and reader settings in the browser context (a fresh context
+  starts clean).
+- Never delete or change real topics, requests, Saved items or other data the
+  run didn't create.
+- After cleanup, check the database (`tools/sql/household-check.sh`: no `zz `
+  topics or requests left). Record the result in the handoff and release
   evidence. Don't claim a cleanup you didn't verify.
