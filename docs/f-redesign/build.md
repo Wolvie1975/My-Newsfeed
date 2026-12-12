@@ -41,20 +41,25 @@ Do this first. It shrinks the code Phase 3 touches and removes the `ProfileConte
 
 ### 1a. Database: two scripts
 
-Production runs with profiles off, so the profile tables should hold no real data. Back up anyway.
+Production runs with profiles off, but the profile tables are **not** empty: `AGENTS.md` records a real household
+profile (Jason, the household admin), and `021` may have moved the shared Saved list into it. Back up first, and keep
+that profile's data as below.
 
 **`db/025_profiles_removal_prepare.sql`** (additive, repeatable; run **before** deploying the Phase 1 build):
 
 - Create `dbo.MyDailyFeedTopics`: `Id int IDENTITY PK`, `Terms nvarchar(300) NOT NULL`, `ExceptTerms nvarchar(200)
   NULL`, `Hub nvarchar(16) NULL` with `CHECK (Hub IS NULL OR Hub IN (N'headlines', N'sports', N'entertainment',
   N'tech'))` (024's list), `CreatedAt datetime2 NOT NULL DEFAULT SYSUTCDATETIME()`, `LastViewedAt datetime2 NULL`.
-- Copy any rows from `MyDailyFeedProfileTopics`, de-duplicated on `(Terms, ExceptTerms, Hub)`, keeping the earliest
-  `CreatedAt`. Expected: none.
+- Copy every row from `MyDailyFeedProfileTopics` (Jason's topics), de-duplicated on `(Terms, ExceptTerms, Hub)`,
+  keeping the earliest `CreatedAt` and the latest `LastViewedAt`.
+- **Saved:** merge every `MyDailyFeedProfileSaved.Articles` list into `MyDailyFeedSavedList` (Id 1), de-duplicated on
+  the article URL, newest saved first, so nothing saved under a profile is lost. Print how many items moved.
 - `MyDailyFeedContentRequests`: drop `FK_…_Profile` and the profile index, then `ALTER COLUMN ProfileId int NULL`.
   (The column is dropped in 026, after the new build stops mapping it.)
 - Grant the web role (`MyNewspaperWebApp`) INSERT/UPDATE/DELETE on `MyDailyFeedTopics`.
 
-**`db/026_profiles_removal_drop.sql`** (destructive; run **after** the Phase 1 build is deployed and verified):
+**`db/026_profiles_removal_drop.sql`** (destructive; run **after** the Phase 1 build is deployed and verified, and
+**only after the user confirms**: `AGENTS.md` requires confirmation before dropping tables or real household data):
 
 - Drop `MyDailyFeedProfileTvFollows`, `MyDailyFeedProfileChannelFollows`, `MyDailyFeedChannelRollouts`,
   `MyDailyFeedProfileSaved`, `MyDailyFeedProfileTopics`, `MyDailyFeedProfileDevices`, `MyDailyFeedProfiles`.
