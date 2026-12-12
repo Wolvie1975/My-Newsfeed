@@ -58,40 +58,23 @@ GRANT SELECT ON SCHEMA::[dbo] TO [MyNewspaperAdminApp];
 
 DECLARE @writes TABLE (RoleName sysname, TableName sysname, Why nvarchar(200));
 INSERT @writes (RoleName, TableName, Why) VALUES
-    -- Public site: profiles, devices, follows, topics, Saved, requests (profile gate, /me endpoints, picker)
-    (N'MyNewspaperWebApp', N'MyDailyFeedProfiles', N'create edition, PIN, settings, lockout, PreviousVisitAt'),
-    (N'MyNewspaperWebApp', N'MyDailyFeedProfileDevices', N'profile gate creates devices; LastSeenAt; sign-out'),
-    (N'MyNewspaperWebApp', N'MyDailyFeedHousehold', N'picker mode and household settings'),
-    (N'MyNewspaperWebApp', N'MyDailyFeedProfileChannelFollows', N'Settings → channels'),
-    (N'MyNewspaperWebApp', N'MyDailyFeedProfileTvFollows', N'follow / unfollow a show'),
-    (N'MyNewspaperWebApp', N'MyDailyFeedProfileTopics', N'topics follow, read, delete'),
-    (N'MyNewspaperWebApp', N'MyDailyFeedProfileSaved', N'per-profile Saved'),
+    -- Public site: topics, Saved, requests (no profiles since the F redesign, db/025 and 026)
+    (N'MyNewspaperWebApp', N'MyDailyFeedTopics', N'Your topics: follow, edit, read, delete'),
     (N'MyNewspaperWebApp', N'MyDailyFeedSavedList', N'shared Saved list'),
     (N'MyNewspaperWebApp', N'MyDailyFeedSavedImports', N'browser Saved import receipts'),
     (N'MyNewspaperWebApp', N'MyDailyFeedContentRequests', N'submit requests; RequestCheckerService results'),
-    (N'MyNewspaperWebApp', N'MyDailyFeedChannelRollouts', N'ChannelRolloutService'),
-    (N'MyNewspaperWebApp', N'TvTrackedSeries', N'SeriesFollowForm (profiles off) and following a show'),
     -- Public site background work: ScoresSyncService
     (N'MyNewspaperWebApp', N'ResultFollows', N'sync status columns'),
     (N'MyNewspaperWebApp', N'ResultFollowTeams', N'conference membership refresh'),
     (N'MyNewspaperWebApp', N'ResultGames', N'synced games'),
 
-    -- Admin: everything the household admin edits, plus the same app-owned tables
-    (N'MyNewspaperAdminApp', N'MyDailyFeedProfiles', N'Profiles: add, edit, hide, delete, unlock'),
-    (N'MyNewspaperAdminApp', N'MyDailyFeedProfileDevices', N'profile delete removes devices'),
-    (N'MyNewspaperAdminApp', N'MyDailyFeedHousehold', N'household settings, base edition, admin profile'),
-    (N'MyNewspaperAdminApp', N'MyDailyFeedProfileChannelFollows', N'approve request follows; profile delete'),
-    (N'MyNewspaperAdminApp', N'MyDailyFeedProfileTvFollows', N'profile delete'),
-    (N'MyNewspaperAdminApp', N'MyDailyFeedProfileTopics', N'profile delete'),
-    (N'MyNewspaperAdminApp', N'MyDailyFeedProfileSaved', N'profile delete'),
-    (N'MyNewspaperAdminApp', N'MyDailyFeedSavedList', N'profile delete / base edition'),
-    (N'MyNewspaperAdminApp', N'MyDailyFeedSavedImports', N'profile delete'),
+    -- Admin: everything the admin edits, plus the app-owned tables it manages
+    (N'MyNewspaperAdminApp', N'MyDailyFeedHousehold', N'Requests: Mark all seen (RequestsSeenAt)'),
     (N'MyNewspaperAdminApp', N'MyDailyFeedContentRequests', N'Requests: approve, decline, check again'),
-    (N'MyNewspaperAdminApp', N'MyDailyFeedChannelRollouts', N'channel rollout on approve'),
     (N'MyNewspaperAdminApp', N'Sources', N'Sources: add, edit, delete'),
     (N'MyNewspaperAdminApp', N'SourceCategories', N'Categories: add, edit, delete, hub'),
     (N'MyNewspaperAdminApp', N'Pages', N'PageEdit; delete a source with its pages'),
-    (N'MyNewspaperAdminApp', N'YoutubeVideoFeed', N'YouTube feeds: add, edit, delete, household pick'),
+    (N'MyNewspaperAdminApp', N'YoutubeVideoFeed', N'YouTube feeds: add, edit, delete'),
     (N'MyNewspaperAdminApp', N'YouTubeVideos', N'delete videos with their feed; assign feed'),
     (N'MyNewspaperAdminApp', N'SportsEvents', N'events: link, assign type, delete'),
     (N'MyNewspaperAdminApp', N'SportsEventsType', N'event types: add, edit, delete'),

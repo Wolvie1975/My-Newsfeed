@@ -17,14 +17,14 @@ DECLARE @probes TABLE (Login sysname, Probe nvarchar(200), Expected nvarchar(10)
 INSERT @probes VALUES
     (N'mynewspaper_web', N'read Pages', N'allow', N'DECLARE @x int; SELECT TOP (1) @x = 1 FROM dbo.Pages;'),
     (N'mynewspaper_web', N'read a scraper view (SportsScoreboard)', N'allow', N'DECLARE @x int; SELECT TOP (1) @x = 1 FROM dbo.SportsScoreboard;'),
-    (N'mynewspaper_web', N'write own table (MyDailyFeedProfileDevices)', N'allow', N'DELETE FROM dbo.MyDailyFeedProfileDevices WHERE 1 = 0;'),
+    (N'mynewspaper_web', N'write own table (MyDailyFeedTopics)', N'allow', N'DELETE FROM dbo.MyDailyFeedTopics WHERE 1 = 0;'),
     (N'mynewspaper_web', N'write ResultGames (scores sync)', N'allow', N'DELETE FROM dbo.ResultGames WHERE 1 = 0;'),
     (N'mynewspaper_web', N'write Sources', N'deny', N'DELETE FROM dbo.Sources WHERE 1 = 0;'),
     (N'mynewspaper_web', N'write Pages', N'deny', N'DELETE FROM dbo.Pages WHERE 1 = 0;'),
     (N'mynewspaper_web', N'create a table', N'deny', N'CREATE TABLE dbo.zz_probe (Id int);'),
     (N'mynewspaper_admin', N'read Pages', N'allow', N'DECLARE @x int; SELECT TOP (1) @x = 1 FROM dbo.Pages;'),
     (N'mynewspaper_admin', N'write Sources', N'allow', N'DELETE FROM dbo.Sources WHERE 1 = 0;'),
-    (N'mynewspaper_admin', N'write own table (MyDailyFeedProfiles)', N'allow', N'DELETE FROM dbo.MyDailyFeedProfiles WHERE 1 = 0;'),
+    (N'mynewspaper_admin', N'write own table (MyDailyFeedContentRequests)', N'allow', N'DELETE FROM dbo.MyDailyFeedContentRequests WHERE 1 = 0;'),
     (N'mynewspaper_admin', N'write scraper-only table (ScraperRuns)', N'deny', N'DELETE FROM dbo.ScraperRuns WHERE 1 = 0;'),
     (N'mynewspaper_admin', N'create a table', N'deny', N'CREATE TABLE dbo.zz_probe (Id int);');
 
