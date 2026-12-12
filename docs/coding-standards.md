@@ -13,7 +13,7 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
 
 | Project | Role | Rendering |
 | --- | --- | --- |
-| `src/myNewspaper.Web` | Public site | Static SSR. Interactivity only where a component opts in (today: `SeriesFollowForm` on `/tv/track`). |
+| `src/myNewspaper.Web` | Public site | Static SSR, with no interactive components since `/tv/track` went with profiles (December 2026). A new one needs a reason here. |
 | `src/myNewspaper.Admin` | Admin site, separate container | `@rendermode InteractiveServer` on admin pages. |
 | `src/myNewspaper.Shared` | Data model, queries, stores, endpoints helpers, shared components and `wwwroot` | Used by both hosts. |
 
@@ -30,7 +30,7 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
 - **[Review]** `WebScraperContext` covers two kinds of tables:
   - **Scraper-owned** tables (articles, sources, sports, movies, TV, YouTube): the separate Rust scraper writes
     them. This app reads them and writes only the columns documented as web-owned (for example
-    `YoutubeVideoFeed.IsHouseholdPick`, `SourceCategories.NewsHub`).
+    `SourceCategories.NewsHub`).
   - **App-owned** tables are prefixed `MyDailyFeed` (topics, the saved list, requests, household). The app creates
     them in `db/` migrations.
 - **[Enforced]** Components inject `IDbContextFactory<WebScraperContext>` as `Factory`, create the context as `db`
@@ -86,7 +86,7 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
 - **[Review]** Touch targets are at least 44px (AGENTS.md); use `min-height: 44px`, until a shared token replaces it.
 - **[Review]** Bootstrap: the **admin** site loads full Bootstrap 5 and may use its classes. The **public** site
   loads only `lib/bootstrap/bootstrap-public-subset.css` (root variables, base reset, and the classes used by
-  `SeriesFollowForm` and the error page). Don't add Bootstrap classes to public markup. If a shared component needs
+  the error page). Don't add Bootstrap classes to public markup. If a shared component needs
   one, regenerate the subset and record it there.
 - **[Enforced]** Class prefixes: each new feature picks a new short prefix, uses BEM (`xx-block__element--modifier`)
   with `is-`/`has-` state classes, and adds itself to this table and to `registeredPrefixes` in

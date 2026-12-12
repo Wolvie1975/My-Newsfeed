@@ -56,9 +56,19 @@ browser checks can't run until the .NET work below is in, and the SQL hasn't run
 - [x] **3, styles** every F piece in `mobile.css` (class contract in 3a), checked in a static page at 320/390/430px,
   light and dark: no sideways scroll, 44px targets.
 
-Left for the .NET work: everything in 1b, the Razor and C# parts of 1c–1e, 1d, the C# tests in 1f, Phase 2's markup,
-and Phase 3's components and pages. Also rewrite `tests/browser/admin-requests.browser.cjs` (it seeds requests through
-a profile) and add a site-topics browser check to replace the removed `topics.browser.cjs`.
+- [x] **1b** Shared without profiles: `Hosting/SiteDefaults`, `Data/TopicQuery` (site list), `Topic`,
+  `ContentRequest` and `Household` models, `RequestStore` without names (flood guard: ten waiting per hour),
+  TV/YouTube/Tech queries without a viewer, one shared Saved list, `IsHouseholdPick` unmapped.
+- [x] **1c–1e, Razor and C#** Editions, PINs, profile settings, `/tv/track` and `/requests` removed; Settings
+  Requests form with Recent requests (`/me/requests`); Your topics for everyone; Admin without Profiles or the base
+  edition, Requests under Overview, `/admin/api/requests/*`.
+- [x] **1f, C# tests and browser checks** `RequestFormTests`, `PublicHttpTests`, the site-list `TopicTests`,
+  `SiteDefaultsTests`, the Admin request API test and the `Nothing_in_src_refers_to_profiles` guard;
+  `admin-requests.browser.cjs` sends its own anonymous requests; `site-topics.browser.cjs` added.
+- [ ] **1, verification** The database tests and the topic and request flows need 025 on `WebScraper_Test`; the
+  login on the build machine can't apply it. Deploy, the live check and 026 are still to do.
+
+Left: Phase 1 verification and release, Phase 2's markup, and Phase 3's components and pages.
 
 ---
 
