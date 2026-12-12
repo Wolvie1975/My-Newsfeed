@@ -3,21 +3,19 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using myNewspaper.Shared.Data;
 using myNewspaper.Shared.Endpoints;
-using myNewspaper.Shared.Profiles;
 using myNewspaper.Shared.Requests;
-using myNewspaper.Shared.Tv;
 
 namespace myNewspaper.Web.Endpoints;
 
 /// <summary>
-/// The Settings page's forms for the open profile (handoff 6.3): its name and color, Change PIN, this device's picker,
-/// TV and channel follows, and requests. They live under /me, which the gate covers, so a device whose gate pass has
-/// lapsed is sent to the picker before anything changes; [FromForm] binding checks antiforgery. Each one redirects back
-/// to its Settings section with a fixed message code: names never go in the address.
+/// The site's own forms: a request from Settings (docs/f-redesign/build.md, 1d) and Your topics, one list for the site.
+/// [FromForm] binding checks antiforgery; the forms that bind nothing require it. Each form redirects back with a fixed
+/// message code, so no text anyone typed goes in the address.
 /// </summary>
 public static class MeEndpoints
 {
     public const string SettingsPath = "/settings";
+    public const string TopicFollowPath = "/news/topics/follow";
 
     public static void MapMe(this WebApplication app)
     {
@@ -28,151 +26,84 @@ public static class MeEndpoints
             return next(context);
         });
 
-        me.MapPost("/profile", async ([FromForm] string? name, [FromForm] string? color, ProfileContext reader, RequestDb db) =>
-        {
-            try
-            {
-                await ProfileAdmin.UpdateAsync(db.Context, reader.Id, name, color, hidden: false, db.Now, db.Ct);
-                return Back("profile", done: "profile-saved");
-            }
-            catch (ProfileNameTakenException) { return Back("profile", error: "name-taken"); }
-            catch (ArgumentException) { return Back("profile", error: "profile-invalid"); }
-        });
+        me.MapPost("/requests", SendRequestAsync);
 
-        me.MapPost("/pin", async ([FromForm] string? currentPin, [FromForm] string? newPin, [FromForm] string? newPinConfirm,
-            ProfileContext reader, ProfilePins pins, RequestDb db) =>
-        {
-            if (!ProfileRules.IsValidPin(newPin)) return Back("profile", error: "pin-invalid");
-            if (newPin != newPinConfirm) return Back("profile", error: "pin-mismatch");
-            var result = await ProfileStore.ChangePinAsync(db.Context, pins, reader.Device!.Id, reader.Id, currentPin, newPin, db.Now, db.Ct);
-            return result.Outcome switch
-            {
-                OpenOutcome.Opened => Back("profile", done: "pin-changed"),
-                OpenOutcome.WrongPin => Back("profile", error: "pin-wrong", triesLeft: result.TriesLeft),
-                // Locked: the next page goes to the picker, which says so.
-                _ => Results.LocalRedirect(ProfileGate.PickerPath),
-            };
-        });
-
-        me.MapPost("/device", async ([FromForm] string? pickerMode, ProfileContext reader, RequestDb db) =>
-        {
-            try
-            {
-                await ProfileStore.SetPickerModeAsync(db.Context, reader.Device!.Id, pickerMode, db.Ct);
-                return Back("profile", done: "device-saved");
-            }
-            catch (ArgumentException) { return Back("profile", error: "device-invalid"); }
-        });
-
-        me.MapPost("/tv/follow", async ([FromForm] int? show, [FromForm] string? returnUrl, ProfileContext reader, TvmazeClient tvmaze, RequestDb db) =>
-        {
-            var back = ProfileEndpoints.SafeReturnUrl(returnUrl);
-            if (show is not > 0) return To(back, "shows", error: "show-invalid");
-            // Check the show with TVmaze rather than trusting the title in the form.
-            var response = await tvmaze.GetShowAsync(show.Value, db.Ct);
-            if (response.Error is not null || response.Shows.Count != 1) return To(back, "shows", error: "show-unavailable");
-            await FollowStore.FollowShowAsync(db.Context, reader.Id, show.Value, response.Shows[0].Name, db.Ct);
-            return To(back, "shows", done: "show-followed");
-        });
-
-        me.MapPost("/tv/{trackingId:int}/unfollow", async (int trackingId, ProfileContext reader, RequestDb db) =>
-        {
-            await FollowStore.UnfollowShowAsync(db.Context, reader.Id, trackingId, db.Ct);
-            return Back("shows", done: "show-unfollowed");
-        }).RequireAntiforgery();
-
-        me.MapPost("/channels/{feedId:int}", async (int feedId, [FromForm] string? follow, ProfileContext reader, RequestDb db) =>
-        {
-            var on = follow == "on";
-            return await FollowStore.SetChannelAsync(db.Context, reader.Id, feedId, on, db.Ct)
-                ? Back("channels", done: on ? "channel-on" : "channel-off")
-                : Back("channels", error: "channel-unknown");
-        });
-
-        me.MapPost("/requests", async ([FromForm] string? kind, [FromForm] string? name, [FromForm] string? link, [FromForm] string? note,
-            ProfileContext reader, RequestBacklog backlog, RequestDb db) =>
-        {
-            try
-            {
-                var request = await RequestStore.SubmitAsync(db.Context, reader.Id, kind, name, link, note, db.Ct);
-                backlog.Enqueue(request.Id);
-                return Back("requests", done: "request-sent");
-            }
-            catch (RequestStore.TooManyWaitingException) { return Back("requests", error: "too-many-requests"); }
-            catch (ArgumentException) { return Back("requests", error: "request-invalid"); }
-        });
-
-        // Your topics (docs/news-section-handoff.md, phase 5). Every call is for the open profile's own topics.
-        me.MapGet("/topics/preview", async (string? terms, string? except, string? hub, HttpContext http, FeedDates dates,
-            RequestDb db) =>
-        {
-            http.Response.Headers.CacheControl = "no-store";
-            var preview = await TopicQuery.PreviewAsync(db.Context, dates, terms, except, hub, db.Now, db.Ct);
-            return Results.Json(new
-            {
-                total = preview.Total,
-                verdict = preview.Verdict,
-                perDay = preview.PerDay.Select(d => new { day = d.Day.ToString("ddd", CultureInfo.InvariantCulture), count = d.Count }),
-                latest = preview.Latest.Select(i => new
-                {
-                    url = FeedQuery.SafeHref(i.Url),
-                    title = TopicQuery.Highlight(FeedText.StripEmoji(i.Title), terms).Select(s => new { text = s.Text, match = s.Match }),
-                    meta = string.Join(" · ", new[] { FeedText.SourceName(i.SourceLabel, i.SourceUrl), i.CategoryName, i.Undated ? null : dates.Published(i.Date) }
-                        .Where(p => !string.IsNullOrEmpty(p))),
-                }),
-                hiddenByExcept = preview.HiddenByExcept,
-                except = TopicQuery.Split(except, TopicQuery.MaxExcept),
-            });
-        });
-
-        me.MapPost("/topics", async ([FromForm] string? terms, [FromForm] string? except, [FromForm] string? hub,
-            ProfileContext reader, RequestDb db) =>
-        {
-            try
-            {
-                var topic = await TopicQuery.CreateAsync(db.Context, reader.Id, terms, except, hub, db.Now, db.Ct);
-                return Results.LocalRedirect($"/news/topics/{topic.Id}?done=topic-followed");
-            }
-            catch (TopicQuery.TooManyTopicsException) { return Results.LocalRedirect(TopicFollowPath + "?error=too-many"); }
-            catch (ArgumentException) { return Results.LocalRedirect(TopicFollowPath + "?error=topic-invalid"); }
-        });
-
-        me.MapPost("/topics/{id:int}", async (int id, [FromForm] string? terms, [FromForm] string? except, [FromForm] string? hub,
-            ProfileContext reader, RequestDb db) =>
-        {
-            try
-            {
-                return await TopicQuery.UpdateAsync(db.Context, reader.Id, id, terms, except, hub, db.Ct)
-                    ? Results.LocalRedirect($"/news/topics/{id}?done=topic-saved")
-                    : Results.NotFound();
-            }
-            catch (ArgumentException) { return Results.LocalRedirect($"{TopicFollowPath}?edit={id}&error=topic-invalid"); }
-        });
-
-        me.MapPost("/topics/{id:int}/read", async (int id, ProfileContext reader, RequestDb db) =>
-            await TopicQuery.MarkReadAsync(db.Context, reader.Id, id, db.Now, db.Ct)
+        me.MapGet("/topics/preview", PreviewTopicAsync);
+        me.MapPost("/topics", FollowTopicAsync);
+        me.MapPost("/topics/{id:int}", SaveTopicAsync);
+        me.MapPost("/topics/{id:int}/read", async (int id, RequestDb db) =>
+            await TopicQuery.MarkReadAsync(db.Context, id, db.Now, db.Ct)
                 ? Results.LocalRedirect($"/news/topics/{id}?done=topic-read")
                 : Results.NotFound()).RequireAntiforgery();
-
-        me.MapPost("/topics/{id:int}/delete", async (int id, ProfileContext reader, RequestDb db) =>
-            await TopicQuery.DeleteAsync(db.Context, reader.Id, id, db.Ct)
+        me.MapPost("/topics/{id:int}/delete", async (int id, RequestDb db) =>
+            await TopicQuery.DeleteAsync(db.Context, id, db.Ct)
                 ? Results.LocalRedirect("/news?done=topic-removed")
                 : Results.NotFound()).RequireAntiforgery();
     }
 
-    public const string TopicFollowPath = "/news/topics/follow";
+    private static async Task<IResult> SendRequestAsync([FromForm] string? kind, [FromForm] string? name, [FromForm] string? link,
+        [FromForm] string? note, RequestBacklog backlog, RequestDb db)
+    {
+        try
+        {
+            var request = await RequestStore.SubmitAsync(db.Context, kind, name, link, note, db.Now, db.Ct);
+            backlog.Enqueue(request.Id);
+            return Back("requests", done: "request-sent");
+        }
+        catch (TooManyRequestsException) { return Back("requests", error: "too-many-requests"); }
+        catch (ArgumentException) { return Back("requests", error: "request-invalid"); }
+    }
 
-    private static IResult Back(string section, string? done = null, string? error = null, int? triesLeft = null) =>
-        To(SettingsPath, section, done, error, triesLeft);
+    private static async Task<IResult> PreviewTopicAsync(string? terms, string? except, string? hub, HttpContext http, FeedDates dates,
+        RequestDb db)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        var preview = await TopicQuery.PreviewAsync(db.Context, dates, terms, except, hub, db.Now, db.Ct);
+        return Results.Json(new
+        {
+            total = preview.Total,
+            verdict = preview.Verdict,
+            perDay = preview.PerDay.Select(d => new { day = d.Day.ToString("ddd", CultureInfo.InvariantCulture), count = d.Count }),
+            latest = preview.Latest.Select(i => new
+            {
+                url = FeedQuery.SafeHref(i.Url),
+                title = TopicQuery.Highlight(FeedText.StripEmoji(i.Title), terms).Select(s => new { text = s.Text, match = s.Match }),
+                meta = string.Join(" · ", new[] { FeedText.SourceName(i.SourceLabel, i.SourceUrl), i.CategoryName, i.Undated ? null : dates.Published(i.Date) }
+                    .Where(p => !string.IsNullOrEmpty(p))),
+            }),
+            hiddenByExcept = preview.HiddenByExcept,
+            except = TopicQuery.Split(except, TopicQuery.MaxExcept),
+        });
+    }
 
-    private static IResult To(string path, string section, string? done = null, string? error = null, int? triesLeft = null)
+    private static async Task<IResult> FollowTopicAsync([FromForm] string? terms, [FromForm] string? except, [FromForm] string? hub, RequestDb db)
+    {
+        try
+        {
+            var topic = await TopicQuery.CreateAsync(db.Context, terms, except, hub, db.Now, db.Ct);
+            return Results.LocalRedirect($"/news/topics/{topic.Id}?done=topic-followed");
+        }
+        catch (TopicQuery.TooManyTopicsException) { return Results.LocalRedirect(TopicFollowPath + "?error=too-many"); }
+        catch (ArgumentException) { return Results.LocalRedirect(TopicFollowPath + "?error=topic-invalid"); }
+    }
+
+    private static async Task<IResult> SaveTopicAsync(int id, [FromForm] string? terms, [FromForm] string? except, [FromForm] string? hub,
+        RequestDb db)
+    {
+        try
+        {
+            return await TopicQuery.UpdateAsync(db.Context, id, terms, except, hub, db.Ct)
+                ? Results.LocalRedirect($"/news/topics/{id}?done=topic-saved")
+                : Results.NotFound();
+        }
+        catch (ArgumentException) { return Results.LocalRedirect($"{TopicFollowPath}?edit={id}&error=topic-invalid"); }
+    }
+
+    private static IResult Back(string section, string? done = null, string? error = null)
     {
         var query = new List<string>();
         if (done is not null) query.Add("done=" + done);
         if (error is not null) query.Add("error=" + error);
-        if (triesLeft is { } n) query.Add("triesLeft=" + n.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        var bare = path.Split('#')[0];
-        var separator = bare.Contains('?') ? '&' : '?';
-        return Results.LocalRedirect(bare + (query.Count > 0 ? separator + string.Join('&', query) : "") + "#" + section);
+        return Results.LocalRedirect(SettingsPath + (query.Count > 0 ? "?" + string.Join('&', query) : "") + "#" + section);
     }
 }

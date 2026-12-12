@@ -1,9 +1,8 @@
 @page "/news/topics/follow"
 @layout PublicLayout
-@using myNewspaper.Shared.Profiles
 @using myNewspaper.Shared.Data.Models
+@using SiteTopic = myNewspaper.Shared.Data.Models.Topic
 @inject IDbContextFactory<WebScraperContext> Factory
-@inject ProfileContext Reader
 @inherits DataComponentBase
 
 @* Follow (or edit) a topic (docs/news-section-handoff.md, phase 5). A plain form that posts without JavaScript;
@@ -13,7 +12,7 @@
 <div class="tp-follow">
     <form class="tp-form" method="post" action="@(editing is null ? "me/topics" : $"me/topics/{editing.Id}")" data-topic-form>
         <AntiforgeryToken />
-        <p class="tp-kicker">Your topics · only you see these</p>
+        <p class="tp-kicker">Your topics · one list for the site</p>
         <h1>@Heading</h1>
         @if (ErrorText is { } error) { <p class="tp-error" role="alert">@error</p> }
         @if (Full)
@@ -65,7 +64,7 @@
     [SupplyParameterFromQuery(Name = "error")] private string? Error { get; set; }
     [SupplyParameterFromQuery(Name = "hub")] private string? HubQuery { get; set; }
     [SupplyParameterFromQuery(Name = "terms")] private string? TermsQuery { get; set; }
-    private ProfileTopic? editing;
+    private SiteTopic? editing;
     private int count;
     private string? SelectedHub => editing is not null ? editing.Hub : TopicQuery.ValidHub(HubQuery?.Trim().ToLowerInvariant());
 
@@ -80,9 +79,8 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        // The gate keeps this page to an open profile (it doesn't exist with profiles off).
         await using var db = await Factory.CreateDbContextAsync(Ct);
-        count = await TopicQuery.CountAsync(db, Reader.Id, Ct);
-        editing = EditId is { } id ? await TopicQuery.GetAsync(db, Reader.Id, id, Ct) : null;
+        count = await TopicQuery.CountAsync(db, Ct);
+        editing = EditId is { } id ? await TopicQuery.GetAsync(db, id, Ct) : null;
     }
 }

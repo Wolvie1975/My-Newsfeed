@@ -3,7 +3,7 @@
     'use strict';
     const PREFS = 'mynewsfeed-personal-v1',
         TEAMS = 'mynewsfeed-sports-teams-v1';
-    // The site defaults the page carries (SiteDefaults.HomeOrder); the list below is only a fallback.
+    // Home sections in their default order; SiteDefaults.HomeOrder keeps a copy (SiteDefaultsTests).
     const defaults = [
         'lead',
         'watch',

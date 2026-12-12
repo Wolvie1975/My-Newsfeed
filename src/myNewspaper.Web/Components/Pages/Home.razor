@@ -2,7 +2,6 @@
 @layout PublicLayout
 @inject IDbContextFactory<WebScraperContext> Factory
 @inject FeedDates Dates
-@inject myNewspaper.Shared.Profiles.ProfileContext Reader
 @inject NavigationManager Nav
 @inject ILogger<Home> Log
 @inherits DataComponentBase
@@ -731,7 +730,7 @@
         sportsStories = await ReadSectionAsync(SportsNews, () => FeedQuery.GetHomeNewsAsync(db, HomeShelfCount, "sports", Ct), []);
         entertainmentStories = await ReadSectionAsync(EntertainmentNews, () => FeedQuery.GetHomeNewsAsync(db, HomeShelfCount, "entertainment", Ct), []);
         techStories = await ReadSectionAsync(TechNews, () => FeedQuery.GetHomeNewsAsync(db, HomeShelfCount, "tech", Ct), []);
-        videos = await ReadSectionAsync(Videos, () => VideosQuery.GetHomeVideosAsync(db, Reader.Viewer, ct: Ct), []);
+        videos = await ReadSectionAsync(Videos, () => VideosQuery.GetHomeVideosAsync(db, ct: Ct), []);
         homeForecasts = new([], []);
         homeBoxOffice = []; homeBoxOfficeFailed = false; showBoxOfficeResults = false;
         var boxToday = Dates.TodayAt(nowUtc);
@@ -757,7 +756,7 @@
             { Log.LogError(ex, "Could not read home weekend predictions."); }
         }
         movies = await ReadSectionAsync(Movies, () => MoviesQuery.GetFridayTheatricalAsync(db, Dates.TodayAt(nowUtc), ct: Ct), []);
-        episodes = await ReadSectionAsync(Episodes, () => TvQuery.GetOnDateAsync(db, Reader.Viewer, Dates, Dates.TodayAt(nowUtc), Ct), []);
+        episodes = await ReadSectionAsync(Episodes, () => TvQuery.GetOnDateAsync(db, Dates, Dates.TodayAt(nowUtc), Ct), []);
         // Dropping games that already have a final result is a refinement: if it fails, today's list stays as read.
         var unfiltered = todays;
         todays = await ReadSectionAsync(EventResults, () => HomeEventResults.WithoutFinalResultsAsync(db, unfiltered, Ct), unfiltered);

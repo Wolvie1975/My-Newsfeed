@@ -2,7 +2,6 @@
 @using myNewspaper.Web.Components.Feed
 @inject IDbContextFactory<WebScraperContext> Factory
 @inject FeedDates Dates
-@inject myNewspaper.Shared.Profiles.ProfileContext Reader
 @inject ILogger<EntertainmentFront> Log
 @inherits DataComponentBase
 @inject TimeProvider Clock
@@ -346,7 +345,7 @@
         </section>
     }
 
-    <FoldGroup Name="entertainment-more" Heading="More in Entertainment" Foot="Choose your shows and services" FootHref="@(Reader.HasProfile ? "settings#shows" : "settings#my-services")">
+    <FoldGroup Name="entertainment-more" Heading="More in Entertainment" Foot="Choose your services" FootHref="settings#my-services">
         @if (showResults)
         {
             <Fold Title="Weekend box office" Color="mx-c-business" Open="true" Count="@boxOffice.Count" CountNoun="film" Parity="box-office"
@@ -497,7 +496,7 @@
         // On screen: up to 6 items as a vertical timeline: tonight's episodes first, then movies and Friday theatricals.
         try
         {
-            episodes = await TvQuery.GetOnDateAsync(db, Reader.Viewer, Dates, today, Ct);
+            episodes = await TvQuery.GetOnDateAsync(db, Dates, today, Ct);
             var movies = (await MoviesQuery.GetAsync(db, today, null, null, null, null, take: 12, ct: Ct)).Items;
             weekMovies = movies;
             theaterFriday = MoviesQuery.HomeTheatricalFriday(today);

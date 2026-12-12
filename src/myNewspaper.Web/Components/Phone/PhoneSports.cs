@@ -1,8 +1,6 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
 using myNewspaper.Shared.Data;
 using myNewspaper.Shared.Data.Models;
-using myNewspaper.Shared.Profiles;
 
 namespace myNewspaper.Web.Components.Phone;
 
@@ -17,9 +15,8 @@ public static class PhoneSports
         0 => "—",
         _ => team.PreviouslyUnranked ? "NEW" : "—"
     };
-    public static HashSet<string> Teams(ProfileContext context) =>
-        (ProfileSettings.Parse(context.Profile?.Settings)[ProfileSettings.Teams] as JsonArray ?? [])
-        .OfType<JsonValue>().Where(v => v.TryGetValue<string>(out _)).Select(v => v.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+    /// <summary>Your teams are kept in the browser and marked by script (data-sports-teams); the server marks none.</summary>
+    public static readonly IReadOnlySet<string> NoTeams = new HashSet<string>(StringComparer.Ordinal);
     public static bool Yours(IReadOnlySet<string> teams, params string?[] names) => names.Any(n => teams.Contains(TeamNames.Key(n)));
     public static string Matchup(EventItem game) => game.IsNeutral == true || game.IsAway is null
         ? $"{game.SchoolName} vs {game.Opponent}" : game.IsAway == true

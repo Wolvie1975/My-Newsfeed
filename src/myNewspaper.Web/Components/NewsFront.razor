@@ -1,13 +1,11 @@
 @using System.Globalization
 @using Microsoft.Extensions.Caching.Memory
-@using myNewspaper.Shared.Profiles
 @using myNewspaper.Web.Components.Feed
 @inject IDbContextFactory<WebScraperContext> Factory
 @inject FeedDates Dates
 @inject LocalWeather Weather
 @inject IMemoryCache Cache
 @inject ILogger<NewsFront> Log
-@inject myNewspaper.Shared.Profiles.ProfileContext Reader
 @inherits DataComponentBase
 @inject TimeProvider Clock
 
@@ -122,7 +120,7 @@
             {
                 <section class="nf-side nf-topics" aria-labelledby="nf-topics-title" data-parity="your-topics">
                     <h2 id="nf-topics-title" class="ef-label">Your topics</h2>
-                    @if (mine.Count == 0) { <p class="ef-note">Follow a word or phrase and see every story that mentions it. Only you see your topics.</p> }
+                    @if (mine.Count == 0) { <p class="ef-note">Follow a word or phrase and see every story that mentions it.</p> }
                     <ul class="nf-topics__list">
                         @foreach (var topic in mine)
                         {
@@ -143,10 +141,7 @@
                             <li class="nw-chip" data-parity-item>
                                 <a class="nw-chip__text" href="@($"news/all?q={Uri.EscapeDataString(phrase.Text)}")">@phrase.Text</a>
                                 <span class="nw-chip__count">@phrase.Stories</span>
-                                @if (Reader.HasProfile)
-                                {
-                                    <a class="nw-chip__follow" href="@($"news/topics/follow?terms={Uri.EscapeDataString(phrase.Text)}&hub=headlines")" aria-label="@($"Follow {phrase.Text}")">+</a>
-                                }
+                                <a class="nw-chip__follow" href="@($"news/topics/follow?terms={Uri.EscapeDataString(phrase.Text)}&hub=headlines")" aria-label="@($"Follow {phrase.Text}")">+</a>
                             </li>
                         }
                     </ul>
@@ -272,7 +267,7 @@
                   Gist="@(followed.Count > 0 ? string.Join(" · ", followed.Take(2).Select(t => t.New > 0 ? $"{t.Name} · {t.New} new" : t.Name)) : "Follow a word or phrase")">
                 @if (followed.Count == 0)
                 {
-                    <p class="mx-empty">Follow a word or phrase and see every story that mentions it. Only you see your topics.</p>
+                    <p class="mx-empty">Follow a word or phrase and see every story that mentions it.</p>
                 }
                 @foreach (var topic in followed)
                 {
@@ -293,10 +288,7 @@
                         <li class="nw-chip" data-parity-item>
                             <a class="nw-chip__text" href="@($"news/all?q={Uri.EscapeDataString(phrase.Text)}")">@phrase.Text</a>
                             <span class="nw-chip__count">@phrase.Stories</span>
-                            @if (Reader.HasProfile)
-                            {
-                                <a class="nw-chip__follow" href="@($"news/topics/follow?terms={Uri.EscapeDataString(phrase.Text)}&hub=headlines")" aria-label="@($"Follow {phrase.Text}")">+</a>
-                            }
+                            <a class="nw-chip__follow" href="@($"news/topics/follow?terms={Uri.EscapeDataString(phrase.Text)}&hub=headlines")" aria-label="@($"Follow {phrase.Text}")">+</a>
                         </li>
                     }
                 </ul>
@@ -364,9 +356,8 @@
     private IReadOnlyList<FeedCategory> desks = [];
     private int total, sourceCount;
     private LocalWeatherPage? weather;
-    private (int Total, int Local)? sinceVisit;
-    // The open profile's topics; null without a profile (profiles off), when the box doesn't show.
-    private List<myNewspaper.Shared.Profiles.TopicSummary>? topics;
+    // The site's topics; null when they couldn't be read, and then the box doesn't show.
+    private List<TopicSummary>? topics;
 
     // The desks below (or, from 1920px, inside) the side column, in the design's order. A desk shows when its
     // category exists in the headlines hub and has stories; World appears once its category exists (step 2b).
@@ -402,12 +393,7 @@
                 new[] { kansasCity, opinion }.OfType<FeedCategory>().Concat(desks).Select(c => c.Id), take: 5, Ct);
             // In pictures leaves out the lead, whose photo is already the biggest on the page.
             photos = (await FeedQuery.GetPhotosAsync(db, nowUtc, 6, Ct)).Where(p => stories.Count == 0 || p.Id != stories[0].Id).Take(5).ToList();
-            // Since your last visit: read fresh, because the gate moves PreviousVisitAt as this request starts a visit.
-            sinceVisit = null;
-            if (Reader.HasProfile
-                && await ProfileStore.PreviousVisitAsync(db, Reader.Id, Ct) is { } previous)
-                sinceVisit = await FeedQuery.CountSinceAsync(db, previous, kansasCity?.Id);
-            topics = Reader.HasProfile ? await TopicQuery.SummariesAsync(db, Reader.Id, nowUtc, Ct) : null;
+            topics = await TopicQuery.SummariesAsync(db, nowUtc, Ct);
             covered = await CoveredQuery.MostCoveredAsync(db, Cache, "headlines", nowUtc.AddHours(-24), minSources: 3, take: 3, ct: Ct);
             mostCoveredLead = covered.FirstOrDefault();
             trending = await TrendingQuery.TodayAsync(db, Cache, nowUtc.AddHours(-24), 6, Ct);
@@ -477,15 +463,10 @@
     };
 
     private RenderFragment Tiles => @<text>
-        @if (sinceVisit is { } since)
-        {
-            <BriefTile Href="news/all" Color="mx-c-world" Label="Since last visit" Value="@since.Total.ToString("N0", CultureInfo.InvariantCulture)"
-                Sub="@(since.Total == 0 ? "nothing new yet" : since.Local > 0 ? $"new · {since.Local} local" : "new")" />
-        }
         <BriefTile Href="news/kansas-city#local-weather" Color="mx-c-local" Label="Kansas City now" Value="@(Now is { } now ? $"{now.Temperature}°" : "Forecast")" Sub="@(Now?.Summary ?? "National Weather Service")" />
         @if (TopTopic is { } topTopic)
         {
-            <BriefTile Href="@($"news/topics/{topTopic.Topic.Id}")" Color="@HubColor(topTopic.Topic.Hub)" Label="Your top topic" Value="@topTopic.Name" Sub="@($"{topTopic.New} new since your last visit")" />
+            <BriefTile Href="@($"news/topics/{topTopic.Topic.Id}")" Color="@HubColor(topTopic.Topic.Hub)" Label="Your top topic" Value="@topTopic.Name" Sub="@($"{topTopic.New} new since marked read")" />
         }
         @if (mostCoveredLead is { } mc)
         {

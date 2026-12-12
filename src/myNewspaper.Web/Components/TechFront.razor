@@ -1,12 +1,10 @@
 @using System.Globalization
 @using Microsoft.Extensions.Caching.Memory
 @using myNewspaper.Web.Components.Feed
-@using myNewspaper.Shared.Profiles
 @inject IDbContextFactory<WebScraperContext> Factory
 @inject FeedDates Dates
 @inject IMemoryCache Cache
 @inject ILogger<TechFront> Log
-@inject ProfileContext Reader
 @inherits DataComponentBase
 @inject TimeProvider Clock
 

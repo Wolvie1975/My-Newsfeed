@@ -1,10 +1,9 @@
 @page "/news/topics/{Id:int}"
 @layout PublicLayout
 @using myNewspaper.Web.Components.Feed
-@using myNewspaper.Shared.Profiles
 @using myNewspaper.Shared.Data.Models
+@using SiteTopic = myNewspaper.Shared.Data.Models.Topic
 @inject IDbContextFactory<WebScraperContext> Factory
-@inject ProfileContext Reader
 @inject FeedDates Dates
 @inject NavigationManager Nav
 @inherits DataComponentBase
@@ -12,16 +11,16 @@
 
 @* One of your topics (docs/news-section-handoff.md, phase 5): what's new since it was last marked read, then earlier
    matches from the past 30 days, 20 at a time. Opening the page doesn't mark anything read; only the button does, so
-   the count survives a quick look. Only the profile that follows it can open it; anyone else gets 404. *@
+   the count survives a quick look. The site has one list of topics; an unknown ID gets 404. *@
 @if (topic is { } t)
 {
     <PageTitle>@name · Your topics · myNewspaper</PageTitle>
     <div class="mx-desktop">
-        <PageHeading Section="news" Choices="newsTabs" SectionCurrent="news/topics" Title="@name" Eyebrow="Your topic · only you see this" Description="" />
+        <PageHeading Section="news" Choices="newsTabs" SectionCurrent="news/topics" Title="@name" Eyebrow="Your topic" Description="" />
         @if (topicChoices.Count > 1) { <SectionSelect Id="topic" Label="Your topics" Choices="topicChoices" Current="@($"news/topics/{t.Id}")" /> }
     </div>
     <div class="mx-phone">
-        <PhoneRibbon Kicker="Your topic · only you see this" Title="@name">
+        <PhoneRibbon Kicker="Your topic" Title="@name">
             <SectionSelect Id="topic-m" Label="Topic" Choices="topicChoices" Current="@($"news/topics/{t.Id}")" AlwaysSelect="true" />
         </PhoneRibbon>
     </div>
@@ -81,7 +80,7 @@
     [SupplyParameterFromQuery(Name = "shown")] private int? ShownQuery { get; set; }
     [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
 
-    private ProfileTopic? topic;
+    private SiteTopic? topic;
     private string name = "";
     private IReadOnlyList<NavigationChoice> newsTabs = [];
     private IReadOnlyList<NavigationChoice> topicChoices = [];
@@ -102,8 +101,7 @@
     {
         var nowUtc = Clock.GetUtcNow().UtcDateTime;
         await using var db = await Factory.CreateDbContextAsync(Ct);
-        // Only the open profile's own topic; anything else answers exactly as an unknown ID does.
-        topic = await TopicQuery.GetAsync(db, Reader.Id, Id, Ct);
+        topic = await TopicQuery.GetAsync(db, Id, Ct);
         if (topic is null)
         {
             Nav.NotFound();
@@ -111,7 +109,7 @@
         }
         name = TopicQuery.NameOf(topic);
         newsTabs = await SectionChoices.NewsAsync(db);
-        var summaries = await TopicQuery.SummariesAsync(db, Reader.Id, nowUtc, Ct);
+        var summaries = await TopicQuery.SummariesAsync(db, nowUtc, Ct);
         topicChoices = summaries.Select(s => new NavigationChoice($"news/topics/{s.Topic.Id}", $"{s.Name} · {(s.New > 0 ? $"{s.New} new" : "none new")}")).ToList();
         var (items, _) = await TopicQuery.MatchAsync(db, topic.Terms, topic.ExceptTerms, topic.Hub, nowUtc.AddDays(-TopicQuery.PageDays));
         var since = TopicQuery.NewSince(topic);
@@ -121,7 +119,7 @@
     }
 
     /// <summary>"18 this week · except “Chiefs” · all sections".</summary>
-    private string SubLine(ProfileTopic t) => string.Join(" · ", new[]
+    private string SubLine(SiteTopic t) => string.Join(" · ", new[]
     {
         $"{week} this week",
         t.ExceptTerms is { Length: > 0 } x ? $"except “{x}”" : null,
