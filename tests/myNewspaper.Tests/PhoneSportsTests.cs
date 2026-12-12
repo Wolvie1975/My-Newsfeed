@@ -173,7 +173,6 @@ public class PhoneSportsTests
     {
         await using var services = new ServiceCollection().AddLogging().AddSingleton(TimeProvider.System).AddSingleton(FeedDates.Create("America/Chicago"))
             .AddSingleton<NavigationManager>(new TestNavigation())
-            .AddSingleton(new myNewspaper.Shared.Profiles.ProfileContext(Microsoft.Extensions.Options.Options.Create(new myNewspaper.Shared.Profiles.ProfilesOptions())))
             .BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
         return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<T>(ParameterView.FromDictionary(parameters))).ToHtmlString());

@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using myNewspaper.Shared.Data;
 using myNewspaper.Shared.Data.Models;
-using myNewspaper.Shared.Profiles;
 
 namespace myNewspaper.Tests;
 
@@ -76,40 +75,34 @@ public class VideosTests
     }
 
     [Fact]
-    public async Task Sidebar_counts_use_site_day_boundaries_followed_channels_and_other()
+    public async Task Sidebar_counts_use_site_day_boundaries_every_channel_and_other()
     {
         await using var db = Create();
         await using var tx = await db.Database.BeginTransactionAsync();
         var token = Tag();
         var dates = FeedDates.Create("America/Chicago");
-        var day = new DateOnly(2026, 11, 1);
+        // A DST-change day far enough ahead that the test database holds no real videos on it.
+        var day = new DateOnly(2037, 11, 1);
         var start = dates.StartOfDayUtc(day);
         var end = dates.StartOfDayUtc(day.AddDays(1));
         Assert.Equal(TimeSpan.FromHours(25), end - start);
         var category = new YoutubeCategory { CategoryName = $"Zz {token} Tech", DateAdded = DateTime.UtcNow };
-        var followed = new YoutubeVideoFeed { ChannelId = $"UC{token}A", Url = $"https://{token}a.test.invalid/feed", YoutubeCategory = category, DateAdded = DateTime.UtcNow };
+        var first = new YoutubeVideoFeed { ChannelId = $"UC{token}A", Url = $"https://{token}a.test.invalid/feed", YoutubeCategory = category, DateAdded = DateTime.UtcNow };
         var loose = new YoutubeVideoFeed { ChannelId = $"UC{token}B", Url = $"https://{token}b.test.invalid/feed", DateAdded = DateTime.UtcNow };
-        var hidden = new YoutubeVideoFeed { ChannelId = $"UC{token}C", Url = $"https://{token}c.test.invalid/feed", YoutubeCategory = category, DateAdded = DateTime.UtcNow };
-        var profile = new Profile { Name = $"zz {token}", CreatedAt = DateTime.UtcNow };
-        db.Profiles.Add(profile);
+        var second = new YoutubeVideoFeed { ChannelId = $"UC{token}C", Url = $"https://{token}c.test.invalid/feed", YoutubeCategory = category, DateAdded = DateTime.UtcNow };
         db.YouTubeVideos.AddRange(
-            Video(token, "A", "before", start.AddSeconds(-1), feed: followed),
-            Video(token, "A", "start", start, feed: followed),
-            Video(token, "A", "last hour", end.AddMinutes(-30), feed: followed),
-            Video(token, "A", "tomorrow", end, feed: followed),
+            Video(token, "A", "before", start.AddSeconds(-1), feed: first),
+            Video(token, "A", "start", start, feed: first),
+            Video(token, "A", "last hour", end.AddMinutes(-30), feed: first),
+            Video(token, "A", "tomorrow", end, feed: first),
             Video(token, "B", "uncategorized", start.AddHours(2), feed: loose),
-            Video(token, "C", "unfollowed", start.AddHours(3), feed: hidden));
+            Video(token, "C", "second channel", start.AddHours(3), feed: second));
         await db.SaveChangesAsync();
-        db.ProfileChannelFollows.AddRange(
-            new ProfileChannelFollow { ProfileId = profile.Id, YoutubeVideoFeedId = followed.Id, FollowedAt = DateTime.UtcNow },
-            new ProfileChannelFollow { ProfileId = profile.Id, YoutubeVideoFeedId = loose.Id, FollowedAt = DateTime.UtcNow });
-        await db.SaveChangesAsync();
-        var counts = await VideosQuery.GetCategoryCountsAsync(db, Viewer.ForProfile(profile.Id), start, end);
+        var counts = await VideosQuery.GetCategoryCountsAsync(db, start, end);
         Assert.Equal(2, counts.Count);
-        Assert.Equal(2, counts[VideosQuery.Slug(category.CategoryName)]);
+        Assert.Equal(3, counts[VideosQuery.Slug(category.CategoryName)]);
         Assert.Equal(1, counts[VideosQuery.Other.Slug]);
-        Assert.Empty(await VideosQuery.GetCategoryCountsAsync(db, Viewer.Nobody, start, end));
-        var tomorrow = await VideosQuery.GetCategoryCountsAsync(db, Viewer.ForProfile(profile.Id), end, end.AddDays(1));
+        var tomorrow = await VideosQuery.GetCategoryCountsAsync(db, end, end.AddDays(1));
         Assert.Equal(1, tomorrow[VideosQuery.Slug(category.CategoryName)]);
         Assert.Single(tomorrow);
     }
@@ -167,22 +160,22 @@ public class VideosTests
             Video(token, "C", "no feed", new DateTime(2026, 1, 2)));
         await db.SaveChangesAsync();
 
-        var tabs = await VideosQuery.GetCategoriesAsync(db, Viewer.Household);
+        var tabs = await VideosQuery.GetCategoriesAsync(db);
         var techTab = Assert.Single(tabs, c => c.Name == tech.CategoryName);
         Assert.Equal(VideosQuery.Slug(tech.CategoryName), techTab.Slug);
         Assert.DoesNotContain(tabs, c => c.Name == empty.CategoryName);
         Assert.Equal(VideosQuery.Other, tabs[^1]);
 
-        var inTech = await VideosQuery.GetVideosAsync(db, Viewer.Household, null, token, category: techTab);
+        var inTech = await VideosQuery.GetVideosAsync(db, null, token, category: techTab);
         Assert.Equal(new[] { "tech one", "tech two" }, inTech.Items.Select(i => i.Title.Split(' ', 3)[2]));
         Assert.All(inTech.Items, i => Assert.Equal(tech.CategoryName, i.Category));
         // Uncategorized channels and videos without a channel row stay visible: under Other and under All.
-        var other = await VideosQuery.GetVideosAsync(db, Viewer.Household, null, token, category: VideosQuery.Other);
+        var other = await VideosQuery.GetVideosAsync(db, null, token, category: VideosQuery.Other);
         Assert.Equal(new[] { "no feed", "loose" }, other.Items.Select(i => i.Title.Split(' ', 3)[2]));
         Assert.All(other.Items, i => Assert.Null(i.Category));
-        Assert.Equal(4, (await VideosQuery.GetVideosAsync(db, Viewer.Household, null, token)).Total);
+        Assert.Equal(4, (await VideosQuery.GetVideosAsync(db, null, token)).Total);
 
-        var techChannels = await VideosQuery.GetChannelsAsync(db, Viewer.Household, techTab);
+        var techChannels = await VideosQuery.GetChannelsAsync(db, techTab);
         Assert.Contains(techChannels, c => c.ChannelId == $"UC{token}A");
         Assert.DoesNotContain(techChannels, c => c.ChannelId == $"UC{token}B");
     }
@@ -199,15 +192,15 @@ public class VideosTests
             Video(token, "B", "middle news", new DateTime(2026, 2, 1)));
         await db.SaveChangesAsync();
 
-        var all = await VideosQuery.GetVideosAsync(db, Viewer.Household, null, token);
+        var all = await VideosQuery.GetVideosAsync(db, null, token);
         Assert.Equal(new[] { "new", "middle news", "old" }, all.Items.Select(i => i.Title.Split(' ', 3)[2]));
         Assert.Equal(3, all.Total);
 
-        var one = await VideosQuery.GetVideosAsync(db, Viewer.Household, $"UC{token}A", token);
+        var one = await VideosQuery.GetVideosAsync(db, $"UC{token}A", token);
         Assert.Equal(2, one.Total);
         Assert.All(one.Items, i => Assert.Equal($"UC{token}A", i.ChannelId));
 
-        var found = await VideosQuery.GetVideosAsync(db, Viewer.Household, null, $"{token} middle");
+        var found = await VideosQuery.GetVideosAsync(db, null, $"{token} middle");
         Assert.Single(found.Items);
     }
 
@@ -230,13 +223,13 @@ public class VideosTests
             Video(token, "C", "c", new DateTime(2026, 1, 1)));
         await db.SaveChangesAsync();
 
-        var page = await VideosQuery.GetVideosAsync(db, Viewer.Household, null, token);
+        var page = await VideosQuery.GetVideosAsync(db, null, token);
         var names = page.Items.ToDictionary(i => i.ChannelId, i => i.ChannelName);
         Assert.Equal($"Feed {token}", names[$"UC{token}A"]);
         Assert.Equal($"Own {token}", names[$"UC{token}B"]);
         Assert.Equal($"UC{token}C", names[$"UC{token}C"]);
 
-        var channels = await VideosQuery.GetChannelsAsync(db, Viewer.Household);
+        var channels = await VideosQuery.GetChannelsAsync(db);
         Assert.Contains(channels, c => c.ChannelId == $"UC{token}A" && c.Name == $"Feed {token}");
     }
 
@@ -252,10 +245,10 @@ public class VideosTests
         }
         await db.SaveChangesAsync();
 
-        var page = await VideosQuery.GetVideosAsync(db, Viewer.Household, null, token, limit: 3);
+        var page = await VideosQuery.GetVideosAsync(db, null, token, limit: 3);
         Assert.Equal(3, page.Items.Count);
         Assert.Equal(5, page.Total);
-        var next = await VideosQuery.GetVideosAsync(db, Viewer.Household, null, token, limit: 3, offset: 3);
+        var next = await VideosQuery.GetVideosAsync(db, null, token, limit: 3, offset: 3);
         Assert.Equal(2, next.Items.Count); Assert.Equal(5, next.Total);
         Assert.Equal(5, page.Items.Concat(next.Items).Select(i => i.Id).Distinct().Count());
     }
@@ -281,7 +274,7 @@ public class VideosTests
             Video(token, "C", "c tie two", new DateTime(2031, 2, 1)));
         await db.SaveChangesAsync();
 
-        var latest = (await VideosQuery.GetLatestPerChannelAsync(db, Viewer.Household)).Where(v => v.ChannelId.StartsWith($"UC{token}")).ToList();
+        var latest = (await VideosQuery.GetLatestPerChannelAsync(db)).Where(v => v.ChannelId.StartsWith($"UC{token}")).ToList();
 
         Assert.Equal(new[] { $"UC{token}B", $"UC{token}A", $"UC{token}C" }, latest.Select(v => v.ChannelId));
         Assert.Equal($"zz {token} a new", latest[1].Title);

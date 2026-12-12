@@ -58,7 +58,6 @@ const base = lib.base;
         await other.goto(base + '/');
         await other.waitForFunction(() => document.querySelector('[data-home-section="videos"]').hidden);
         await setHomePrefs({ hidden: [] });
-        if (await other.evaluate(() => !!localStorage?.profile)) await other.reload();
         await other.waitForFunction(() => !document.querySelector('[data-home-section="videos"]').hidden);
         await other.close();
         // Saving still works without read/mute buttons.

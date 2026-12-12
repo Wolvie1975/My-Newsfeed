@@ -12,8 +12,23 @@ const shots = lib.screenshots('youtube-sidebar');
         'Run against a local preview: this check saves to the shared Saved list',
     );
     const browser = await chromium.launch();
+    // Saved is one shared list: note what it holds now, and in `finally` remove whatever this run added.
+    let restoreSaved = async () => {};
     try {
         const context = await browser.newContext({ viewport: { width: 2560, height: 1440 } });
+        const before = new Set(
+            (await (await context.request.get(base + '/api/saved')).json()).articles.map((a) => a.url),
+        );
+        restoreSaved = async () => {
+            const now = await (await context.request.get(base + '/api/saved')).json();
+            for (const a of now.articles.filter((x) => !before.has(x.url))) {
+                const r = await context.request.post(base + '/api/saved/remove', {
+                    headers: { 'X-Saved-CSRF': now.token },
+                    data: { url: a.url },
+                });
+                if (r.status() !== 200) console.error('Saved clean-up left ' + a.url + ' (' + r.status() + ')');
+            }
+        };
         const page = await context.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
@@ -54,7 +69,15 @@ const shots = lib.screenshots('youtube-sidebar');
             );
         await visit();
         assert(await page.locator('.yt-aside').isVisible());
-        assert.equal(await page.locator('[data-yt-watch-later]').isVisible(), false, 'Empty Watch later stays hidden');
+        // Saved is one shared list: Watch later shows exactly when it already holds a video.
+        const savedVideos = (await (await context.request.get(base + '/api/saved')).json()).articles.filter(
+            (v) => v.kind === 'video',
+        ).length;
+        assert.equal(
+            await page.locator('[data-yt-watch-later]').isVisible(),
+            savedVideos > 0,
+            'Watch later shows only with saved videos',
+        );
         const counts = await page.locator('.yt-channel-counts a').evaluateAll((ns) =>
             ns.map((n) => ({
                 href: n.getAttribute('href'),
@@ -71,7 +94,7 @@ const shots = lib.screenshots('youtube-sidebar');
         const videos = (
             await buttons.evaluateAll((ns) => ns.map((n) => ({ url: n.dataset.url, title: n.dataset.title })))
         )
-            .filter((v, i, ns) => ns.findIndex((n) => n.url === v.url) === i)
+            .filter((v, i, ns) => ns.findIndex((n) => n.url === v.url) === i && !before.has(v.url))
             .slice(0, 4);
         assert.equal(videos.length, 4, 'Four representative videos');
         const buttonFor = async (url) =>
@@ -211,7 +234,7 @@ const shots = lib.screenshots('youtube-sidebar');
         assert.deepEqual(
             await fallback.locator('[data-yt-watch-list] a').evaluateAll((ns) => ns.map((a) => a.href)),
             expected,
-            'Server-rendered Saved matches profile',
+            'Server-rendered Saved matches the shared list',
         );
         assert((await fallback.locator('[data-yt-watch-list]').innerText()).includes(dangerousTitle));
         await fallback.setViewportSize({ width: 390, height: 900 });
@@ -227,6 +250,7 @@ const shots = lib.screenshots('youtube-sidebar');
         assert.deepEqual(errors, []);
         console.log('PASS category links, themes, phone menus/saves, no-JS Saved and filter fallback');
     } finally {
+        await restoreSaved();
         await browser.close();
     }
 })().catch((e) => {

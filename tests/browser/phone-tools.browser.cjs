@@ -130,7 +130,7 @@ const savedItems = [
                             const options = await p
                                 .locator('#settings-jump-m option:not([disabled])')
                                 .evaluateAll((ns) => ns.map((n) => n.value));
-                            assert.equal(options.includes('/settings#profile'), false, 'no profile anchor');
+                            assert.equal(options.includes('/settings#requests'), true, 'Requests anchor');
                             // Every anchor the select offers exists on the page.
                             for (const value of options)
                                 assert.equal(await p.locator(value.slice(value.indexOf('#'))).count(), 1, value);

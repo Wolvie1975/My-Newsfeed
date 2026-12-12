@@ -27,10 +27,7 @@ const widths = [320, 390, 430, 744, 768, 820, 834, 1023, 1024, 1280, 1440];
             const page = await context.newPage();
             const errors = [];
             page.on('pageerror', (e) => errors.push(e.message));
-            // A theme in localStorage would start the one-time browser import (and its reload) with a profile open.
-            await page.goto(base + '/');
-            if (await page.evaluate(() => !!localStorage?.profile)) await lib.setPreference(page, 'theme', theme);
-            else await context.addInitScript((value) => localStorage.setItem('theme', value), theme);
+            await context.addInitScript((value) => localStorage.setItem('theme', value), theme);
             for (const path of pages) {
                 const response = await page.goto(base + path, { waitUntil: 'networkidle' });
                 assert.equal(response.status(), 200, path);

@@ -33,19 +33,14 @@ const shots = lib.screenshots('ipad');
                 await page.screenshot({ path: shots + 'overflow.png', fullPage: true });
                 console.log(
                     await page.evaluate(() =>
-                        [
-                            '.site-header',
-                            '.brand',
-                            '.header-actions',
-                            '.header-clock',
-                            '.header-search-link',
-                            '.edition-chip',
-                        ].map((s) => {
-                            const n = document.querySelector(s),
-                                b = n?.getBoundingClientRect(),
-                                c = n && getComputedStyle(n);
-                            return { s, x: b?.x, w: b?.width, display: c?.display, order: c?.order, flex: c?.flex };
-                        }),
+                        ['.site-header', '.brand', '.header-actions', '.header-clock', '.header-search-link'].map(
+                            (s) => {
+                                const n = document.querySelector(s),
+                                    b = n?.getBoundingClientRect(),
+                                    c = n && getComputedStyle(n);
+                                return { s, x: b?.x, w: b?.width, display: c?.display, order: c?.order, flex: c?.flex };
+                            },
+                        ),
                     ),
                 );
                 console.log(

@@ -196,6 +196,28 @@ public partial class RepositoryHygieneTests
         Assert.True(offenders.Count == 0, "Name the current time `nowUtc`: " + string.Join(", ", offenders));
     }
 
+    // Profiles were removed in December 2026 (docs/f-redesign/build.md, 1f): no code, markup, script or style may bring
+    // back a profile type, the Viewer switch or the /editions pages. launchSettings.json's "profiles" key is a .NET key.
+    [GeneratedRegex(@"\bProfile[A-Za-z]*\b|\bViewer\b|/editions\b")]
+    private static partial Regex ProfileReference();
+
+    [Fact]
+    public void Nothing_in_src_refers_to_profiles()
+    {
+        var root = RepositoryRoot();
+        string[] kinds = [".cs", ".razor", ".js", ".css"];
+        var offenders = TrackedFiles(root)
+            .Where(f => f.StartsWith("src/", StringComparison.Ordinal) && !f.Contains("/wwwroot/lib/", StringComparison.Ordinal)
+                && kinds.Any(k => f.EndsWith(k, StringComparison.Ordinal)))
+            .Where(f => File.Exists(Path.Combine(root, f)))
+            .SelectMany(f => File.ReadLines(Path.Combine(root, f)).Select((line, i) => (f, line: i + 1, text: line)))
+            .Where(l => ProfileReference().IsMatch(l.text))
+            .Select(l => $"{l.f}:{l.line}")
+            .ToList();
+
+        Assert.True(offenders.Count == 0, "Profiles were removed (docs/f-redesign/build.md); don't bring them back: " + string.Join(", ", offenders));
+    }
+
     private static string RepositoryRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)

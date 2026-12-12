@@ -23,14 +23,7 @@ const assert = require('node:assert/strict');
         };
         await page.goto(base + '/settings');
         await appearance(page);
-        const profile = await page.evaluate(() => !!localStorage?.profile);
-        const save = (p, action) =>
-            profile
-                ? lib.whileSaving(p, async () => {
-                      await action();
-                      await p.clock.runFor(500);
-                  })
-                : action();
+        const save = (p, action) => action();
         // Radios are picked with force: Playwright's stability wait needs animation frames, which the fake clock holds
         // once its time has been moved. The theme each pick produces is asserted after it.
         const mode = (value) => page.locator('input[data-theme-mode][value="' + value + '"]');
@@ -84,10 +77,6 @@ const assert = require('node:assert/strict');
         await appearance(other);
         await save(other, () => other.locator('input[data-theme-mode][value="dark"]').check({ force: true }));
         // Another tab's change: live through the storage event in localStorage.
-        if (profile) {
-            await page.reload();
-            await appearance(page);
-        }
         await page.waitForFunction(() => document.querySelector('input[data-theme-mode][value="dark"]').checked);
         assert.equal(await theme(), 'dark');
         await page.setViewportSize({ width: 390, height: 844 });

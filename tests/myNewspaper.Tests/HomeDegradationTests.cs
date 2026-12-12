@@ -22,7 +22,6 @@ public class HomeDegradationTests
                 ConnectTimeout = 5,
             };
             builder.UseSetting("ConnectionStrings:DefaultConnection", connection.ConnectionString);
-            builder.UseSetting("Profiles:Enabled", "false");
             builder.UseSetting("Results:BackgroundSyncEnabled", "false");
             builder.UseSetting("BackgroundJobs:Enabled", "false");
         }

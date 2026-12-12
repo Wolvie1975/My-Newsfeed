@@ -1,8 +1,5 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using myNewspaper.Shared.Data;
-using myNewspaper.Shared.Data.Models;
-using myNewspaper.Shared.Profiles;
 
 namespace myNewspaper.Tests;
 
@@ -59,38 +56,36 @@ public class TopicTests
 
     private static WebScraperContext Create() => TestDatabase.CreateContext();
 
-    private static Task<Profile> NewProfile(WebScraperContext db) =>
-        ProfileStore.CreateAsync(db, new ProfilePins(new PasswordHasher<Profile>()), "zz " + Guid.NewGuid().ToString("N")[..10], "#0051ba", "1234", null);
-
     [Fact]
-    public async Task Topics_belong_to_one_profile_stop_at_twenty_and_go_with_the_profile()
+    public async Task The_site_list_creates_edits_marks_read_deletes_and_stops_at_twenty()
     {
         await using var db = Create();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var mine = await NewProfile(db);
-        var theirs = await NewProfile(db);
+        // Rolled back at the end: start from an empty list so the limit is exact.
+        await db.Topics.ExecuteDeleteAsync();
 
-        var topic = await TopicQuery.CreateAsync(db, mine.Id, "Kansas City", "Chiefs", null, Now);
+        var topic = await TopicQuery.CreateAsync(db, "Kansas City", "Chiefs", null, Now);
         Assert.Equal(("Kansas City", "Chiefs", (string?)null), (topic.Terms, topic.ExceptTerms, topic.Hub));
-        // Another profile can't open, change, mark or remove it: each answers as an unknown ID does.
-        Assert.Null(await TopicQuery.GetAsync(db, theirs.Id, topic.Id));
-        Assert.False(await TopicQuery.UpdateAsync(db, theirs.Id, topic.Id, "Royals", null, null));
-        Assert.False(await TopicQuery.MarkReadAsync(db, theirs.Id, topic.Id, Now));
-        Assert.False(await TopicQuery.DeleteAsync(db, theirs.Id, topic.Id));
-        Assert.Empty(await TopicQuery.ListAsync(db, theirs.Id));
+        Assert.Equal(Now, TopicQuery.NewSince(topic));
+        Assert.Single(await TopicQuery.ListAsync(db));
 
-        // Its owner can.
-        Assert.True(await TopicQuery.UpdateAsync(db, mine.Id, topic.Id, "Royals, KC Royals", null, "sports"));
-        Assert.True(await TopicQuery.MarkReadAsync(db, mine.Id, topic.Id, Now.AddHours(1)));
-        var saved = (await TopicQuery.GetAsync(db, mine.Id, topic.Id))!;
+        Assert.True(await TopicQuery.UpdateAsync(db, topic.Id, "Royals, KC Royals", null, "sports"));
+        Assert.True(await TopicQuery.MarkReadAsync(db, topic.Id, Now.AddHours(1)));
+        var saved = (await TopicQuery.GetAsync(db, topic.Id))!;
         Assert.Equal(("Royals, KC Royals", (string?)null, "sports", Now.AddHours(1)), (saved.Terms, saved.ExceptTerms, saved.Hub, TopicQuery.NewSince(saved)));
 
-        for (var i = 1; i < TopicQuery.Limit; i++) await TopicQuery.CreateAsync(db, mine.Id, $"topic {i}", null, null, Now);
-        await Assert.ThrowsAsync<TopicQuery.TooManyTopicsException>(() => TopicQuery.CreateAsync(db, mine.Id, "one more", null, null, Now));
-        Assert.Equal(TopicQuery.Limit, await TopicQuery.CountAsync(db, mine.Id));
+        // An unknown ID changes nothing.
+        Assert.Null(await TopicQuery.GetAsync(db, int.MaxValue));
+        Assert.False(await TopicQuery.UpdateAsync(db, int.MaxValue, "Royals", null, null));
+        Assert.False(await TopicQuery.MarkReadAsync(db, int.MaxValue, Now));
+        Assert.False(await TopicQuery.DeleteAsync(db, int.MaxValue));
 
-        // Deleting the profile deletes its topics.
-        Assert.True(await ProfileAdmin.DeleteAsync(db, mine.Id));
-        Assert.Equal(0, await db.ProfileTopics.CountAsync(t => t.ProfileId == mine.Id));
+        for (var i = 1; i < TopicQuery.Limit; i++) await TopicQuery.CreateAsync(db, $"topic {i}", null, null, Now);
+        await Assert.ThrowsAsync<TopicQuery.TooManyTopicsException>(() => TopicQuery.CreateAsync(db, "one more", null, null, Now));
+        Assert.Equal(TopicQuery.Limit, await TopicQuery.CountAsync(db));
+
+        Assert.True(await TopicQuery.DeleteAsync(db, topic.Id));
+        Assert.Null(await TopicQuery.GetAsync(db, topic.Id));
+        Assert.Equal(TopicQuery.Limit - 1, await TopicQuery.CountAsync(db));
     }
 }

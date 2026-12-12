@@ -14,9 +14,12 @@ const shots = lib.shotDir;
             viewport: { width, height: 900 },
             javaScriptEnabled: js,
         });
+        // Seeded once per context: settings live in localStorage, so a reload must keep what the page saved.
         await context.addInitScript((s) => {
             try {
+                if (localStorage.getItem('settings-panels-seeded')) return;
                 for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+                localStorage.setItem('settings-panels-seeded', '1');
             } catch {}
         }, settings);
         // Third-party posters are left out: the poster hosts throttle a run's hundreds of fresh fetches (and without
@@ -50,7 +53,7 @@ const shots = lib.shotDir;
                     p = await ctx.newPage();
                 await visit(p, '/settings', look('kansas', theme));
                 const panels = p.locator('details.settings-panel');
-                assert.equal(await panels.count(), 9, 'all Settings sections collapse');
+                assert.equal(await panels.count(), 5, 'all Settings sections collapse');
                 assert.equal(await p.locator('details.settings-panel[open]').count(), 0, 'start collapsed');
                 for (let i = 0; i < (await panels.count()); i++) {
                     const panel = panels.nth(i),
@@ -107,47 +110,42 @@ const shots = lib.shotDir;
                 await colors.locator('summary').click();
                 assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no overflow');
                 if (shots) await p.screenshot({ path: shots + '/' + width + '-' + theme + '-closed.png' });
-                const profile = p.locator('#profile');
-                await profile.locator('summary').click();
-                await profile.locator('.set-color').last().click();
-                await profile.locator('form[action="me/profile"] button').click();
-                await p.waitForLoadState('networkidle');
-                assert(await p.locator('#profile').evaluate((n) => n.open), 'save reveals feedback');
+                // A form's result (here a request sent from Settings) reopens its section below the sticky header.
+                await visit(p, '/settings?done=request-sent#requests');
+                assert(await p.locator('#requests').evaluate((n) => n.open), 'result reveals feedback');
                 assert(
-                    (await p.locator('#profile > summary').boundingBox()).y >= 64,
-                    'saved form heading clears sticky header',
+                    (await p.locator('#requests > summary').boundingBox()).y >= 64,
+                    'result heading clears sticky header',
                 );
-                assert(await p.locator('#profile .set-colors input').last().isChecked());
+                assert(await p.locator('#requests .set-message').isVisible());
                 if (shots) await p.screenshot({ path: shots + '/' + width + '-' + theme + '-open.png' });
                 await ctx.close();
             }
         const ctx = await contextFor(390, {}, false),
             p = await ctx.newPage();
         await p.goto(base + '/settings', { waitUntil: 'domcontentloaded' });
-        await p.locator('#profile > summary').click();
-        assert(await p.locator('#profile').evaluate((n) => n.open));
-        await p.locator('#profile .set-color').last().click();
-        await p.locator('#profile form[action="me/profile"] button').click();
-        await p.waitForLoadState('domcontentloaded');
-        assert(await p.locator('#profile').evaluate((n) => n.open), 'native fragment reveals saved form without JS');
+        await p.locator('#requests > summary').click();
+        assert(await p.locator('#requests').evaluate((n) => n.open));
         await p.locator('#my-services > summary').click();
-        await p.locator('#my-services input[name="service"]').first().check();
-        await p.getByRole('button', { name: 'Save services', exact: true }).click();
-        await p.waitForLoadState('domcontentloaded');
-        assert(await p.locator('#my-services').evaluate((n) => n.open), 'services result stays visible without JS');
+        if (await p.locator('#my-services input[name="service"]').count()) {
+            await p.locator('#my-services input[name="service"]').first().check();
+            await p.getByRole('button', { name: 'Save services', exact: true }).click();
+            await p.waitForLoadState('domcontentloaded');
+            assert(await p.locator('#my-services').evaluate((n) => n.open), 'services result stays visible without JS');
+        } else console.log('Note: the watch catalog is unavailable, so the no-JS services save was not run.');
         for (const [code, section] of [
-            ['profile-saved', 'profile'],
-            ['show-followed', 'shows'],
-            ['channel-on', 'channels'],
             ['request-sent', 'requests'],
+            ['too-many-requests', 'requests'],
+            ['request-invalid', 'requests'],
         ]) {
-            await p.goto(base + '/settings?done=' + code + '#' + section, { waitUntil: 'domcontentloaded' });
+            const kind = code === 'request-sent' ? 'done' : 'error';
+            await p.goto(base + '/settings?' + kind + '=' + code + '#' + section, { waitUntil: 'domcontentloaded' });
             assert(await p.locator('#' + section).evaluate((n) => n.open), code + ' opens its section');
             assert(await p.locator('#' + section + ' .set-message').isVisible());
         }
         await ctx.close();
         console.log(
-            'PASS 320/390/430/744/1440 light/dark: nine collapsible panels, pointer/Enter/Space, jump/deep links, reorder, save/reload feedback, no-JS form and overflow.',
+            'PASS 320/390/430/744/1440 light/dark: five collapsible panels, pointer/Enter/Space, jump/deep links, reorder, result feedback, no-JS form and overflow.',
         );
     } finally {
         await browser.close();
