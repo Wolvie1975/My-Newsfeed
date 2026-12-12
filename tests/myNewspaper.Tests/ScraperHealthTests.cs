@@ -42,6 +42,28 @@ public class ScraperHealthTests
         Assert.True(ScraperHealth.IsStale(null, Now, Threshold));
     }
 
+    private static HealthRow Row(double? hoursAgo, bool enabled = true, HealthLevel level = HealthLevel.Ok) =>
+        new(1, "row", enabled, hoursAgo is { } h ? Now.AddHours(-h) : null, 0, null, null, level, null);
+
+    [Fact]
+    public void Today_lists_each_area_by_its_newest_write_today_and_skips_quiet_areas()
+    {
+        var startOfDay = Now.AddHours(-10);
+        var today = ScraperHealth.Today(
+            [
+                ("News", [Row(1), Row(3), Row(30), Row(0.1, enabled: false), Row(2, level: HealthLevel.Problem)]),
+                ("YouTube", [Row(0.5), Row(null)]),
+                ("TV", [Row(20), Row(48)]),
+            ],
+            startOfDay);
+
+        Assert.Equal(["YouTube", "News"], today.Select(a => a.Area));
+        var news = today[1];
+        Assert.Equal(Now.AddHours(-1), news.Latest); // the disabled row's newer write doesn't count
+        Assert.Equal((3, 4, true), (news.Refreshed, news.Total, news.Partial));
+        Assert.Equal((1, 2, false), (today[0].Refreshed, today[0].Total, today[0].Partial));
+    }
+
     private static (HealthLevel Level, string? Note) Source(
         bool enabled = true, bool hasLabel = true, double? hoursAgo = 0.5, string? error = null, int pages = 10) =>
         ScraperHealth.ClassifySource(enabled, hasLabel, hoursAgo is { } h ? Now.AddHours(-h) : null, error, pages, Now, Threshold);

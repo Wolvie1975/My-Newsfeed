@@ -30,164 +30,269 @@
     }
     else
     {
-        @* The headline: is the scraper running at all? A stale scraper makes every row below stale too, so it is said once. *@
-        <section class="adm-card adm-health" aria-label="Scraper health">
-            @if (report.LastRun is null)
-            {
-                <span class="adm-health__icon adm-health__icon--bad"><AdminIcon Name="alert" /></span>
-                <div class="adm-health__text">
-                    <h2 class="adm-health__title">The scraper hasn’t written anything yet</h2>
-                    <p class="adm-health__sub">Nothing it reads has reached the database. Check that the scraper’s job or container is running.</p>
+        @* Phones (build.md 2b): F's spine, Now · Needs attention · Catch-up · Areas · Today. The tables stay on desktop.
+           No run buttons: the scraper runs on its own schedule and can't be asked to run from here. *@
+        <div class="adm-pstatus">
+            <section class="adm-band adm-band--@(issues.Count > 0 || report.Stale || report.LastRun is null ? "bad" : "ok")" aria-labelledby="pnow-title">
+                <div class="adm-band__rail" aria-hidden="true"><span class="adm-band__dot"></span><span class="adm-band__line"></span></div>
+                <div class="adm-band__body">
+                    <h2 class="adm-band__title" id="pnow-title">Now</h2>
+                    <span class="adm-band__when">@Dates.DayAndTime(report.CheckedAt)</span>
+                    <div class="adm-pcard@(issues.Count > 0 || report.Stale || report.LastRun is null ? " adm-pcard--bad" : "")">
+                        @if (issues.Count > 0) { <span class="adm-pill adm-pill--bad">@issues.Count need@(issues.Count == 1 ? "s" : "") attention</span> }
+                        <p class="adm-pcard__line">@NowLine()</p>
+                    </div>
                 </div>
-            }
-            else if (report.Stale)
-            {
-                <span class="adm-health__icon adm-health__icon--bad"><AdminIcon Name="alert" /></span>
-                <div class="adm-health__text">
-                    <h2 class="adm-health__title">The scraper hasn’t run for @ScraperHealth.Age(report.CheckedAt - report.LastRun.Value)</h2>
-                    <p class="adm-health__sub">
-                        Its last write was @Dates.Stamp(report.LastRun). It normally runs every hour, so the public pages are showing
-                        old news, videos, games, movie releases and TV episodes. Check that the scraper’s job or container is still running.
-                    </p>
-                </div>
-            }
-            else
-            {
-                <span class="adm-health__icon adm-health__icon--ok"><AdminIcon Name="check" /></span>
-                <div class="adm-health__text">
-                    <h2 class="adm-health__title">The scraper is running</h2>
-                    <p class="adm-health__sub">
-                        Last run @ScraperHealth.Age(report.CheckedAt - report.LastRun.Value) ago at @Dates.Stamp(report.LastRun).
-                        It normally runs every hour. Anything older than @ScraperHealth.Age(report.StaleAfter) is flagged.
-                    </p>
-                </div>
-            }
+            </section>
             @if (issues.Count > 0)
             {
-                <a class="adm-pill adm-pill--@(issues.Any(i => i.Row.Level == HealthLevel.Problem) ? "bad" : "warn")" href="admin#attention">@issues.Count @(issues.Count == 1 ? "item needs" : "items need") attention ↓</a>
-            }
-        </section>
-
-        <div class="adm-tiles">
-            @foreach (var area in Areas)
-            {
-                var problems = area.Rows.Count(r => r.Enabled && r.Level == HealthLevel.Problem);
-                var warnings = area.Rows.Count(r => r.Enabled && r.Level == HealthLevel.Warning);
-                var ok = area.Rows.Count(r => r.Enabled && r.Level == HealthLevel.Ok);
-                var content = TileContent(area.Label, area.Rows.Count, area.Unit, ok, warnings, problems);
-                @if (area.Href is not null) { <a class="adm-tile" href="@area.Href">@content</a> }
-                else { <div class="adm-tile">@content</div> }
-            }
-        </div>
-
-        @if (issues.Count > 0)
-        {
-            <section class="adm-card" id="attention" aria-labelledby="attention-title">
-                <p class="adm-kicker" id="attention-title">Needs attention</p>
-                @foreach (var issue in issues)
-                {
-                    <div class="adm-issue">
-                        <span><StatusBadge Level="issue.Row.Level" /></span>
-                        <div>
-                            <span class="adm-issue__name">@issue.Row.Name</span>
-                            <span class="adm-issue__meta">@issue.Area · last refreshed @Dates.Stamp(issue.Row.LastSeen)@(string.IsNullOrWhiteSpace(issue.Row.Note) ? "" : " · " + issue.Row.Note)</span>
-                            @if (!string.IsNullOrWhiteSpace(issue.Row.Error))
-                            {
-                                <code class="adm-code">@(issue.Row.Error.Length <= 300 ? issue.Row.Error : issue.Row.Error[..300] + "…")</code>
-                            }
-                        </div>
-                        @if (issue.EditHref is not null)
+                <section class="adm-band adm-band--bad" aria-labelledby="pissues-title">
+                    <div class="adm-band__rail" aria-hidden="true"><span class="adm-band__dot"></span><span class="adm-band__line"></span></div>
+                    <div class="adm-band__body">
+                        <h2 class="adm-band__title" id="pissues-title">Needs attention</h2>
+                        <span class="adm-band__when">@issues.Count @(issues.Count == 1 ? "item" : "items")</span>
+                        @foreach (var issue in issues.Take(PhoneIssues))
                         {
-                            <a class="btn btn-sm btn-outline-secondary" href="@issue.EditHref">Open<span class="visually-hidden"> @issue.Row.Name</span></a>
+                            <div class="adm-pcard">
+                                <p class="adm-pcard__head"><StatusBadge Level="issue.Row.Level" /> <b>@issue.Row.Name</b></p>
+                                <p class="adm-pcard__meta">@issue.Area · @(issue.Row.Note ?? "needs a look") · last refreshed @Dates.Stamp(issue.Row.LastSeen)</p>
+                                <p class="adm-pcard__fix">Fix it on a computer</p>
+                            </div>
+                        }
+                        @if (issues.Count > PhoneIssues)
+                        {
+                            <p class="adm-help">And @((issues.Count - PhoneIssues).ToString("N0")) more; the full list is on a computer.</p>
                         }
                     </div>
+                </section>
+            }
+            @if (report.UnlinkedVideos > 0 || report.UnlinkedEvents > 0)
+            {
+                <section class="adm-band adm-band--warn" aria-labelledby="ptasks-title">
+                    <div class="adm-band__rail" aria-hidden="true"><span class="adm-band__dot"></span><span class="adm-band__line"></span></div>
+                    <div class="adm-band__body">
+                        <h2 class="adm-band__title" id="ptasks-title">Catch-up</h2>
+                        <span class="adm-band__when">@((report.UnlinkedVideos > 0 ? 1 : 0) + (linkableEvents > 0 ? 1 : 0)) @(((report.UnlinkedVideos > 0 ? 1 : 0) + (linkableEvents > 0 ? 1 : 0)) == 1 ? "task" : "tasks")</span>
+                        @if (report.UnlinkedVideos > 0)
+                        {
+                            <div class="adm-pcard adm-pcard--task">
+                                <p><b>Link videos to feeds</b><br />@report.UnlinkedVideos.ToString("N0") @(report.UnlinkedVideos == 1 ? "video isn’t" : "videos aren’t") linked to a feed</p>
+                                <button type="button" class="btn btn-outline-secondary" disabled="@busy" @onclick="SyncVideosAsync">Run now</button>
+                            </div>
+                        }
+                        @if (linkableEvents > 0)
+                        {
+                            <div class="adm-pcard adm-pcard--task">
+                                <p><b>Link events by website</b><br />@linkableEvents.ToString("N0") of @report.UnlinkedEvents.ToString("N0") events without a feed can be matched</p>
+                                <button type="button" class="btn btn-outline-secondary" disabled="@busy" @onclick="LinkEventsAsync">Run now</button>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+            <section class="adm-band adm-band--info" aria-labelledby="pareas-title">
+                <div class="adm-band__rail" aria-hidden="true"><span class="adm-band__dot"></span><span class="adm-band__line"></span></div>
+                <div class="adm-band__body">
+                    <h2 class="adm-band__title" id="pareas-title">Areas</h2>
+                    <span class="adm-band__when">At a glance</span>
+                    <div class="adm-ptiles">
+                        @foreach (var area in Areas)
+                        {
+                            <div class="adm-tile">@TileContent(area.Label, area.Rows.Count, area.Unit, area.Rows.Count(r => r.Enabled && r.Level == HealthLevel.Ok), area.Rows.Count(r => r.Enabled && r.Level == HealthLevel.Warning), area.Rows.Count(r => r.Enabled && r.Level == HealthLevel.Problem))</div>
+                        }
+                    </div>
+                    <p class="adm-help">Tables and editing stay on desktop.</p>
+                </div>
+            </section>
+            <section class="adm-band adm-band--muted" aria-labelledby="ptoday-title">
+                <div class="adm-band__rail" aria-hidden="true"><span class="adm-band__dot"></span><span class="adm-band__line"></span></div>
+                <div class="adm-band__body">
+                    <h2 class="adm-band__title" id="ptoday-title">Today</h2>
+                    <span class="adm-band__when">Newest write per area</span>
+                    @if (today.Count == 0)
+                    {
+                        <p class="adm-help">Nothing written yet today.</p>
+                    }
+                    else
+                    {
+                        <ul class="adm-ptoday">
+                            @foreach (var t in today)
+                            {
+                                <li>
+                                    <span class="adm-ptoday__time">@Dates.Time(t.Latest)</span>
+                                    <span class="adm-ptoday__what"><b>@t.Area</b><span>@t.Refreshed of @t.Total refreshed today</span></span>
+                                    <span class="adm-pill adm-pill--@(t.Partial ? "warn" : "ok")">@(t.Partial ? "Partial" : "OK")</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <div class="adm-pdesk">
+            @* The headline: is the scraper running at all? A stale scraper makes every row below stale too, so it is said once. *@
+            <section class="adm-card adm-health" aria-label="Scraper health">
+                @if (report.LastRun is null)
+                {
+                    <span class="adm-health__icon adm-health__icon--bad"><AdminIcon Name="alert" /></span>
+                    <div class="adm-health__text">
+                        <h2 class="adm-health__title">The scraper hasn’t written anything yet</h2>
+                        <p class="adm-health__sub">Nothing it reads has reached the database. Check that the scraper’s job or container is running.</p>
+                    </div>
+                }
+                else if (report.Stale)
+                {
+                    <span class="adm-health__icon adm-health__icon--bad"><AdminIcon Name="alert" /></span>
+                    <div class="adm-health__text">
+                        <h2 class="adm-health__title">The scraper hasn’t run for @ScraperHealth.Age(report.CheckedAt - report.LastRun.Value)</h2>
+                        <p class="adm-health__sub">
+                            Its last write was @Dates.Stamp(report.LastRun). It normally runs every hour, so the public pages are showing
+                            old news, videos, games, movie releases and TV episodes. Check that the scraper’s job or container is still running.
+                        </p>
+                    </div>
+                }
+                else
+                {
+                    <span class="adm-health__icon adm-health__icon--ok"><AdminIcon Name="check" /></span>
+                    <div class="adm-health__text">
+                        <h2 class="adm-health__title">The scraper is running</h2>
+                        <p class="adm-health__sub">
+                            Last run @ScraperHealth.Age(report.CheckedAt - report.LastRun.Value) ago at @Dates.Stamp(report.LastRun).
+                            It normally runs every hour. Anything older than @ScraperHealth.Age(report.StaleAfter) is flagged.
+                        </p>
+                    </div>
+                }
+                @if (issues.Count > 0)
+                {
+                    <a class="adm-pill adm-pill--@(issues.Any(i => i.Row.Level == HealthLevel.Problem) ? "bad" : "warn")" href="admin#attention">@issues.Count @(issues.Count == 1 ? "item needs" : "items need") attention ↓</a>
                 }
             </section>
-        }
 
-        @if (report.UnlinkedVideos > 0 || report.UnlinkedEvents > 0)
-        {
-            <section class="adm-card" aria-labelledby="tasks-title">
-                <p class="adm-kicker" id="tasks-title">Catch-up tasks</p>
-                <div class="adm-tasks">
-                    @if (report.UnlinkedVideos > 0)
-                    {
-                        <div class="adm-task">
-                            <b>@report.UnlinkedVideos.ToString("N0") @(report.UnlinkedVideos == 1 ? "video isn’t" : "videos aren’t") linked to a feed</b>
-                            <span>They still count under their channel (matched by channel ID). Linking creates any missing feed rows.</span>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@busy" @onclick="SyncVideosAsync">Link videos to feeds</button>
-                        </div>
-                    }
-                    @if (report.UnlinkedEvents > 0)
-                    {
-                        <div class="adm-task">
-                            <b>@report.UnlinkedEvents.ToString("N0") @(report.UnlinkedEvents == 1 ? "event doesn’t" : "events don’t") have a feed</b>
-                            <span>@linkableEvents.ToString("N0") can be matched by website. Unlinked events aren’t counted under Sports feeds.</span>
-                            @if (linkableEvents > 0)
-                            {
-                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@busy" @onclick="LinkEventsAsync">Link @linkableEvents.ToString("N0") by website</button>
-                            }
-                        </div>
-                    }
-                </div>
-            </section>
-        }
-
-        <div>
-            <div class="adm-section-head"><h2 class="adm-h2">News sources</h2><a href="admin/sources">Manage sources</a></div>
-            <HealthTable Rows="report.Sources" ItemLabel="Articles" EditBase="admin/sources" Empty="No sources yet." />
-        </div>
-        <div>
-            <div class="adm-section-head"><h2 class="adm-h2">YouTube channels</h2><a href="admin/youtube-feeds">Manage feeds</a></div>
-            <HealthTable Rows="report.Channels" ItemLabel="Videos" EditBase="admin/youtube-feeds" Empty="No channels." />
-        </div>
-        <div>
-            <div class="adm-section-head"><h2 class="adm-h2">TV series</h2><a href="admin/tv-series">Manage followed series</a></div>
-            <HealthTable Rows="report.TvSeries" ItemLabel="Episodes" ShowUpcoming="true" Empty="No TV series followed yet." />
-        </div>
-        <div>
-            <div class="adm-section-head"><h2 class="adm-h2">Movie release sources</h2></div>
-            <p class="adm-help">Providers supply theater, digital and streaming dates. Disabling a provider hides all its release types. Physical-disc collection is managed separately by the scraper.</p>
-            <HealthTable Rows="report.MovieSources" ItemLabel="Releases" ShowUpcoming="true" Empty="No movie release sources configured yet." />
-        </div>
-        <div>
-            <div class="adm-section-head"><h2 class="adm-h2">Sports feeds</h2><a href="admin/sports-event-types">Manage event feeds</a></div>
-            <HealthTable Rows="report.EventFeeds" ItemLabel="Games" ShowUpcoming="true" EditBase="admin/sports-event-types" Empty="No event feeds." />
-        </div>
-        @if (techProjects.Count > 0)
-        {
-            <div id="tech-releases">
-                <div class="adm-section-head"><h2 class="adm-h2">Tech release projects</h2></div>
-                <p class="adm-help">Tracked upstream projects for the Linux release tracker (`TechReleaseProjects`).</p>
-                <div class="adm-table-wrap">
-                    <table class="adm-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Project</th>
-                                <th scope="col">Kind</th>
-                                <th scope="col">Last checked</th>
-                                <th scope="col">Last error</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var p in techProjects)
-                            {
-                                <tr>
-                                    <td><b>@p.Name</b></td>
-                                    <td>@p.Kind</td>
-                                    <td>@Dates.Stamp(p.LastCheckedAt)</td>
-                                    <td>@(string.IsNullOrWhiteSpace(p.LastError) ? "—" : p.LastError)</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+            <div class="adm-tiles">
+                @foreach (var area in Areas)
+                {
+                    var problems = area.Rows.Count(r => r.Enabled && r.Level == HealthLevel.Problem);
+                    var warnings = area.Rows.Count(r => r.Enabled && r.Level == HealthLevel.Warning);
+                    var ok = area.Rows.Count(r => r.Enabled && r.Level == HealthLevel.Ok);
+                    var content = TileContent(area.Label, area.Rows.Count, area.Unit, ok, warnings, problems);
+                    @if (area.Href is not null) { <a class="adm-tile" href="@area.Href">@content</a> }
+                    else { <div class="adm-tile">@content</div> }
+                }
             </div>
-        }
+
+            @if (issues.Count > 0)
+            {
+                <section class="adm-card" id="attention" aria-labelledby="attention-title">
+                    <p class="adm-kicker" id="attention-title">Needs attention</p>
+                    @foreach (var issue in issues)
+                    {
+                        <div class="adm-issue">
+                            <span><StatusBadge Level="issue.Row.Level" /></span>
+                            <div>
+                                <span class="adm-issue__name">@issue.Row.Name</span>
+                                <span class="adm-issue__meta">@issue.Area · last refreshed @Dates.Stamp(issue.Row.LastSeen)@(string.IsNullOrWhiteSpace(issue.Row.Note) ? "" : " · " + issue.Row.Note)</span>
+                                @if (!string.IsNullOrWhiteSpace(issue.Row.Error))
+                                {
+                                    <code class="adm-code">@(issue.Row.Error.Length <= 300 ? issue.Row.Error : issue.Row.Error[..300] + "…")</code>
+                                }
+                            </div>
+                            @if (issue.EditHref is not null)
+                            {
+                                <a class="btn btn-sm btn-outline-secondary" href="@issue.EditHref">Open<span class="visually-hidden"> @issue.Row.Name</span></a>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+
+            @if (report.UnlinkedVideos > 0 || report.UnlinkedEvents > 0)
+            {
+                <section class="adm-card" aria-labelledby="tasks-title">
+                    <p class="adm-kicker" id="tasks-title">Catch-up tasks</p>
+                    <div class="adm-tasks">
+                        @if (report.UnlinkedVideos > 0)
+                        {
+                            <div class="adm-task">
+                                <b>@report.UnlinkedVideos.ToString("N0") @(report.UnlinkedVideos == 1 ? "video isn’t" : "videos aren’t") linked to a feed</b>
+                                <span>They still count under their channel (matched by channel ID). Linking creates any missing feed rows.</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@busy" @onclick="SyncVideosAsync">Link videos to feeds</button>
+                            </div>
+                        }
+                        @if (report.UnlinkedEvents > 0)
+                        {
+                            <div class="adm-task">
+                                <b>@report.UnlinkedEvents.ToString("N0") @(report.UnlinkedEvents == 1 ? "event doesn’t" : "events don’t") have a feed</b>
+                                <span>@linkableEvents.ToString("N0") can be matched by website. Unlinked events aren’t counted under Sports feeds.</span>
+                                @if (linkableEvents > 0)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@busy" @onclick="LinkEventsAsync">Link @linkableEvents.ToString("N0") by website</button>
+                                }
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+
+            <div>
+                <div class="adm-section-head"><h2 class="adm-h2">News sources</h2><a href="admin/sources">Manage sources</a></div>
+                <HealthTable Rows="report.Sources" ItemLabel="Articles" EditBase="admin/sources" Empty="No sources yet." />
+            </div>
+            <div>
+                <div class="adm-section-head"><h2 class="adm-h2">YouTube channels</h2><a href="admin/youtube-feeds">Manage feeds</a></div>
+                <HealthTable Rows="report.Channels" ItemLabel="Videos" EditBase="admin/youtube-feeds" Empty="No channels." />
+            </div>
+            <div>
+                <div class="adm-section-head"><h2 class="adm-h2">TV series</h2><a href="admin/tv-series">Manage followed series</a></div>
+                <HealthTable Rows="report.TvSeries" ItemLabel="Episodes" ShowUpcoming="true" Empty="No TV series followed yet." />
+            </div>
+            <div>
+                <div class="adm-section-head"><h2 class="adm-h2">Movie release sources</h2></div>
+                <p class="adm-help">Providers supply theater, digital and streaming dates. Disabling a provider hides all its release types. Physical-disc collection is managed separately by the scraper.</p>
+                <HealthTable Rows="report.MovieSources" ItemLabel="Releases" ShowUpcoming="true" Empty="No movie release sources configured yet." />
+            </div>
+            <div>
+                <div class="adm-section-head"><h2 class="adm-h2">Sports feeds</h2><a href="admin/sports-event-types">Manage event feeds</a></div>
+                <HealthTable Rows="report.EventFeeds" ItemLabel="Games" ShowUpcoming="true" EditBase="admin/sports-event-types" Empty="No event feeds." />
+            </div>
+            @if (techProjects.Count > 0)
+            {
+                <div id="tech-releases">
+                    <div class="adm-section-head"><h2 class="adm-h2">Tech release projects</h2></div>
+                    <p class="adm-help">Tracked upstream projects for the Linux release tracker (`TechReleaseProjects`).</p>
+                    <div class="adm-table-wrap">
+                        <table class="adm-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Project</th>
+                                    <th scope="col">Kind</th>
+                                    <th scope="col">Last checked</th>
+                                    <th scope="col">Last error</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in techProjects)
+                                {
+                                    <tr>
+                                        <td><b>@p.Name</b></td>
+                                        <td>@p.Kind</td>
+                                        <td>@Dates.Stamp(p.LastCheckedAt)</td>
+                                        <td>@(string.IsNullOrWhiteSpace(p.LastError) ? "—" : p.LastError)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
     }
 </AdminContent>
 
 @code {
+    // Phones show the worst few problems; the full list is the desktop table.
+    private const int PhoneIssues = 8;
+
     private sealed record Issue(HealthRow Row, string Area, string? EditHref);
     private sealed record Area(string Label, string Unit, string? Href, IReadOnlyList<HealthRow> Rows);
 
@@ -195,6 +300,7 @@
     private List<Issue> issues = [];
     private IReadOnlyList<TechReleaseProjectRow> techProjects = [];
     private int linkableEvents;
+    private IReadOnlyList<TodayArea> today = [];
     private bool loading;
     private bool busy;
     private string? error;
@@ -224,6 +330,7 @@
             techProjects = await TechQuery.LiveTablesAsync(db, "releases", Ct)
                 ? await TechQuery.ReleaseProjectsAsync(db, Ct)
                 : [];
+            today = ScraperHealth.Today(Areas.Select(a => (a.Label, a.Rows)), Dates.StartOfDayUtc(Dates.TodayAt(now)));
             linkableEvents = report.UnlinkedEvents == 0 ? 0 : (await AdminStore.PlanSportsEventLinksAsync(db, Ct)).Count;
             issues = new[]
                 {
@@ -290,6 +397,13 @@
         }
         await LoadAsync();
     }
+
+    // The phone Now line: the same three states as the desktop headline, in one sentence.
+    private string NowLine() =>
+        report is null ? "" :
+        report.LastRun is null ? "The scraper hasn’t written anything yet." :
+        report.Stale ? $"The scraper hasn’t run for {ScraperHealth.Age(report.CheckedAt - report.LastRun.Value)}. Last write {Dates.Stamp(report.LastRun)}." :
+        $"The scraper is running. Last write {Dates.Time(report.LastRun.Value)}; it runs every hour.";
 
     private static RenderFragment TileContent(string label, int total, string unit, int ok, int warnings, int problems) => __builder =>
     {

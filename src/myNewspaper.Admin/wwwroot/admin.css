@@ -1894,7 +1894,8 @@
    toolbar (.adm-toolbar, 2a).
    ===================================================================================================================== */
 .adm-ptabs,
-.adm-bigscreen {
+.adm-bigscreen,
+.adm-pstatus {
     display: none;
 }
 
@@ -2028,6 +2029,101 @@
         letter-spacing: 0.08em;
         text-transform: uppercase;
     }
+    .adm-band--bad {
+        --adm-band-color: var(--adm-bad-fg);
+    }
+    .adm-band--warn {
+        --adm-band-color: var(--adm-warn-fg);
+    }
+    .adm-band--ok {
+        --adm-band-color: var(--adm-ok-fg);
+    }
+    .adm-band--muted {
+        --adm-band-color: var(--adm-off-fg);
+    }
+
+    /* Scraper status on phones: the spine replaces the desktop sections and tables. */
+    .adm-pdesk {
+        display: none;
+    }
+    .adm-pstatus {
+        display: block;
+        margin: 8px -16px 0 -8px;
+    }
+    .adm-pcard {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 10px;
+        padding: 14px;
+        border: 1px solid var(--adm-border);
+        border-radius: 12px;
+        background: var(--adm-surface);
+        color: var(--adm-text);
+        font-size: 15px;
+    }
+    .adm-pcard p {
+        margin: 0;
+    }
+    .adm-pcard--bad {
+        border-color: var(--adm-bad-line);
+        background: var(--adm-bad-bg);
+    }
+    .adm-pcard--bad .adm-pill {
+        justify-self: start;
+    }
+    .adm-pcard__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+    .adm-pcard__meta,
+    .adm-pcard__fix {
+        color: var(--adm-off-fg);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+    .adm-pcard--task {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+    }
+    .adm-pcard .btn {
+        min-height: 44px;
+    }
+    .adm-ptiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .adm-ptiles .adm-tile {
+        min-width: 0;
+    }
+    .adm-ptoday {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .adm-ptoday li {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 0;
+        border-top: 1px solid var(--adm-border);
+    }
+    .adm-ptoday__time {
+        color: var(--adm-off-fg);
+        font-size: 13px;
+    }
+    .adm-ptoday__what {
+        display: grid;
+        min-width: 0;
+    }
+    .adm-ptoday__what span {
+        color: var(--adm-off-fg);
+        font-size: 13px;
+    }
+
     .adm-toolbar {
         padding: 0;
         border: 0;
