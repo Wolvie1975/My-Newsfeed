@@ -6,7 +6,6 @@ const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 const base = lib.base;
-const password = lib.adminPassword;
 
 const phoneOrder = [
     'watch',
@@ -23,18 +22,9 @@ const phoneOrder = [
 ];
 
 (async () => {
-    const profiles = (await fetch(base + '/editions')).status !== 404;
     const browser = await chromium.launch();
-    let admin,
-        storageState = process.env.STORAGE_STATE;
+    const storageState = process.env.STORAGE_STATE;
     try {
-        if (profiles && !storageState) {
-            assert(password, 'ADMIN_PASSWORD is required to create and remove a disposable reader profile');
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'Columns', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/', waitUntil: 'domcontentloaded' });
-        }
-
         for (const javaScriptEnabled of [true, false]) {
             const context = await browser.newContext({ javaScriptEnabled, storageState });
             const page = await context.newPage();
@@ -202,11 +192,7 @@ const phoneOrder = [
             'Broadsheet home: masthead ears, three front columns and More from today on desktop; phone order with Where to watch first; no overlap or overflow at 320–1440px; JS and no-JS passed.',
         );
     } finally {
-        try {
-            await lib.deleteProfiles();
-        } finally {
-            await browser.close();
-        }
+        await browser.close();
     }
 })().catch((error) => {
     console.error(error);

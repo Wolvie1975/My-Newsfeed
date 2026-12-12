@@ -1,26 +1,19 @@
-// Real profile-scoped category counts and Saved updates, plus wide/mobile/no-JS regressions.
+// Real category counts and Saved updates, plus wide/mobile/no-JS regressions.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const base = lib.base;
-const password = lib.adminPassword;
 const shots = lib.screenshots('youtube-sidebar');
 (async () => {
     fs.mkdirSync(shots, { recursive: true });
-    const profiles = (await fetch(base + '/editions')).status !== 404;
-    assert(profiles, 'Use profiles-enabled preview; this test never writes to a household Saved list');
+    assert(
+        lib.cleanupDatabase() !== 'WebScraper',
+        'Run against a local preview: this check saves to the shared Saved list',
+    );
     const browser = await chromium.launch();
-    let admin, storageState;
     try {
-        if (profiles) {
-            assert(password, 'ADMIN_PASSWORD is required to create and remove a disposable reader profile');
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'YtSidebar', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/videos', waitUntil: 'domcontentloaded' });
-        }
-
-        const context = await browser.newContext({ storageState, viewport: { width: 2560, height: 1440 } });
+        const context = await browser.newContext({ viewport: { width: 2560, height: 1440 } });
         const page = await context.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
@@ -52,12 +45,7 @@ const shots = lib.screenshots('youtube-sidebar');
             return urls;
         };
         const preference = async (key, value) => {
-            const saved = page.waitForResponse(
-                (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-            );
-            await page.evaluate(([k, v]) => window.myNewspaperPrefs.setItem(k, v), [key, value]);
-            const response = await saved;
-            assert.equal(response.status(), 200);
+            await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, value]);
         };
         const noOverflow = async () =>
             assert(
@@ -239,11 +227,7 @@ const shots = lib.screenshots('youtube-sidebar');
         assert.deepEqual(errors, []);
         console.log('PASS category links, themes, phone menus/saves, no-JS Saved and filter fallback');
     } finally {
-        try {
-            await lib.deleteProfiles();
-        } finally {
-            await browser.close();
-        }
+        await browser.close();
     }
 })().catch((e) => {
     console.error(e);

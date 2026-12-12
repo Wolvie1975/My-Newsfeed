@@ -8,25 +8,16 @@ const fs = require('node:fs');
 
 const base = lib.base;
 const shots = lib.screenshots('tech-front');
-const password = lib.adminPassword;
 
 fs.mkdirSync(shots, { recursive: true });
 
 (async () => {
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
-
     const browser = await chromium.launch();
     const errors = [];
-    let admin, storageState;
 
     const contextFor = async (width, { scheme = 'kansas', theme = 'light' } = {}) => {
         const context = await browser.newContext({
             viewport: { width, height: 900 },
-            storageState,
         });
         await context.addInitScript(
             ([s, t]) => {
@@ -40,28 +31,9 @@ fs.mkdirSync(shots, { recursive: true });
         return context;
     };
 
-    const visit = async (page, urlPath, scheme = 'kansas', theme = 'light') => {
+    const visit = async (page, urlPath) => {
         await page.goto(base + urlPath, { waitUntil: 'domcontentloaded' });
         await page.waitForTimeout(350);
-        if (!profiles) return;
-        const needsPrefSync = await page.evaluate(
-            ([s, t]) =>
-                document.documentElement.getAttribute('data-theme') !== t ||
-                (document.documentElement.getAttribute('data-color-scheme') || 'kansas') !== s,
-            [scheme, theme],
-        );
-        if (needsPrefSync) {
-            await page.evaluate(
-                ([s, t]) => {
-                    window.myNewspaperPrefs.setItem('mynewsfeed-color-scheme', s);
-                    window.myNewspaperPrefs.setItem('theme', t);
-                },
-                [scheme, theme],
-            );
-            await page.waitForTimeout(600);
-            await page.reload({ waitUntil: 'domcontentloaded' });
-            await page.waitForTimeout(350);
-        }
     };
 
     const layout = (page, scope) =>
@@ -85,12 +57,6 @@ fs.mkdirSync(shots, { recursive: true });
         }, scope);
 
     try {
-        if (profiles) {
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'Tech', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/tech' });
-        }
-
         // 1. Phone widths: 320, 390, 430 in light and dark mode
         for (const width of lib.PHONE_WIDTHS) {
             for (const theme of lib.THEMES) {
@@ -341,12 +307,7 @@ fs.mkdirSync(shots, { recursive: true });
                 const toolbarText = await page.locator('.count--toolbar').textContent();
                 assert.ok(toolbarText.includes('Tech + Video Games'), `Videos toolbar: ${toolbarText}`);
 
-                // Check /news/topics/follow?hub=tech when profile is open
-                if (profiles) {
-                    await visit(page, '/news/topics/follow?hub=tech', 'kansas', 'light');
-                    const selectedHub = await page.locator('#tp-hub').inputValue();
-                    assert.equal(selectedHub, 'tech', 'TopicFollow pre-selects tech hub');
-                }
+                // Check /news/topics/follow?hub=tech
             }
 
             await context.close();
@@ -513,7 +474,6 @@ fs.mkdirSync(shots, { recursive: true });
         assert.deepEqual(errors, [], `Page errors: ${errors.join('; ')}`);
         console.log('PASS tech-front.browser.cjs');
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })();

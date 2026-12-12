@@ -27,8 +27,8 @@ const base = lib.base;
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await lib.whileSaving(page, () => page.locator('[data-settings-order-reset]').click());
         assert.deepEqual(await read(), original);
-        // A malformed order: with profiles on the server refuses to store it; in localStorage the page ignores it.
-        if (await page.evaluate(() => !!window.myNewspaperPrefs?.profile))
+        // A malformed order in localStorage: the page ignores it.
+        if (await page.evaluate(() => !!localStorage?.profile))
             await assert.rejects(lib.setPreference(page, 'mynewsfeed-settings-order-v1', '{"bad":true}'), /400/);
         else await page.evaluate(() => localStorage.setItem('mynewsfeed-settings-order-v1', '{"bad":true}'));
         await page.reload();

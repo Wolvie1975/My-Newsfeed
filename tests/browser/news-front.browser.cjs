@@ -2,8 +2,6 @@
 // and dark) and at 1024/1280/1440, Kansas City under News, the News tabs, the 6-link navigation and the phone menu, and
 // the permanent redirects from the old Headlines and Local addresses. Every story row on the front has Share and Save.
 //
-// With profiles switched on (the live site) it needs ADMIN_PASSWORD: it adds one throwaway profile, opens it, sets the
-// scheme and theme on that profile, and deletes it at the end.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
@@ -11,7 +9,6 @@ const { audit } = require('./contrast-audit.cjs');
 
 const base = lib.base;
 const shots = lib.shotDir;
-const password = lib.adminPassword;
 
 (async () => {
     // The redirects run before the profile gate, so they're checked first and without a profile.
@@ -30,21 +27,12 @@ const password = lib.adminPassword;
             from,
         );
     }
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log(
-            'Redirects passed. SKIP the rest: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.',
-        );
-        return;
-    }
     const browser = await chromium.launch();
     const errors = [];
-    let admin, storageState;
     const contextFor = async (width, { scheme = 'kansas', theme = 'light', js = true } = {}) => {
         const context = await browser.newContext({
             viewport: { width, height: 900 },
             javaScriptEnabled: js,
-            storageState,
         });
         await context.addInitScript(
             ([s, t]) => {
@@ -57,19 +45,8 @@ const password = lib.adminPassword;
         );
         return context;
     };
-    // With profiles on, the scheme and theme are the open profile's settings, so set them there and reload.
-    const visit = async (page, path, scheme, theme) => {
+    const visit = async (page, path) => {
         await page.goto(base + path, { waitUntil: 'networkidle' });
-        if (!profiles) return;
-        await page.evaluate(
-            ([s, t]) => {
-                window.myNewspaperPrefs.setItem('mynewsfeed-color-scheme', s);
-                window.myNewspaperPrefs.setItem('theme', t);
-            },
-            [scheme, theme],
-        );
-        await page.waitForTimeout(900);
-        await page.reload({ waitUntil: 'networkidle' });
     };
     // Layout facts shared by every width: sideways scroll, repeated ids and touch targets under 44px.
     const layout = (page, scope) =>
@@ -93,12 +70,6 @@ const password = lib.adminPassword;
             };
         }, scope);
     try {
-        if (profiles) {
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'News', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/news' });
-        }
-
         // Phones: the folded News front, and Kansas City under News.
         for (const scheme of ['kansas', 'monochrome', 'cardinals'])
             for (const theme of lib.THEMES)
@@ -286,7 +257,6 @@ const password = lib.adminPassword;
             'News section: 301s from /local and old /news lists; the News front at 320/390/430 (kansas, monochrome, cardinals; light/dark) with briefing tiles, Save and Share on every top headline, folds, Share dialog, phone menu and no-JS Section select; 1024/1280/1440 light/dark columns, tabs, 6-link nav, Share and Save on every row; Kansas City under News with its tabs and jump links passed.',
         );
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })().catch((e) => {

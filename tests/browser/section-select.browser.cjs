@@ -2,41 +2,14 @@ const lib = require('./lib.cjs');
 const assert = require('node:assert/strict'),
     { chromium } = require('playwright');
 const base = lib.base,
-    password = lib.adminPassword,
     root = lib.shotDir;
 (async () => {
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
-
     const b = await chromium.launch({
         args: ['--disable-web-security', '--unsafely-treat-insecure-origin-as-secure=' + base],
     });
-    let admin;
-    let storageState = process.env.STORAGE_STATE;
 
     try {
-        if (profiles && !storageState) {
-            admin = await lib.signInAdmin(b);
-
-            const profile = await lib.addProfile(admin, 'SectionSelect', { pin: '3691' });
-            const context = await b.newContext({ viewport: { width: 390, height: 900 } });
-            const p = await context.newPage();
-            await lib.openProfileIn(p, profile, '/college?sport=football');
-            const saved = p.waitForResponse(
-                (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-            );
-            await p.evaluate(() => {
-                window.myNewspaperPrefs.setItem('theme', 'system');
-            });
-            await saved;
-            storageState = await context.storageState();
-            await context.close();
-        }
-
-        const context = await b.newContext({ storageState, viewport: { width: 390, height: 900 } });
+        const context = await b.newContext({ viewport: { width: 390, height: 900 } });
         const p = await context.newPage();
         const errors = [];
         p.on('pageerror', (e) => errors.push(e.message));
@@ -126,7 +99,7 @@ const base = lib.base,
         await p.waitForURL((u) => u.pathname === '/college/standings' && u.searchParams.get('sport') === 'football');
         // No-JS College view links and Sport Go, F1 View Go, and the retained Local links.
         const plain = await (
-            await b.newContext({ storageState, javaScriptEnabled: false, viewport: { width: 320, height: 900 } })
+            await b.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 900 } })
         ).newPage();
         await plain.goto(base + '/college?sport=soccer');
         await plain.locator('.mx-phone .mx-fold', { hasText: 'Explore College Sports' }).locator('summary').click();
@@ -177,7 +150,6 @@ const base = lib.base,
             'Section navigation: folded College view links/Sport select, F1 View select and table links, retained navigation controls, desktop tabs, all College sports/views, no-JS Go and links, local-only redirects passed.',
         );
     } finally {
-        await lib.deleteProfiles();
         await b.close();
     }
 })().catch((e) => {

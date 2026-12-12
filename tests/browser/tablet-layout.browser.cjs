@@ -16,7 +16,7 @@ const widths = [320, 390, 430, 744, 768, 820, 834, 1023, 1024, 1280, 1440];
     const browser = await chromium.launch();
     try {
         for (const theme of lib.THEMES) {
-            // The theme is the reader profile's with profiles on, this browser's localStorage otherwise.
+            // The theme is this browser's (localStorage).
             const context = await lib.readerContext(browser);
             // Keep remote image hosts from stalling layout checks; local fonts and scripts still load.
             await context.route('**/*', (route) =>
@@ -29,13 +29,11 @@ const widths = [320, 390, 430, 744, 768, 820, 834, 1023, 1024, 1280, 1440];
             page.on('pageerror', (e) => errors.push(e.message));
             // A theme in localStorage would start the one-time browser import (and its reload) with a profile open.
             await page.goto(base + '/');
-            if (await page.evaluate(() => !!window.myNewspaperPrefs?.profile))
-                await lib.setPreference(page, 'theme', theme);
+            if (await page.evaluate(() => !!localStorage?.profile)) await lib.setPreference(page, 'theme', theme);
             else await context.addInitScript((value) => localStorage.setItem('theme', value), theme);
             for (const path of pages) {
                 const response = await page.goto(base + path, { waitUntil: 'networkidle' });
                 assert.equal(response.status(), 200, path);
-                assert.notEqual(new URL(page.url()).pathname, '/editions', path + ' showed the edition picker');
                 for (const width of widths) {
                     await page.setViewportSize({ width, height: width < 1024 ? 1180 : 900 });
                     const label = `${theme} ${width}px ${path}`;

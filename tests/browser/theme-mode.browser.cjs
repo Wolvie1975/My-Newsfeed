@@ -23,8 +23,7 @@ const assert = require('node:assert/strict');
         };
         await page.goto(base + '/settings');
         await appearance(page);
-        // With profiles on the theme is saved to the profile 400 ms after a change; the fake clock has to run that timer.
-        const profile = await page.evaluate(() => !!window.myNewspaperPrefs?.profile);
+        const profile = await page.evaluate(() => !!localStorage?.profile);
         const save = (p, action) =>
             profile
                 ? lib.whileSaving(p, async () => {
@@ -84,7 +83,7 @@ const assert = require('node:assert/strict');
         await other.goto(base + '/settings');
         await appearance(other);
         await save(other, () => other.locator('input[data-theme-mode][value="dark"]').check({ force: true }));
-        // Another tab's change: live through the storage event in localStorage; from the profile on the next load.
+        // Another tab's change: live through the storage event in localStorage.
         if (profile) {
             await page.reload();
             await appearance(page);

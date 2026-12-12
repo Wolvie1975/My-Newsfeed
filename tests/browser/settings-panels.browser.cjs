@@ -1,33 +1,24 @@
-// Settings disclosures; uses and removes a temporary profile. Requires ADMIN_PASSWORD.
+// Settings disclosures.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 
 const base = lib.base;
 const shots = lib.shotDir;
-const password = lib.adminPassword;
 
 (async () => {
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
     const browser = await chromium.launch();
-    let admin, storageState;
     const look = (scheme, theme) => ({ 'mynewsfeed-color-scheme': scheme, theme });
     const contextFor = async (width, settings = {}, js = true) => {
         const context = await browser.newContext({
             viewport: { width, height: 900 },
             javaScriptEnabled: js,
-            storageState,
         });
-        if (!profiles)
-            await context.addInitScript((s) => {
-                try {
-                    for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
-                } catch {}
-            }, settings);
+        await context.addInitScript((s) => {
+            try {
+                for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+            } catch {}
+        }, settings);
         // Third-party posters are left out: the poster hosts throttle a run's hundreds of fresh fetches (and without
         // JavaScript Chrome ignores loading="lazy"), which stalls the load event. Pages fall back to no poster.
         await context.route('**/*', (route) =>
@@ -49,23 +40,10 @@ const password = lib.adminPassword;
         });
         return context;
     };
-    // With profiles on, settings belong to the open profile, so set them there and reload.
-    const visit = async (page, path, settings = {}) => {
+    const visit = async (page, path) => {
         await page.goto(base + path, { waitUntil: 'networkidle' });
-        if (!profiles || !Object.keys(settings).length) return;
-        await page.evaluate((s) => {
-            for (const [k, v] of Object.entries(s)) window.myNewspaperPrefs.setItem(k, v);
-        }, settings);
-        await page.waitForTimeout(900);
-        await page.reload({ waitUntil: 'networkidle' });
     };
     try {
-        if (profiles) {
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'Panels', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/sports' });
-        }
-
         for (const width of [320, 390, 430, 744, 1440])
             for (const theme of lib.THEMES) {
                 const ctx = await contextFor(width, look('kansas', theme)),
@@ -172,7 +150,6 @@ const password = lib.adminPassword;
             'PASS 320/390/430/744/1440 light/dark: nine collapsible panels, pointer/Enter/Space, jump/deep links, reorder, save/reload feedback, no-JS form and overflow.',
         );
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })().catch((e) => {

@@ -1,5 +1,4 @@
-// Release 4: folded Entertainment, Movies, TV & Streaming, Digital releases and Box office; profiles-on runs create and
-// delete a temporary profile.
+// Release 4: folded Entertainment, Movies, TV & Streaming, Digital releases and Box office.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
@@ -7,7 +6,6 @@ const { audit } = require('./contrast-audit.cjs');
 
 const base = lib.base;
 const shots = lib.shotDir;
-const password = lib.adminPassword;
 
 const routes = [
     '/entertainment',
@@ -20,27 +18,19 @@ const routes = [
 ];
 
 (async () => {
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
     const browser = await chromium.launch();
     const errors = [];
-    let admin, storageState;
     const look = (scheme, theme) => ({ 'mynewsfeed-color-scheme': scheme, theme });
     const contextFor = async (width, settings = {}, js = true) => {
         const context = await browser.newContext({
             viewport: { width, height: 900 },
             javaScriptEnabled: js,
-            storageState,
         });
-        if (!profiles)
-            await context.addInitScript((s) => {
-                try {
-                    for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
-                } catch {}
-            }, settings);
+        await context.addInitScript((s) => {
+            try {
+                for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+            } catch {}
+        }, settings);
         // Third-party posters are left out: the poster hosts throttle a run's hundreds of fresh fetches (and without
         // JavaScript Chrome ignores loading="lazy"), which stalls the load event. Pages fall back to no poster.
         await context.route('**/*', (route) =>
@@ -62,24 +52,11 @@ const routes = [
         });
         return context;
     };
-    // With profiles on, settings belong to the open profile, so set them there and reload.
-    const visit = async (page, path, settings = {}) => {
+    const visit = async (page, path) => {
         await page.goto(base + path, { waitUntil: 'networkidle' });
-        if (!profiles || !Object.keys(settings).length) return;
-        await page.evaluate((s) => {
-            for (const [k, v] of Object.entries(s)) window.myNewspaperPrefs.setItem(k, v);
-        }, settings);
-        await page.waitForTimeout(900);
-        await page.reload({ waitUntil: 'networkidle' });
     };
     const shown = (p) => p.locator('.mx-phone details.mx-fold').filter({ visible: true });
     try {
-        if (profiles) {
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'Screens', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/sports' });
-        }
-
         for (const scheme of ['kansas', 'monochrome', 'cardinals'])
             for (const theme of lib.THEMES)
                 for (const width of lib.PHONE_WIDTHS) {
@@ -290,7 +267,6 @@ const routes = [
             'Release 4: Entertainment, Movies, TV & Streaming, Digital releases and Box office (three views) at 320/390/430, three schemes, light/dark; contrast, overflow, unique IDs, unsplit titles, 44px targets, 64px summaries, first fold open, exclusive and keyboard folds, lead save/share, week strip, ribbon selects with and without JavaScript, search keeps layout, retained 1024/1280/1440 layouts passed.',
         );
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })().catch((e) => {

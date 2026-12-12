@@ -30,7 +30,7 @@ const base = lib.base;
         assert.equal((await page.goto(base + '/week')).status(), 404);
         assert.equal(await page.evaluate(async () => (await fetch('/calendar/week.ics')).status), 404);
         // Homepage section controls left Settings on October 20; saved preferences still apply.
-        // Through the page's own preferences API: the open profile's settings with profiles on, localStorage otherwise.
+        // Through localStorage, as the page itself saves them.
         const setHomePrefs = async (prefs) => {
             const stored = JSON.parse((await lib.getPreference(page, 'mynewsfeed-personal-v1')) || '{}');
             await lib.setPreference(page, 'mynewsfeed-personal-v1', JSON.stringify({ ...stored, ...prefs }));
@@ -53,13 +53,12 @@ const base = lib.base;
         // Reading preferences were removed (October 26, 2026); Settings no longer offers them.
         await page.goto(base + '/settings');
         assert.equal(await page.locator('#reading-preferences, [data-news-category], [data-news-muted]').count(), 0);
-        // Homepage choices reach another tab: live through the storage event in localStorage; from the profile on its
-        // next load with profiles on.
+        // Homepage choices reach another tab live, through the storage event in localStorage.
         const other = await context.newPage();
         await other.goto(base + '/');
         await other.waitForFunction(() => document.querySelector('[data-home-section="videos"]').hidden);
         await setHomePrefs({ hidden: [] });
-        if (await other.evaluate(() => !!window.myNewspaperPrefs?.profile)) await other.reload();
+        if (await other.evaluate(() => !!localStorage?.profile)) await other.reload();
         await other.waitForFunction(() => !document.querySelector('[data-home-section="videos"]').hidden);
         await other.close();
         // Saving still works without read/mute buttons.

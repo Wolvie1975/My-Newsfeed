@@ -1,27 +1,19 @@
-// Complete Sports tables, hourly refresh and mobile/no-JavaScript regressions in a disposable profile.
+// Complete Sports tables, hourly refresh and mobile/no-JavaScript regressions.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const base = lib.base;
-const password = lib.adminPassword;
 const shots = lib.screenshots('ipad-sports');
 (async () => {
     fs.mkdirSync(shots, { recursive: true });
-    const profiles = (await fetch(base + '/editions')).status !== 404;
-    assert(profiles, 'Use profiles-enabled preview; this test never writes to a household Saved list');
+    assert(
+        lib.cleanupDatabase() !== 'WebScraper',
+        'Run against a local preview: this check saves to the shared Saved list',
+    );
     const browser = await chromium.launch({ args: ['--disable-web-security'] });
-    let admin, storageState;
     try {
-        if (profiles) {
-            assert(password, 'ADMIN_PASSWORD is required to create and remove a disposable reader profile');
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'iPad Sports', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/sports', waitUntil: 'domcontentloaded' });
-        }
-
         const context = await browser.newContext({
-            storageState,
             hasTouch: true,
             viewport: { width: 820, height: 1100 },
         });
@@ -51,11 +43,7 @@ const shots = lib.screenshots('ipad-sports');
             }
         };
         for (const theme of lib.THEMES) {
-            const saved = page.waitForResponse(
-                (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-            );
-            await page.evaluate((v) => window.myNewspaperPrefs.setItem('theme', v), theme);
-            await saved;
+            await page.evaluate((v) => localStorage.setItem('theme', v), theme);
             for (const width of lib.widths('320,390,430,743,744,820,834,1023,1024,1280,1920')) {
                 await page.setViewportSize({ width, height: 1100 });
                 await visit();
@@ -133,14 +121,10 @@ const shots = lib.screenshots('ipad-sports');
         await layout();
         const lower = page.locator('.spf-standings tbody tr').nth(14);
         const favorite = await lower.evaluate((e) => JSON.parse(e.dataset.sportsTeams)[0]);
-        const favoriteSaved = page.waitForResponse(
-            (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-        );
         await page.evaluate(
-            (team) => window.myNewspaperPrefs.setItem('mynewsfeed-sports-teams-v1', JSON.stringify([team])),
+            (team) => localStorage.setItem('mynewsfeed-sports-teams-v1', JSON.stringify([team])),
             favorite,
         );
-        await favoriteSaved;
         await visit();
         assert(await lower.isVisible(), 'Persisted favorite below row ten remains visible');
         assert(await lower.evaluate((e) => e.classList.contains('sports-selected')));
@@ -164,7 +148,6 @@ const shots = lib.screenshots('ipad-sports');
         await page.goto(base + '/entertainment', { waitUntil: 'networkidle' });
         assert(await page.locator('.ef-lead').isVisible());
         const plain = await browser.newContext({
-                storageState,
                 javaScriptEnabled: false,
                 viewport: { width: 820, height: 1100 },
             }),
@@ -179,11 +162,7 @@ const shots = lib.screenshots('ipad-sports');
             'PASS swipe, score replacement, hourly replacement, favorite exception, touch links, isolation, no-JS',
         );
     } finally {
-        try {
-            await lib.deleteProfiles();
-        } finally {
-            await browser.close();
-        }
+        await browser.close();
     }
 })().catch((e) => {
     console.error(e);

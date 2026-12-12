@@ -17,7 +17,7 @@ assert.notEqual(new URL(base).origin, new URL(admin).origin);
         const page = await context.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
-        for (const path of ['/admin', '/login', '/admin/api/profiles', '/admin.css', '/admin-alert.js']) {
+        for (const path of ['/admin', '/login', '/admin/api/requests/summary', '/admin.css', '/admin-alert.js']) {
             const response = await context.request.get(base + path, { maxRedirects: 0 });
             assert([401, 404].includes(response.status()), 'Public site must not serve ' + path);
         }
@@ -50,13 +50,13 @@ assert.notEqual(new URL(base).origin, new URL(admin).origin);
         await page.locator('.adm-head h1').waitFor();
         const session = (await context.cookies(admin)).find((c) => c.name === 'myNewspaper.Admin.Session');
         assert(session?.httpOnly, 'Admin session is distinct and HTTP-only');
-        assert.equal((await context.request.get(admin + '/admin/api/profiles')).status(), 200);
-        assert.equal((await context.request.get(base + '/admin/api/profiles')).status(), 404);
+        assert.equal((await context.request.get(admin + '/admin/api/requests/summary')).status(), 200);
+        assert.equal((await context.request.get(base + '/admin/api/requests/summary')).status(), 404);
         for (const width of [320, 390, 430, 744, 1440]) {
             for (const theme of lib.THEMES) {
                 await page.setViewportSize({ width, height: 1100 });
                 await page.evaluate((t) => localStorage.setItem('theme', t), theme);
-                for (const path of ['/admin/sources', '/admin/profiles', '/admin/requests']) {
+                for (const path of ['/admin/sources', '/admin/requests']) {
                     await page.goto(admin + path, { waitUntil: 'networkidle' });
                     assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
                     assert(

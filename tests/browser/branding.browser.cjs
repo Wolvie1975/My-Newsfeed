@@ -17,7 +17,7 @@ const base = lib.base,
             'mydailyfeed-scoreboard-teams-v1': '["soccer|eng.1|359"]',
         };
         await page.goto(base + '/');
-        if (await page.evaluate(() => !!window.myNewspaperPrefs?.profile)) {
+        if (await page.evaluate(() => !!localStorage?.profile)) {
             for (const [key, value] of Object.entries(seeded)) await lib.setPreference(page, key, value);
         } else {
             await page.addInitScript((values) => {

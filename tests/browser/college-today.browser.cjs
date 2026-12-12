@@ -1,28 +1,19 @@
-// College daily feature: site-local dates, empty-day state, all sports and retained weekly schedule. Temporary profiles are removed.
+// College daily feature: site-local dates, empty-day state, all sports and retained weekly schedule.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 
 const base = lib.base;
 const shots = lib.shotDir;
-const password = lib.adminPassword;
 
 (async () => {
-    const profiles =
-        !!password || (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
     const browser = await chromium.launch({
         args: process.env.HOST_RESOLVER_RULES ? ['--host-resolver-rules=' + process.env.HOST_RESOLVER_RULES] : [],
     });
-    let admin, id, storageState;
     const contextFor = async (width, { scheme = 'kansas', theme = 'light', js = true } = {}) => {
         const context = await browser.newContext({
             viewport: { width, height: 900 },
             javaScriptEnabled: js,
-            storageState,
         });
         await context.addInitScript(
             ([s, t]) => {
@@ -37,33 +28,10 @@ const password = lib.adminPassword;
         context.setDefaultNavigationTimeout(90000);
         return context;
     };
-    // With profiles on, the scheme and theme are the open profile's settings, so set them there and reload.
-    const visit = async (page, path, scheme, theme) => {
+    const visit = async (page, path) => {
         await page.goto(base + path, { waitUntil: 'networkidle' });
-        if (!profiles) return;
-        const saved = page.waitForResponse(
-            (response) =>
-                new URL(response.url()).pathname === '/api/me/settings' && response.request().method() === 'PUT',
-        );
-        await page.evaluate(
-            ([s, t]) => {
-                window.myNewspaperPrefs.setItem('mynewsfeed-color-scheme', s);
-                window.myNewspaperPrefs.setItem('theme', t);
-            },
-            [scheme, theme],
-        );
-        const response = await saved;
-        assert.equal(response.status(), 200, 'Profile theme and scheme save succeeds before reload');
-        await page.reload({ waitUntil: 'networkidle' });
     };
     try {
-        if (profiles) {
-            admin = await lib.signInAdmin(browser, { navigationTimeout: 90000 });
-            const profile = await lib.addProfile(admin, 'CollegeToday', { pin: '3691' });
-            id = profile.id;
-            console.log('Temporary college profile', id);
-            storageState = await lib.openProfile(browser, profile, { path: '/news/all' });
-        }
         if (shots) require('node:fs').mkdirSync(shots, { recursive: true });
         const zone = process.env.DISPLAY_TIMEZONE || 'America/Chicago';
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date());
@@ -140,7 +108,6 @@ const password = lib.adminPassword;
             }
         }
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })().catch((e) => {

@@ -4,8 +4,6 @@
 // with JavaScript off; the Scoreboard's date stepper and Sport select work and a refresh keeps the open fold; a Home
 // section hidden in Settings hides its fold; Sports' Section select navigates; 1024/1280/1440px don't change.
 //
-// With profiles switched on (the live site) it needs ADMIN_PASSWORD: it adds one throwaway profile, opens it, sets the
-// scheme, theme and hidden Home section on that profile, and deletes it at the end.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
@@ -13,7 +11,6 @@ const { audit } = require('./contrast-audit.cjs');
 
 const base = lib.base;
 const shots = lib.shotDir;
-const password = lib.adminPassword;
 const pages = [
     { path: '/', title: /^Good (morning|afternoon|evening)$/, desktop: '.bs-home' },
     { path: '/sports', title: /^Sports$/, desktop: '.spf' },
@@ -22,42 +19,22 @@ const pages = [
 const PERSONAL = 'mynewsfeed-personal-v1';
 
 (async () => {
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
     const browser = await chromium.launch();
     const errors = [];
-    let admin, storageState;
     const contextFor = async (width, settings = {}, js = true) => {
         const context = await browser.newContext({
             viewport: { width, height: 900 },
             javaScriptEnabled: js,
-            storageState,
         });
-        if (!profiles)
-            await context.addInitScript((s) => {
-                try {
-                    for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
-                } catch {}
-            }, settings);
+        await context.addInitScript((s) => {
+            try {
+                for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+            } catch {}
+        }, settings);
         return context;
     };
-    // With profiles on, settings belong to the open profile, so set them there and reload.
-    const visit = async (page, path, settings = {}) => {
+    const visit = async (page, path) => {
         await page.goto(base + path, { waitUntil: 'networkidle' });
-        if (!profiles || !Object.keys(settings).length) return;
-        const saved = page.waitForResponse(
-            (response) =>
-                new URL(response.url()).pathname === '/api/me/settings' && response.request().method() === 'PUT',
-        );
-        await page.evaluate((s) => {
-            for (const [k, v] of Object.entries(s)) window.myNewspaperPrefs.setItem(k, v);
-        }, settings);
-        const response = await saved;
-        assert.equal(response.status(), 200, 'Profile settings save completes before reload');
-        await page.reload({ waitUntil: 'networkidle' });
     };
     const look = (scheme, theme) => ({
         'mynewsfeed-color-scheme': scheme,
@@ -65,12 +42,6 @@ const PERSONAL = 'mynewsfeed-personal-v1';
         [PERSONAL]: JSON.stringify({ order: [], hidden: [] }),
     });
     try {
-        if (profiles) {
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'Fronts', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/sports', waitUntil: 'domcontentloaded' });
-        }
-
         // Layout, contrast and targets at phone widths.
         for (const scheme of ['kansas', 'monochrome', 'cardinals'])
             for (const theme of lib.THEMES)
@@ -80,7 +51,6 @@ const PERSONAL = 'mynewsfeed-personal-v1';
                     page.on('pageerror', (e) => errors.push(e.message));
                     let first = true;
                     for (const { path, title } of pages) {
-                        // Profile settings only need saving once per scheme and theme.
                         await visit(page, path, first ? look(scheme, theme) : {});
                         first = false;
                         await page.waitForTimeout(300);
@@ -259,7 +229,6 @@ const PERSONAL = 'mynewsfeed-personal-v1';
             'Home, Sports and Scoreboard phone fronts at 320/390/430px (kansas, monochrome, cardinals; light/dark), folds without JavaScript, the date stepper, Sport and Section selects, a refresh keeping the open fold, a hidden Home section, and 1024/1280/1440px passed.',
         );
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })().catch((e) => {

@@ -31,8 +31,6 @@ const extras = [
     '/admin/youtube-feeds/new',
     '/admin/results/new',
     '/admin/tv-series/new',
-    '/admin/profiles',
-    '/admin/profiles/base',
     '/admin/requests',
 ];
 const widths = lib.widths('320,390,430,744,820,1024,1440');

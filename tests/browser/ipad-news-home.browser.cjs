@@ -1,31 +1,23 @@
-// Complete Sports tables, hourly refresh and mobile/no-JavaScript regressions in a disposable profile.
+// Complete Sports tables, hourly refresh and mobile/no-JavaScript regressions.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const base = lib.base;
-const password = lib.adminPassword;
 const shots = lib.screenshots('ipad-news-home');
 (async () => {
     fs.mkdirSync(shots, { recursive: true });
-    const profiles = (await fetch(base + '/editions')).status !== 404;
-    assert(profiles, 'Use profiles-enabled preview; this test never writes to a household Saved list');
+    assert(
+        lib.cleanupDatabase() !== 'WebScraper',
+        'Run against a local preview: this check saves to the shared Saved list',
+    );
     const browser = await chromium.launch({
         args: ['--disable-web-security'],
     });
-    let admin, storageState;
     try {
-        if (profiles) {
-            assert(password, 'ADMIN_PASSWORD is required to create and remove a disposable reader profile');
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'iPad Final', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/sports', waitUntil: 'domcontentloaded' });
-        }
-
         // No service worker: once one controls the page it answers navigations itself, and page.route (the lead
         // refresh below) can't see them.
         const context = await browser.newContext({
-            storageState,
             serviceWorkers: 'block',
             hasTouch: true,
             viewport: { width: 820, height: 1100 },
@@ -181,7 +173,7 @@ const shots = lib.screenshots('ipad-news-home');
         await follow.tap();
         await page.waitForURL('**/news/topics/follow');
         await page.locator('#tp-terms').waitFor();
-        await page.locator('#tp-terms').fill('Kansas City');
+        await page.locator('#tp-terms').fill('zz Kansas City');
         await page.locator('[data-topic-submit]').tap();
         await page.waitForURL('**/news/topics/*?*');
         await visit('/news');
@@ -205,7 +197,7 @@ const shots = lib.screenshots('ipad-news-home');
         await page.locator('.tab-desktop .section-tabs a').last().tap();
         await page.waitForLoadState('networkidle');
         await noOverflow();
-        // Actual Share and Save interactions in the changed fronts, using only this disposable edition.
+        // Actual Share and Save interactions in the changed fronts.
         for (const [route, selector] of [
             ['/news', '.nf .ef-lead'],
             ['/', '.bs-home .d-lead'],
@@ -350,7 +342,6 @@ const shots = lib.screenshots('ipad-news-home');
             }
         }
         const plain = await browser.newContext({
-                storageState,
                 javaScriptEnabled: false,
                 viewport: { width: 820, height: 1100 },
             }),
@@ -369,11 +360,7 @@ const shots = lib.screenshots('ipad-news-home');
             'PASS topics, tabs, Share/Save, Refresh/search, saved hidden/order prefs, score swipe/states, hourly lead, P8, schemes, other fronts, no-JS',
         );
     } finally {
-        try {
-            await lib.deleteProfiles();
-        } finally {
-            await browser.close();
-        }
+        await browser.close();
     }
 })().catch((e) => {
     console.error(e);

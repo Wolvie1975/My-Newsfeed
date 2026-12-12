@@ -1,26 +1,18 @@
-// Header scheme picker: responsive native dialog, shared Settings, persistence and retry. Temporary profiles are deleted in finally.
+// Header scheme picker: responsive native dialog, shared Settings, persistence and retry.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 
 const base = lib.base;
 const shots = lib.shotDir;
-const password = lib.adminPassword;
 
 (async () => {
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
     const browser = await chromium.launch();
     const errors = [];
-    let admin, id, storageState;
     const contextFor = async (width, { scheme = 'kansas', theme = 'light', js = true } = {}) => {
         const context = await browser.newContext({
             viewport: { width, height: 900 },
             javaScriptEnabled: js,
-            storageState,
         });
         await context.addInitScript(
             ([s, t]) => {
@@ -35,47 +27,15 @@ const password = lib.adminPassword;
         context.setDefaultNavigationTimeout(90000);
         return context;
     };
-    // With profiles on, the scheme and theme are the open profile's settings, so set them there and reload.
-    const visit = async (page, path, scheme, theme) => {
+    const visit = async (page, path) => {
         await page.goto(base + path, { waitUntil: 'networkidle' });
-        if (!profiles) return;
-        const saved = page.waitForResponse(
-            (response) =>
-                new URL(response.url()).pathname === '/api/me/settings' && response.request().method() === 'PUT',
-        );
-        await page.evaluate(
-            ([s, t]) => {
-                window.myNewspaperPrefs.setItem('mynewsfeed-color-scheme', s);
-                window.myNewspaperPrefs.setItem('theme', t);
-            },
-            [scheme, theme],
-        );
-        const response = await saved;
-        assert.equal(response.status(), 200, 'Profile theme and scheme save succeeds before reload');
-        await page.reload({ waitUntil: 'networkidle' });
     };
     try {
-        if (profiles) {
-            admin = await lib.signInAdmin(browser, { navigationTimeout: 90000 });
-            const profile = await lib.addProfile(admin, 'Schemes', { pin: '3691' });
-            id = profile.id;
-            console.log('Temporary scheme profile', id);
-            storageState = await lib.openProfile(browser, profile, { path: '/news/all' });
-        }
         if (shots) require('node:fs').mkdirSync(shots, { recursive: true });
         const setScheme = async (page, value) => {
             if ((await page.locator('html').getAttribute('data-color-scheme')) === value) return;
-            const pending = profiles
-                ? page.waitForResponse(
-                      (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-                  )
-                : null;
             await page.locator('[data-scheme-dialog] input[value="' + value + '"]').check();
             await page.waitForFunction((v) => document.documentElement.dataset.colorScheme === v, value);
-            if (pending) {
-                const response = await pending;
-                assert.equal(response.status(), 200);
-            }
             await page.waitForFunction(
                 () =>
                     document.querySelector('[data-scheme-dialog] [data-scheme-status]').textContent ===
@@ -178,45 +138,21 @@ const password = lib.adminPassword;
                 await page.locator('input[name="color-scheme"][value="coastal"]').isChecked(),
                 'Settings stays in sync',
             );
-            const pending = profiles
-                ? page.waitForResponse(
-                      (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-                  )
-                : null;
             await page.locator('input[name="color-scheme"][value="olive"]').check();
-            if (pending) {
-                const response = await pending;
-                assert.equal(response.status(), 200);
-            }
             await trigger.click();
             assert(await dialog.locator('input[value="olive"]').isChecked(), 'Picker follows Settings');
             // Failed persistence must leave the preview usable and offer an actual retry.
-            if (profiles) {
-                await page.route('**/api/me/settings', (route) =>
-                    route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
-                );
-                await dialog.locator('input[value="city"]').check();
-                await page.waitForFunction(() => !document.querySelector('[data-scheme-retry]').hidden);
-                assert((await dialog.locator('[data-scheme-status]').innerText()).includes('could not be saved'));
-                await page.unroute('**/api/me/settings');
-                const saved = page.waitForResponse(
-                    (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-                );
-                await dialog.locator('[data-scheme-retry]').click();
-                const response = await saved;
-                assert.equal(response.status(), 200);
-            } else {
-                await page.evaluate(() => {
-                    window.schemePickerOriginalSet = window.myNewspaperPrefs.setItem;
-                    window.myNewspaperPrefs.setItem = () => {
-                        throw Error('fixture storage failure');
-                    };
-                });
-                await dialog.locator('input[value="city"]').check();
-                assert(await dialog.locator('[data-scheme-retry]').isVisible());
-                await page.evaluate(() => (window.myNewspaperPrefs.setItem = window.schemePickerOriginalSet));
-                await dialog.locator('[data-scheme-retry]').click();
-            }
+            await page.evaluate(() => {
+                window.schemePickerOriginalSet = localStorage.setItem;
+                localStorage.setItem = () => {
+                    throw Error('fixture storage failure');
+                };
+            });
+            await dialog.locator('input[value="city"]').check();
+            assert(await dialog.locator('[data-scheme-retry]').isVisible());
+            await page.evaluate(() => (localStorage.setItem = window.schemePickerOriginalSet));
+            await dialog.locator('[data-scheme-retry]').click();
+
             await page.waitForFunction(
                 () =>
                     document.querySelector('[data-scheme-dialog] [data-scheme-status]').textContent ===
@@ -313,7 +249,6 @@ const password = lib.adminPassword;
             'Color scheme picker responsive, keyboard, persistence, retry, Settings and no-JS fallback passed.',
         );
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })().catch((e) => {

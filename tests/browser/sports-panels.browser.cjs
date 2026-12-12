@@ -1,28 +1,21 @@
-// Complete Sports tables, hourly refresh and mobile/no-JavaScript regressions in a disposable profile.
+// Complete Sports tables, hourly refresh and mobile/no-JavaScript regressions.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const base = lib.base;
-const password = lib.adminPassword;
 const shots = lib.screenshots('sports-panels');
 (async () => {
     fs.mkdirSync(shots, { recursive: true });
-    const profiles = (await fetch(base + '/editions')).status !== 404;
-    assert(profiles, 'Use profiles-enabled preview; this test never writes to a household Saved list');
+    assert(
+        lib.cleanupDatabase() !== 'WebScraper',
+        'Run against a local preview: this check saves to the shared Saved list',
+    );
     const browser = await chromium.launch({
         args: ['--disable-web-security', '--unsafely-treat-insecure-origin-as-secure=' + base],
     });
-    let admin, storageState;
     try {
-        if (profiles) {
-            assert(password, 'ADMIN_PASSWORD is required to create and remove a disposable reader profile');
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'SportsPanels', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/sports', waitUntil: 'domcontentloaded' });
-        }
-
-        const context = await browser.newContext({ storageState, viewport: { width: 2560, height: 1440 } });
+        const context = await browser.newContext({ viewport: { width: 2560, height: 1440 } });
         const page = await context.newPage();
         const visit = async () => {
             await page.goto(base + '/sports', { waitUntil: 'networkidle' });
@@ -49,11 +42,7 @@ const shots = lib.screenshots('sports-panels');
         );
         await detail.close();
         for (const theme of lib.THEMES) {
-            const saved = page.waitForResponse(
-                (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-            );
-            await page.evaluate((v) => window.myNewspaperPrefs.setItem('theme', v), theme);
-            await saved;
+            await page.evaluate((v) => localStorage.setItem('theme', v), theme);
             for (const width of lib.widths('320,390,430,1024,1440,1920,2560,3840')) {
                 await page.setViewportSize({ width, height: 1000 });
                 await visit();
@@ -113,7 +102,6 @@ const shots = lib.screenshots('sports-panels');
         assert.equal(await page.locator('.spf-rankings tbody tr').count(), 25);
         console.log('PASS automatic hourly panel refresh');
         const noJs = await browser.newContext({
-            storageState,
             javaScriptEnabled: false,
             viewport: { width: 1920, height: 1080 },
         });
@@ -126,11 +114,7 @@ const shots = lib.screenshots('sports-panels');
         await context.close();
         console.log('PASS full standings, ordered Top 25, hourly stability, phone links, no-JS poll link');
     } finally {
-        try {
-            await lib.deleteProfiles();
-        } finally {
-            await browser.close();
-        }
+        await browser.close();
     }
 })().catch((e) => {
     console.error(e);
