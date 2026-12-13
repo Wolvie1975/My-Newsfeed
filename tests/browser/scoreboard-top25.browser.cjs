@@ -2,35 +2,17 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const base = lib.base;
-const password = lib.adminPassword;
 
 (async () => {
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
-
     const browser = await chromium.launch();
-    let admin;
-    let storageState = process.env.STORAGE_STATE;
 
     try {
-        if (profiles && !storageState) {
-            admin = await lib.signInAdmin(browser);
-
-            const profile = await lib.addProfile(admin, 'Top25', { pin: '3691' });
-
-            storageState = await lib.openProfile(browser, profile, { path: '/scoreboard' });
-        }
-
         const errors = [];
 
         // Desktop test
         {
             const context = await browser.newContext({
                 viewport: { width: 1280, height: 900 },
-                storageState,
             });
             const page = await context.newPage();
             page.on('pageerror', (e) => errors.push(e.message));
@@ -68,7 +50,6 @@ const password = lib.adminPassword;
             const context = await browser.newContext({
                 viewport: { width: 390, height: 844 },
                 isMobile: true,
-                storageState,
             });
             const page = await context.newPage();
             page.on('pageerror', (e) => errors.push(e.message));
@@ -84,7 +65,6 @@ const password = lib.adminPassword;
         assert.deepEqual(errors, []);
         console.log('Scoreboard Top 25 browser test passed.');
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })().catch((e) => {

@@ -82,7 +82,7 @@
         if (persist) {
             themeMode = theme;
             try {
-                (window.myNewspaperPrefs || localStorage).setItem('theme', theme);
+                localStorage.setItem('theme', theme);
                 themeSaveFailed = false;
             } catch (e) {
                 themeSaveFailed = true;
@@ -107,7 +107,7 @@
         if (!['system', 'sun', 'light', 'dark'].includes(choice)) return;
         themeMode = choice;
         try {
-            (window.myNewspaperPrefs || localStorage).setItem('theme', choice);
+            localStorage.setItem('theme', choice);
             themeSaveFailed = false;
         } catch (e) {
             themeSaveFailed = true;
@@ -208,13 +208,13 @@
     async function importLegacy() {
         let legacy, receipt;
         try {
-            receipt = JSON.parse((window.myNewspaperPrefs || localStorage).getItem(IMPORT_KEY) || 'null');
+            receipt = JSON.parse(localStorage.getItem(IMPORT_KEY) || 'null');
             if (receipt && receipt.done) return;
-            legacy = JSON.parse((window.myNewspaperPrefs || localStorage).getItem(SAVED_KEY) || '[]');
+            legacy = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
             if (!Array.isArray(legacy) || !legacy.length) return;
             if (!receipt || !receipt.id) {
                 receipt = { id: importId(), done: false };
-                (window.myNewspaperPrefs || localStorage).setItem(IMPORT_KEY, JSON.stringify(receipt));
+                localStorage.setItem(IMPORT_KEY, JSON.stringify(receipt));
             }
         } catch (_) {
             return;
@@ -244,10 +244,7 @@
         // Keep the old list as a backup. The server receipt prevents replay after removal,
         // even if this final browser write fails or two tabs migrate simultaneously.
         try {
-            (window.myNewspaperPrefs || localStorage).setItem(
-                IMPORT_KEY,
-                JSON.stringify({ id: receipt.id, done: true }),
-            );
+            localStorage.setItem(IMPORT_KEY, JSON.stringify({ id: receipt.id, done: true }));
         } catch (_) {}
     }
     function refreshSaved() {
@@ -300,9 +297,7 @@
             savedAt: new Date().toISOString(),
             read: (function () {
                 try {
-                    const p = JSON.parse(
-                        (window.myNewspaperPrefs || localStorage).getItem('mynewsfeed-personal-v1') || '{}',
-                    );
+                    const p = JSON.parse(localStorage.getItem('mynewsfeed-personal-v1') || '{}');
                     return Array.isArray(p.read) && p.read.includes(button.getAttribute('data-url'));
                 } catch (_) {
                     return false;
@@ -504,7 +499,7 @@
         renderWatchLater(list);
     }
 
-    // Reuse Saved's profile-scoped list so saves, removals and other-device refreshes update the sidebar too.
+    // Reuse Saved's shared list so saves, removals and other-device refreshes update the sidebar too.
     function renderWatchLater(list) {
         const section = document.querySelector('[data-yt-watch-later]');
         const container = section?.querySelector('[data-yt-watch-list]');
@@ -863,14 +858,14 @@
     );
 })();
 
-// Personal sports highlights: the open profile's teams (profiles.js), or this browser's without one.
+// Personal sports highlights: this browser's teams.
 (function () {
     'use strict';
     const key = 'mynewsfeed-sports-teams-v1';
     let selected = new Set();
     function read() {
         try {
-            const values = JSON.parse((window.myNewspaperPrefs || localStorage).getItem(key) || '[]');
+            const values = JSON.parse(localStorage.getItem(key) || '[]');
             selected = new Set(
                 Array.isArray(values)
                     ? values
@@ -911,7 +906,7 @@
     }
     function save() {
         try {
-            (window.myNewspaperPrefs || localStorage).setItem(key, JSON.stringify(Array.from(selected)));
+            localStorage.setItem(key, JSON.stringify(Array.from(selected)));
             sync();
         } catch (_) {
             read();
@@ -980,7 +975,7 @@
     'use strict';
     const root = document.documentElement;
     const key = 'mynewsfeed-color-scheme';
-    const choices = window.myNewspaperPrefs?.defaults?.colorSchemes || [
+    const choices = [
         'ribbon',
         'monochrome',
         'kansas',
@@ -1001,7 +996,7 @@
     function read() {
         let value;
         try {
-            value = (window.myNewspaperPrefs || localStorage).getItem(key);
+            value = localStorage.getItem(key);
         } catch (e) {}
         return choices.includes(value) ? value : 'ribbon';
     }
@@ -1017,19 +1012,12 @@
         applied = e.target.value;
         let saved = true;
         try {
-            (window.myNewspaperPrefs || localStorage).setItem(key, applied);
+            localStorage.setItem(key, applied);
         } catch (err) {
             saved = false;
         }
         sync();
-        report(
-            saved
-                ? window.myNewspaperPrefs?.profile
-                    ? 'Saving color scheme…'
-                    : 'Color scheme saved.'
-                : 'Color scheme applied, but it could not be saved.',
-            !saved,
-        );
+        report(saved ? 'Color scheme saved.' : 'Color scheme applied, but it could not be saved.', !saved);
     });
     function report(message, retry = false) {
         document.querySelectorAll('[data-scheme-status]').forEach((status) => {

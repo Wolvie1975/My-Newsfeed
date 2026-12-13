@@ -236,140 +236,197 @@
 </div>
 
 @* Phones: the folded Sports front (docs/mobile-refresh-handoff.md), from the same data. *@
+@* Phones: Concept F spine + rails, from the same data. *@
+@if (SectionChoices.For("sports") is { } sportsChoices)
+{
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
+            <SectionSelect Id="sports-section-m" Label="Section" Choices="sportsChoices" Current="sports" AlwaysSelect="true" />
+        </div>
+    </SectionContent>
+}
+
 <div class="mx-phone tab-phone">
-    <PhoneRibbon Section="sports" Kicker="@($"{Dates.TodayLabel(nowUtc)}{(live.Count > 0 ? $" · {live.Count} live now" : "")}")" Title="Sports" />
-
-    <section class="nf-brief nf-brief--phone" aria-label="The briefing"><div class="nf-brief__tiles">@Tiles</div></section>
-
-    @if (stories.Count > 0)
-    {
-        var lead = stories[0];
-        <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Lead story">
-            @if (FeedQuery.SafeHref(lead.ImageUrl) is { } image)
+    <div class="mx-spine">
+        @* ---------- Now: lead, Briefing, Live now ---------- *@
+        <TimeBand Title="Now" When="@($"{Dates.TodayLabel(nowUtc)}{(live.Count > 0 ? $" · {live.Count} live" : "")}")" Color="var(--mx-local)">
+            @if (stories.Count > 0)
             {
-                <div class="mx-block__media" data-article-media><img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /></div>
+                var lead = stories[0];
+                <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Lead story">
+                    @if (FeedQuery.SafeHref(lead.ImageUrl) is { } image)
+                    {
+                        <div class="mx-block__media" data-article-media><img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /></div>
+                    }
+                    <span class="mx-block__kicker">@string.Join(" · ", new[] { lead.CategoryName ?? "Sports", Source(lead), lead.Undated ? null : Dates.Time(lead.Date) }.Where(p => !string.IsNullOrEmpty(p)))</span>
+                    <h2 class="mx-block__title"><StoryLink Item="lead" /></h2>
+                    <div class="mx-block__actions">
+                        <SaveButton Item="lead" Title="@Title(lead)" Source="@Source(lead)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(lead.Description))" Labelled="true" />
+                        <ShareButton Url="@lead.Url" Title="@Title(lead)" Labelled="true" />
+                    </div>
+                </article>
             }
-            <span class="mx-block__kicker">@string.Join(" · ", new[] { lead.CategoryName ?? "Sports", Source(lead), lead.Undated ? null : Dates.Time(lead.Date) }.Where(p => !string.IsNullOrEmpty(p)))</span>
-            <h2 class="mx-block__title"><StoryLink Item="lead" /></h2>
-            <div class="mx-block__actions">
-                <SaveButton Item="lead" Title="@Title(lead)" Source="@Source(lead)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(lead.Description))" Labelled="true" />
-                <ShareButton Url="@lead.Url" Title="@Title(lead)" Labelled="true" />
-            </div>
-        </article>
-    }
-    else if (newsUnavailable)
-    {
-        <p class="mx-empty" role="status">Headlines are temporarily unavailable. Please try again.</p>
-    }
+            else if (newsUnavailable)
+            {
+                <p class="mx-empty" role="status">Headlines are temporarily unavailable. Please try again.</p>
+            }
 
-    @if (stories.Count > 1)
-    {
-        <section class="mx-section" aria-labelledby="sports-top-m" data-parity="headlines">
-            <div class="mx-head"><h2 id="sports-top-m">Latest headlines</h2><a href="sports/news">All headlines →</a></div>
-            <ol class="mx-top">
-                @foreach (var (item, i) in stories.Skip(1).Select((s, i) => (s, i)))
+            <Rail Title="Briefing" Color="var(--mx-local)">
+                @if (board.Count > 0)
                 {
-                    <li class="@PhoneColors.ForSport(item.CategoryName)" data-parity-item>
-                        <span class="mx-top__n" aria-hidden="true">@(i + 1)</span>
-                        <span><span class="mx-top__title"><StoryLink Item="item" /></span><span class="mx-top__meta">@string.Join(" · ", new[] { Source(item), item.CategoryName }.Where(p => !string.IsNullOrEmpty(p)))</span></span>
-                        <span class="mx-top__actions"><SaveButton Item="item" Title="@Title(item)" Source="@Source(item)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(item.Description))" /><ShareButton Url="@item.Url" Title="@Title(item)" /></span>
-                    </li>
+                    <RailTime Kicker="Live now"
+                              Title="@(live.Count > 0 ? $"{live.Count} live" : $"{board.Count} {(board.Count == 1 ? "game" : "games")}")"
+                              Meta="@(live.Count > 0 ? $"{board.Count} {(board.Count == 1 ? "game" : "games")} today" : "none live right now")"
+                              Href="scoreboard" />
                 }
-            </ol>
-        </section>
-    }
+                @if (upcoming.Count > 0)
+                {
+                    var next = upcoming[0];
+                    var match = PhoneText.Matchup(next);
+                    <RailTime Kicker="Next up" Title="@(next.StartsUtc is { } ns ? Dates.Time(ns) : "TBA")"
+                              Meta="@(string.IsNullOrEmpty(next.Tv) ? match : $"{match} · {next.Tv}")"
+                              Href="events" />
+                }
+                @if (rankings.Teams.Count > 0)
+                {
+                    var top = rankings.Teams[0];
+                    <RailTime Kicker="@(rankings.Poll?.PollName ?? "Top 25")" Title="@($"No. 1 {top.TeamName}")"
+                              Meta="@top.Record" Href="@CollegeHub.RankingsHref(rankings.Selected)" />
+                }
+            </Rail>
 
-    <section class="mx-section" aria-labelledby="sports-scores-m" data-parity="scoreboard">
-        <div class="mx-head"><h2 id="sports-scores-m">Today’s scores</h2><a href="scoreboard">Full scoreboard →</a></div>
-        @if (board.Count == 0)
-        {
-            <p class="mx-empty">No games on today’s scoreboard.</p>
-        }
-        else
-        {
-            var compactGames = board.Where(g => g.Active)
-                .Concat(board.Where(g => g.Status == "upcoming"))
-                .Concat(board.Where(g => !g.Active && g.Status != "upcoming"))
-                .Take(6)
-                .ToList();
             @if (live.Count > 0)
             {
-                <PhoneScoreTiles Games="@live.Take(8).ToList()" />
+                var liveShown = live.Take(8).ToList();
+                <Rail Title="Live now" Count="liveShown.Count" AllHref="scoreboard" AllText="All" Color="var(--mx-local)">
+                    @foreach (var game in liveShown)
+                    {
+                        <RailGame Status="@PhoneText.Clock(game, Dates)"
+                                  AwayName="@game.AwayName" AwayScore="@(game.AwayScore?.ToString("0"))"
+                                  HomeName="@game.HomeName" HomeScore="@(game.HomeScore?.ToString("0"))"
+                                  Meta="@ScoreboardPanel.CompetitionLabel(game.Sport, game.League)"
+                                  BoxScoreHref="@(FeedQuery.SafeHref(game.SourceUrl) ?? "scoreboard")" />
+                    }
+                </Rail>
             }
-            @foreach (var game in compactGames)
+        </TimeBand>
+
+        @* ---------- Earlier: Today's scores / final scores ---------- *@
+        <TimeBand Title="Earlier" Color="var(--mx-us)">
+            @if (board.Count == 0)
             {
-                <a class="mx-fold__row" href="scoreboard" data-scoreboard-key="@game.Key" data-parity-item>
-                    <span><b>@PhoneText.Matchup(game)</b><small>@ScoreboardPanel.CompetitionLabel(game.Sport, game.League) · @PhoneText.Clock(game, Dates)</small></span>
-                    @if (PhoneText.Score(game) is { } score) { <span class="mx-fold__value">@score</span> }
-                </a>
+                <div class="mx-rail" data-parity="scoreboard"><p class="mx-empty">No games on today’s scoreboard.</p></div>
             }
-        }
-    </section>
+            else
+            {
+                var compactGames = board.Where(g => g.Active)
+                    .Concat(board.Where(g => g.Status == "upcoming"))
+                    .Concat(board.Where(g => !g.Active && g.Status != "upcoming"))
+                    .Take(6)
+                    .ToList();
+                <Rail Title="Today’s scores" Count="compactGames.Count" AllHref="scoreboard" AllText="All" Color="var(--mx-us)" Parity="scoreboard">
+                    @foreach (var game in compactGames)
+                    {
+                        <RailGame Status="@PhoneText.Clock(game, Dates)"
+                                  AwayName="@game.AwayName" AwayScore="@(game.AwayScore?.ToString("0"))"
+                                  HomeName="@game.HomeName" HomeScore="@(game.HomeScore?.ToString("0"))"
+                                  Meta="@ScoreboardPanel.CompetitionLabel(game.Sport, game.League)"
+                                  BoxScoreHref="@(FeedQuery.SafeHref(game.SourceUrl) ?? "scoreboard")" />
+                    }
+                </Rail>
+            }
+        </TimeBand>
 
-    <div data-parity="upcoming">
-        <PhoneTimeline Heading="Upcoming games" Sub="@(upcoming.Count > 0 ? $"{upcoming.Count} {(upcoming.Count == 1 ? "game" : "games")}" : null)"
-                       Items="@upcoming.Select(UpNext).ToList()"
-                       MoreText="@(upcoming.Count < 4 && tomorrow.Count > 0 ? null : "Schedule")"
-                       MoreHref="@(upcoming.Count < 4 && tomorrow.Count > 0 ? null : "events")" />
-        @if (upcoming.Count < 4 && tomorrow.Count > 0)
-        {
-            <PhoneTimeline Heading="@($"Tomorrow · {today.AddDays(1).ToString("ddd, MMM d", CultureInfo.InvariantCulture)}")"
-                           Items="@tomorrow.Select(UpNext).ToList()" MoreText="Schedule" MoreHref="events" />
-        }
-    </div>
-
-    <FoldGroup Name="sports-more" Heading="More in Sports" Foot="Choose your teams" FootHref="settings#my-teams-heading">
-        @if (standingsGroups.Count > 0 && standingsSource is { } standingsTable)
-        {
-            var totalTeams = standingsGroups.Sum(g => g.Teams.Count);
-            var leader = standingsGroups[0].Teams.FirstOrDefault();
-            var firstCols = standingsGroups[0].Columns.Take(3).ToList();
-            <Fold Title="@($"{standingsTable.DisplayName} standings")" Color="mx-c-world" Open="true" Count="@totalTeams" CountNoun="team" Parity="standings"
-                  AllHref="@($"standings?sourceId={standingsTable.Id}")" AllText="All standings"
-                  Gist="@(leader is not null ? $"{leader.Row.TeamName} leads{(firstCols.Count > 0 ? " at " + StandingsQuery.StatisticValue(leader, firstCols[0].Name) : "")}" : $"{totalTeams} teams")">
-                @if (standingsGroups.Count > 1)
+        @* ---------- Later today & Tomorrow: upcoming ---------- *@
+        <div data-parity="upcoming">
+            <TimeBand Title="Later today" Color="var(--mx-local)">
+                @if (upcoming.Count == 0)
                 {
-                    var (firstGroups, secondGroups) = SplitStandingsGroups(standingsTable, standingsGroups);
-                    var (firstLabel, secondLabel) = ConferenceLabels(standingsTable);
-                    <div class="spf-conf">
-                        <input type="radio" name="spf-conf" id="spf-conf-1" class="sr-only" checked />
-                        <input type="radio" name="spf-conf" id="spf-conf-2" class="sr-only" />
-                        <div class="spf-conf__tabs">
-                            <label for="spf-conf-1">@firstLabel</label>
-                            <label for="spf-conf-2">@secondLabel</label>
-                        </div>
-                        <div class="spf-conf__first">
-                            @foreach (var group in firstGroups) { @RenderPhoneStandingsGroup(group) }
-                        </div>
-                        <div class="spf-conf__second">
-                            @foreach (var group in secondGroups) { @RenderPhoneStandingsGroup(group) }
-                        </div>
-                    </div>
+                    <p class="mx-empty">No upcoming games scheduled today.</p>
                 }
                 else
                 {
-                    @RenderPhoneStandingsGroup(standingsGroups[0])
+                    <Rail Title="Upcoming games" Count="upcoming.Count" AllHref="events" AllText="Schedule" Color="var(--mx-local)">
+                        @foreach (var item in upcoming)
+                        {
+                            var line = UpNext(item);
+                            <RailTime Kicker="@line.Time" Title="@line.Title" Meta="@line.Sub" Href="@line.Href" External="@line.External" Width="190" />
+                        }
+                    </Rail>
                 }
-            </Fold>
-        }
-        @if (rankings.Teams.Count > 0)
+            </TimeBand>
+
+            @if (upcoming.Count < 4 && tomorrow.Count > 0)
+            {
+                <TimeBand Title="Tomorrow" When="@today.AddDays(1).ToString("ddd, MMM d", CultureInfo.InvariantCulture)" Color="var(--mx-world)">
+                    <Rail Title="Tomorrow’s schedule" Count="tomorrow.Count" AllHref="events" AllText="Schedule" Color="var(--mx-world)">
+                        @foreach (var item in tomorrow)
+                        {
+                            var line = UpNext(item);
+                            <RailTime Kicker="@line.Time" Title="@line.Title" Meta="@line.Sub" Href="@line.Href" External="@line.External" Width="190" />
+                        }
+                    </Rail>
+                </TimeBand>
+            }
+        </div>
+
+        @* ---------- Read: latest headlines ---------- *@
+        @if (stories.Count > 1)
         {
-            var topTeams = rankings.Teams.Where(t => t.Rank is >= 1 and <= 25).ToList();
-            var top = topTeams[0];
-            var riser = topTeams.Where(t => t.PreviousRank > t.Rank).OrderByDescending(t => t.PreviousRank - t.Rank).FirstOrDefault();
-            <Fold Title="@(rankings.Poll?.PollName ?? "Top 25")" Color="mx-c-world" Count="@topTeams.Count" CountNoun="team" Parity="rankings"
-                  AllHref="@CollegeHub.RankingsHref(rankings.Selected)" AllText="All rankings"
-                  Gist="@($"{top.TeamName} No. {top.Rank}{(riser is null ? "" : $" · {riser.TeamName} up {riser.PreviousRank - riser.Rank} to No. {riser.Rank}")}")">
-                @foreach (var team in topTeams)
-                {
-                    <div class="mx-fold__row" data-parity-item>
-                        <span><b>@team.TeamName</b><small>@string.Join(" · ", new[] { team.Record, MoveWords(team), team.IsBig12 == true ? "Big 12" : null }.Where(p => !string.IsNullOrEmpty(p)))</small></span>
-                        <span class="mx-fold__value">@team.Rank</span>
-                    </div>
-                }
-            </Fold>
+            var more = stories.Skip(1).ToList();
+            <TimeBand Title="Read" Color="var(--mx-us)">
+                <Rail Title="Latest headlines" Count="more.Count" AllHref="sports/news" AllText="All" Color="var(--mx-us)" Parity="headlines">
+                    @foreach (var item in more)
+                    {
+                        <RailStory Title="@Title(item)" Url="@item.Url" Image="@FeedQuery.SafeHref(item.ImageUrl)"
+                                   Kicker="@(item.CategoryName ?? "Sports")" Meta="@Source(item)" Width="190" />
+                    }
+                </Rail>
+            </TimeBand>
         }
-    </FoldGroup>
+
+        @* ---------- Tables: standings divisions, Top 25 in cards of five ---------- *@
+        @if ((standingsGroups.Count > 0 && standingsSource is not null) || rankings.Teams.Count > 0)
+        {
+            <TimeBand Title="Tables" Color="var(--mx-world)">
+                @if (standingsGroups.Count > 0 && standingsSource is { } standingsTable)
+                {
+                    var totalTeams = standingsGroups.Sum(g => g.Teams.Count);
+                    <Rail Title="@($"{standingsTable.DisplayName} standings")" Count="totalTeams" AllHref="@($"standings?sourceId={standingsTable.Id}")" AllText="All" Color="var(--mx-world)" Parity="standings">
+                        @foreach (var group in standingsGroups)
+                        {
+                            var cols = group.Columns.Take(2).ToList();
+                            <RailRows Kicker="@group.Name" Width="240" ParityItem="false">
+                                @foreach (var row in group.Teams)
+                                {
+                                    var stat = cols.Count > 0 ? StandingsQuery.StatisticValue(row, cols[0].Name) : "";
+                                    <li data-parity-item><span>@row.Row.TeamName</span><span>@stat</span></li>
+                                }
+                            </RailRows>
+                        }
+                    </Rail>
+                }
+
+                @if (rankings.Teams.Count > 0)
+                {
+                    var topTeams = rankings.Teams.Where(t => t.Rank is >= 1 and <= 25).ToList();
+                    <Rail Title="@(rankings.Poll?.PollName ?? "Top 25")" Count="topTeams.Count" AllHref="@CollegeHub.RankingsHref(rankings.Selected)" AllText="All 25" Color="var(--mx-us)" Parity="rankings">
+                        @foreach (var chunk in topTeams.Chunk(5))
+                        {
+                            <RailRows Kicker="@($"{chunk[0].Rank}–{chunk[^1].Rank}")" ParityItem="false">
+                                @foreach (var team in chunk)
+                                {
+                                    <li data-parity-item><span>@team.Rank. @team.TeamName</span><span>@team.Record</span></li>
+                                }
+                            </RailRows>
+                        }
+                    </Rail>
+                }
+            </TimeBand>
+        }
+    </div>
+
+    <div class="mx-foot"><a class="mx-more" href="settings#my-teams-heading">Choose your teams →</a></div>
 </div>
 
 @code {

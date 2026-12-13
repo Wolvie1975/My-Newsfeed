@@ -1,0 +1,30 @@
+@* Sideways rail of cards inside a TimeBand (Concept F). *@
+<div class="mx-rail" data-parity="@Parity" data-home-section="@HomeSection" style="@($"--mx-rail-color: {Color}")">
+    <div class="mx-rail__head">
+        <span class="mx-rail__dot" aria-hidden="true"></span>
+        <span>@Title</span>
+        @if (Count is { } n)
+        {
+            <span class="mx-rail__count">@n</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(AllHref))
+        {
+            <a class="mx-rail__all" href="@AllHref">@AllText →</a>
+        }
+    </div>
+    <ul class="mx-rail__list" role="region" aria-label="@Title" tabindex="0">
+        @ChildContent
+    </ul>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public int? Count { get; set; }
+    [Parameter] public string? AllHref { get; set; }
+    [Parameter] public string AllText { get; set; } = "All";
+    /// <summary>Theme token for the rail dot and card kickers (e.g. var(--mx-us), var(--sec)).</summary>
+    [Parameter] public string Color { get; set; } = "var(--sec)";
+    [Parameter] public string? Parity { get; set; }
+    [Parameter] public string? HomeSection { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

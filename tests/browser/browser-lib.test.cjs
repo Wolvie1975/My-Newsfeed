@@ -1,6 +1,6 @@
 // Guard for the shared browser-check helper (docs/coding-standards.md, Tests; guardrails table): every *.browser.cjs
-// uses tests/browser/lib.cjs for its addresses, admin password, screenshots and widths, and for temporary profiles,
-// so the clean-up in lib.cjs covers every check. Runs with `npm run test:unit` (and so tools/verify.sh).
+// uses tests/browser/lib.cjs for its addresses, admin password, screenshots and widths, so the clean-up in lib.cjs
+// covers every check. Runs with `npm run test:unit` (and so tools/verify.sh).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -12,9 +12,6 @@ const checks = fs
     .filter((f) => f.endsWith('.browser.cjs'))
     .sort()
     .map((f) => ({ file: f, text: fs.readFileSync(path.join(here, f), 'utf8') }));
-
-// admin-profiles tests Admin's Add profile and Delete screens themselves; its teardown still goes through lib.cjs.
-const drivesProfileScreens = new Set(['admin-profiles.browser.cjs']);
 
 const offenders = (predicate) => checks.filter(predicate).map((c) => c.file);
 
@@ -45,28 +42,20 @@ test('no browser check hard-codes a site address', () => {
     );
 });
 
-test('temporary profiles are added and deleted through lib.cjs', () => {
-    const own = /'Add profile'|Delete profile…|#add-name/;
+test('no browser check uses profiles (removed in the F redesign)', () => {
+    const profile =
+        /lib\.(addProfile|openProfile|adoptProfile|deleteProfiles|profilesEnabled)\b|\/editions\b|\/api\/me\b/;
     assert.deepEqual(
-        offenders((c) => !drivesProfileScreens.has(c.file) && own.test(c.text)),
+        offenders((c) => profile.test(c.text)),
         [],
-    );
-    const unmanaged = /'zz [^']*' \+ Date\.now|`zz \$\{/;
-    assert.deepEqual(
-        offenders((c) => unmanaged.test(c.text) && !c.text.includes('lib.adoptProfile')),
-        [],
-        'a check that names a zz profile itself must hand it to lib.adoptProfile for teardown',
     );
 });
 
-test('a check that adds profiles deletes them in teardown', () => {
+test('what a check creates is named zz', () => {
+    // Topics and requests a check creates must start with `zz ` so tools/sql/cleanup-zz.sh can find them.
+    const unnamed = /(Terms|terms|#tp-terms|#request-name)[^\n]*fill\(\s*'(?!zz )/;
     assert.deepEqual(
-        offenders(
-            (c) =>
-                /lib\.(addProfile|adoptProfile)\(/.test(c.text) &&
-                !/lib\.deleteProfiles\(\)/.test(c.text) &&
-                !/lib\.run\(/.test(c.text),
-        ),
+        offenders((c) => unnamed.test(c.text)),
         [],
     );
 });

@@ -4,10 +4,6 @@ const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 const base = lib.base;
 (async () => {
-    if ((await fetch(base + '/editions')).status !== 404) {
-        console.log('SKIP: this fixture requires a profiles-off preview.');
-        return;
-    }
     const browser = await chromium.launch();
     try {
         for (const width of lib.PHONE_WIDTHS)

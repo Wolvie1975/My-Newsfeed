@@ -1,60 +1,50 @@
 @page "/admin/sports-events"
 @rendermode InteractiveServer
+@using System.Globalization
 @inject IDbContextFactory<WebScraperContext> Factory
 @inherits DataComponentBase
 
 <PageTitle>Events</PageTitle>
 
 <AdminContent>
-    <AdminPageHeader Eyebrow="Sports" Title="Events" />
+    <AdminPageHeader Eyebrow="Sports" Title="Events" Description="Games and events imported from your event feeds. Past games are kept as history." />
 
 @if (message is not null)
 {
     <div class="alert alert-@messageKind" role="alert">@message</div>
 }
 
-<form class="row g-2 mb-3" @onsubmit="SearchAsync">
-    <div class="col-md-2">
-        <label for="type" class="visually-hidden">Type</label>
-        <select id="type" class="form-select" @bind="typeFilter" @bind:after="ApplyFilterAsync">
-            <option value="">All types</option>
-            <option value="none">No type</option>
-            @foreach (var type in types)
-            {
-                <option value="@type.Id">@type.Name</option>
-            }
-        </select>
-    </div>
-    <div class="col-md-2">
-        <label for="sport" class="visually-hidden">Sport</label>
-        <select id="sport" class="form-select" @bind="sportFilter" @bind:after="ApplyFilterAsync">
-            <option value="">All sports</option>
-            @foreach (var sport in sports)
-            {
-                <option value="@sport">@sport</option>
-            }
-        </select>
-    </div>
-    <div class="col-md-2">
-        <label for="when" class="visually-hidden">When</label>
-        <select id="when" class="form-select" @bind="whenFilter" @bind:after="ApplyFilterAsync">
-            <option value="">All dates</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="past">Past</option>
-        </select>
-    </div>
-    <div class="col-md-4">
-        <label for="search" class="visually-hidden">Search</label>
-        <input id="search" class="form-control" placeholder="Search game, opponent or location" @bind="searchInput" />
-    </div>
-    <div class="col-md-2">
-        <button type="submit" class="btn btn-primary">Search</button>
-        @if (HasFilters)
+<div class="adm-toolbar">
+    <form class="adm-search" role="search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+        <AdminIcon Name="search" />
+        <label for="event-search" class="visually-hidden">Search events</label>
+        <input id="event-search" type="search" placeholder="Search game, opponent or location" @bind="searchInput" />
+    </form>
+    <label for="type" class="visually-hidden">Feed</label>
+    <select id="type" class="form-select" @bind="typeFilter" @bind:after="ApplyFilterAsync">
+        <option value="">All feeds</option>
+        <option value="none">No feed</option>
+        @foreach (var type in types)
         {
-            <button type="button" class="btn btn-outline-secondary ms-1" @onclick="ClearAsync">Clear</button>
+            <option value="@type.Id">@type.Name</option>
         }
-    </div>
-</form>
+    </select>
+    <label for="sport" class="visually-hidden">Sport</label>
+    <select id="sport" class="form-select" @bind="sportFilter" @bind:after="ApplyFilterAsync">
+        <option value="">All sports</option>
+        @foreach (var sport in sports)
+        {
+            <option value="@sport">@sport</option>
+        }
+    </select>
+    <label for="when" class="visually-hidden">When</label>
+    <select id="when" class="form-select" @bind="whenFilter" @bind:after="ApplyFilterAsync">
+        <option value="">All dates</option>
+        <option value="upcoming">Upcoming</option>
+        <option value="past">Past</option>
+    </select>
+    <span class="adm-toolbar__count" role="status">@total.ToString("N0", CultureInfo.InvariantCulture) @(total == 1 ? "event" : "events")</span>
+</div>
 
 @if (pendingDelete is { } target)
 {
@@ -67,73 +57,90 @@
 
 @if (rows is null)
 {
-    <p><em>Loading…</em></p>
+    <p class="adm-help">Loading…</p>
 }
 else if (rows.Count == 0)
 {
-    <p>No events match.</p>
+    <div class="adm-card">
+        @if (HasFilters)
+        {
+            <p>No events match. <button type="button" class="btn btn-link p-0 align-baseline" @onclick="ClearAsync">Clear the filters</button>.</p>
+        }
+        else
+        {
+            <p>No events yet. The scraper adds them from <a href="admin/sports-event-types">event feeds</a>.</p>
+        }
+    </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-sm align-middle">
-            <thead>
-                <tr>
-                    <th class="text-nowrap"><button class="btn btn-link p-0 fw-bold text-decoration-none" @onclick='() => SortByAsync("date")'>Date@(SortMark("date"))</button></th>
-                    <th><button class="btn btn-link p-0 fw-bold text-decoration-none" @onclick='() => SortByAsync("sport")'>Sport@(SortMark("sport"))</button></th>
-                    <th>Game</th>
-                    <th><button class="btn btn-link p-0 fw-bold text-decoration-none" @onclick='() => SortByAsync("opponent")'>Opponent@(SortMark("opponent"))</button></th>
-                    <th>Home / away</th>
-                    <th>Location</th>
-                    <th>TV</th>
-                    <th>Type</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in rows)
-                {
+    <div class="adm-card adm-card--flush">
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
                     <tr>
-                        <td class="text-nowrap">
-                            @row.EventDate.ToString("yyyy-MM-dd")
-                            <div class="small text-muted">@TimeText(row)</div>
-                        </td>
-                        <td>@(row.Sport ?? "—")</td>
-                        <td>
-                            @if (FeedQuery.SafeHref(row.Url) is { } href)
-                            {
-                                <a href="@href" target="_blank" rel="noopener noreferrer">@row.Title</a>
-                            }
-                            else
-                            {
-                                @row.Title
-                            }
-                        </td>
-                        <td>@(row.Opponent ?? "—")</td>
-                        <td>@(row.IsAway is bool away ? (away ? "Away" : "Home") : "—")</td>
-                        <td>@(row.Location ?? "—")</td>
-                        <td>@(row.Tv ?? "—")</td>
-                        <td>
-                            @if (row.TypeId is int typeId)
-                            {
-                                <a href="admin/sports-event-types/@typeId/edit">@row.TypeName</a>
-                            }
-                            else
-                            {
-                                <span class="badge text-bg-secondary">No type</span>
-                            }
-                        </td>
-                        <td class="text-nowrap text-end">
-                            <a class="btn btn-outline-primary btn-sm" href="admin/sports-events/@row.Id/edit">Edit</a>
-                            <button class="btn btn-outline-danger btn-sm" disabled="@row.AttributionLocked" title="@(row.AttributionLocked ? "Managed by the scraper. Disable its feed instead." : "Delete event")" @onclick="() => StartDelete(row)">Delete</button>
-                        </td>
+                        <th scope="col" aria-sort="@AriaSort("date")"><button type="button" class="adm-sort" @onclick='() => SortByAsync("date")'>Date@(SortMark("date"))</button></th>
+                        <th scope="col">Game</th>
+                        <th scope="col" aria-sort="@AriaSort("sport")"><button type="button" class="adm-sort" @onclick='() => SortByAsync("sport")'>Sport@(SortMark("sport"))</button></th>
+                        <th scope="col" aria-sort="@AriaSort("opponent")"><button type="button" class="adm-sort" @onclick='() => SortByAsync("opponent")'>Opponent@(SortMark("opponent"))</button></th>
+                        <th scope="col">Home / away</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">TV</th>
+                        <th scope="col">Feed</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var row in rows)
+                    {
+                        <tr>
+                            <td class="nowrap">
+                                @row.EventDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                                <span class="adm-row-sub">@TimeText(row)</span>
+                            </td>
+                            <td><a class="adm-row-title" href="admin/sports-events/@row.Id/edit">@row.Title</a></td>
+                            <td>@(row.Sport ?? "—")</td>
+                            <td>@(row.Opponent ?? "—")</td>
+                            <td>@(row.IsAway is bool away ? (away ? "Away" : "Home") : "—")</td>
+                            <td>@(row.Location ?? "—")</td>
+                            <td>@(row.Tv ?? "—")</td>
+                            <td>
+                                @if (row.TypeId is int typeId)
+                                {
+                                    <a href="admin/sports-event-types/@typeId/edit">@row.TypeName</a>
+                                }
+                                else
+                                {
+                                    <StatusBadge Level="HealthLevel.Warning" Text="No feed" />
+                                }
+                            </td>
+                            <td class="adm-actions">
+                                <a class="btn btn-sm btn-outline-secondary" href="admin/sports-events/@row.Id/edit">Edit<span class="visually-hidden"> @row.Title</span></a>
+                                <details class="adm-menu">
+                                    <summary aria-label="@($"More actions for {row.Title}")"><AdminIcon Name="more" /></summary>
+                                    <div class="adm-menu__list">
+                                        @if (FeedQuery.SafeHref(row.Url) is { } href)
+                                        {
+                                            <a href="@href" target="_blank" rel="noopener noreferrer">Open the event ↗</a>
+                                        }
+                                        @if (row.AttributionLocked)
+                                        {
+                                            <span class="adm-menu__note">Managed by the scraper. Disable its feed instead of deleting it.</span>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="danger" @onclick="() => StartDelete(row)">Delete…</button>
+                                        }
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <AdminPager Total="total" PageIndex="pageIndex" PageSize="PageSize" Noun="events" PageChanged="GoToAsync" />
     </div>
-
-    <AdminPager Total="total" PageIndex="pageIndex" PageSize="PageSize" Noun="events" PageChanged="GoToAsync" />
 }
 
 </AdminContent>
@@ -227,6 +234,8 @@ else
     }
 
     private string SortMark(string column) => sortColumn != column ? "" : sortDescending ? " ▼" : " ▲";
+
+    private string? AriaSort(string column) => sortColumn != column ? null : sortDescending ? "descending" : "ascending";
 
     private async Task GoToAsync(int index)
     {

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using myNewspaper.Shared.Requests;
 using myNewspaper.Shared.Scores;
 
 namespace myNewspaper.Shared.Data;
@@ -55,7 +56,7 @@ public sealed record AdminYoutubeFeedList(IReadOnlyList<AdminYoutubeFeedRow> Row
 
 /// <summary>A YouTube feed as its edit page shows it.</summary>
 public sealed record AdminYoutubeFeedDetail(int Id, string ChannelId, string? ChannelName, string Url, int? YoutubeCategoryId,
-    bool IsHouseholdPick, DateTime DateAdded, int VideoCount);
+    DateTime DateAdded, int VideoCount);
 
 /// <summary>A row of Admin · YouTube videos.</summary>
 public sealed record AdminYoutubeVideoRow(
@@ -75,14 +76,16 @@ public sealed record EventTypeOption(int Id, string Name);
 
 /// <summary>A row of Admin · Event types.</summary>
 public sealed record AdminEventTypeRow(int Id, string RssUrl, string EventsTypeName, string? SchoolName, DateTime DateAdded, int EventCount,
-    bool Enabled, DateTime? LastSuccessAt, string? ProviderKey, bool HasSharedEvents = false)
+    bool Enabled, DateTime? LastSuccessAt, string? ProviderKey, bool HasSharedEvents = false, string? LastError = null)
 {
+    public bool HasProblem => Enabled && !string.IsNullOrEmpty(LastError);
+
     // Feeds from a provider, or with events shared with other feeds, can only be disabled (AdminStore refuses to delete them).
     public bool CanDelete => ProviderKey is null && !HasSharedEvents;
 }
 
-/// <summary>One page of Admin · Event types, with the count of events that have no type.</summary>
-public sealed record AdminEventTypeList(IReadOnlyList<AdminEventTypeRow> Rows, int Total, int PageIndex, int UnlinkedEvents);
+/// <summary>One page of Admin · Event types, with the count failing within the filters and the events that have no type.</summary>
+public sealed record AdminEventTypeList(IReadOnlyList<AdminEventTypeRow> Rows, int Total, int PageIndex, int UnlinkedEvents, int Failing = 0);
 
 /// <summary>An event type as its edit page shows it.</summary>
 public sealed record AdminEventTypeDetail(int Id, string RssUrl, string EventsTypeName, string? SchoolName, DateTime DateAdded, bool Enabled,
@@ -106,15 +109,15 @@ public sealed record AdminEventDetail(int Id, string Url, string Title, string? 
 public sealed record AdminResultFollowRow(int Id, string Kind, string Sport, string League, string Name, string? LogoUrl, bool Enabled,
     DateTime? LastSyncedAt, string? LastError);
 
-/// <summary>What the admin header alert counts: locked profiles and requests waiting for an answer.</summary>
-public sealed record AdminAlertCounts(int LockedProfiles, int WaitingRequests);
-
 /// <summary>A row of Admin · TV series: a tracked TVmaze show, titled from the matched series once there is one.</summary>
 public sealed record AdminTvSeriesRow(int Id, int TvmazeShowId, string Title, bool Enabled, int? EpisodeCount, DateTime? LastSuccessAt,
-    string? LastError, string? NetworkName, string? WebChannelName);
+    string? LastError, string? NetworkName, string? WebChannelName)
+{
+    public bool HasProblem => Enabled && !string.IsNullOrEmpty(LastError);
+}
 
-/// <summary>One page of Admin · TV series.</summary>
-public sealed record AdminTvSeriesList(IReadOnlyList<AdminTvSeriesRow> Rows, int Total, int PageIndex);
+/// <summary>One page of Admin · TV series, with the count failing within the filters.</summary>
+public sealed record AdminTvSeriesList(IReadOnlyList<AdminTvSeriesRow> Rows, int Total, int PageIndex, int Failing = 0);
 
 /// <summary>
 /// Reads for the admin site's pages. Writes are in <see cref="AdminStore"/>. Every list is bounded by a page size or by
@@ -235,12 +238,23 @@ public static class AdminQuery
             .Select(f => new YoutubeFeedOption(f.Id, f.ChannelId, f.ChannelName ?? f.ChannelId)).ToListAsync(ct);
     }
 
-    /// <summary>Admin · YouTube feeds; the page index is clamped to the last page.</summary>
-    public static async Task<AdminYoutubeFeedList> YoutubeFeedsAsync(WebScraperContext db, int pageIndex, int pageSize, CancellationToken ct = default)
+    /// <summary>
+    /// Admin · YouTube feeds. <paramref name="search"/> matches the channel name, channel id or feed address;
+    /// <paramref name="category"/> is "none" (no category), a YouTube category id, or empty. The page index is clamped
+    /// to the last page.
+    /// </summary>
+    public static async Task<AdminYoutubeFeedList> YoutubeFeedsAsync(WebScraperContext db, string? search, string? category,
+        int pageIndex, int pageSize, CancellationToken ct = default)
     {
-        var total = await db.YoutubeVideoFeeds.CountAsync(ct);
+        IQueryable<Models.YoutubeVideoFeed> query = db.YoutubeVideoFeeds.AsNoTracking();
+        if (category == "none") query = query.Where(f => f.YoutubeCategoryId == null);
+        else if (int.TryParse(category, out var categoryId)) query = query.Where(f => f.YoutubeCategoryId == categoryId);
+        search = search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+            query = query.Where(f => f.ChannelId.Contains(search) || f.Url.Contains(search) || (f.ChannelName != null && f.ChannelName.Contains(search)));
+        var total = await query.CountAsync(ct);
         pageIndex = Math.Min(Math.Max(0, pageIndex), Math.Max(0, (total - 1) / pageSize));
-        var rows = await db.YoutubeVideoFeeds.AsNoTracking()
+        var rows = await query
             .OrderBy(f => f.ChannelName ?? f.ChannelId).ThenBy(f => f.Id)
             .Skip(pageIndex * pageSize).Take(pageSize)
             .Select(f => new AdminYoutubeFeedRow(f.Id, f.ChannelId, f.ChannelName, f.Url, f.DateAdded, f.YouTubeVideos.Count,
@@ -254,7 +268,7 @@ public static class AdminQuery
 
     public static async Task<AdminYoutubeFeedDetail?> YoutubeFeedAsync(WebScraperContext db, int id, CancellationToken ct = default) =>
         await db.YoutubeVideoFeeds.AsNoTracking().Where(f => f.Id == id)
-            .Select(f => new AdminYoutubeFeedDetail(f.Id, f.ChannelId, f.ChannelName, f.Url, f.YoutubeCategoryId, f.IsHouseholdPick, f.DateAdded,
+            .Select(f => new AdminYoutubeFeedDetail(f.Id, f.ChannelId, f.ChannelName, f.Url, f.YoutubeCategoryId, f.DateAdded,
                 db.YouTubeVideos.Count(v => v.YoutubeVideoFeedId == f.Id)))
             .FirstOrDefaultAsync(ct);
 
@@ -303,21 +317,46 @@ public static class AdminQuery
 
     // ---- Sports events and Results follows -----------------------------------------------------------------------
 
-    /// <summary>Admin · Event types; an event counts for a type when it is assigned or shared through an event source.</summary>
-    public static async Task<AdminEventTypeList> EventTypesAsync(WebScraperContext db, int pageIndex, int pageSize, CancellationToken ct = default)
+    /// <summary>
+    /// Admin · Event types; an event counts for a type when it is assigned or shared through an event source.
+    /// <paramref name="search"/> matches the name, school or feed address; <paramref name="status"/> is "enabled",
+    /// "disabled", "failing" or empty; <paramref name="school"/> is "none" (no school), a school name, or empty.
+    /// The page index is clamped to the last page.
+    /// </summary>
+    public static async Task<AdminEventTypeList> EventTypesAsync(WebScraperContext db, string? search, string? status, string? school,
+        int pageIndex, int pageSize, CancellationToken ct = default)
     {
-        var total = await db.SportsEventsTypes.CountAsync(ct);
+        IQueryable<Models.SportsEventsType> query = db.SportsEventsTypes.AsNoTracking();
+        search = search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+            query = query.Where(t => t.EventsTypeName.Contains(search) || t.RssUrl.Contains(search) || (t.SchoolName != null && t.SchoolName.Contains(search)));
+        if (school == "none") query = query.Where(t => t.SchoolName == null || t.SchoolName == "");
+        else if (!string.IsNullOrEmpty(school)) query = query.Where(t => t.SchoolName == school);
+        var failing = await query.CountAsync(t => t.Enabled && t.LastError != null && t.LastError != "", ct);
+        query = status switch
+        {
+            "enabled" => query.Where(t => t.Enabled),
+            "disabled" => query.Where(t => !t.Enabled),
+            "failing" => query.Where(t => t.Enabled && t.LastError != null && t.LastError != ""),
+            _ => query,
+        };
+        var total = await query.CountAsync(ct);
         pageIndex = Math.Min(Math.Max(0, pageIndex), Math.Max(0, (total - 1) / pageSize));
-        var rows = await db.SportsEventsTypes.AsNoTracking()
+        var rows = await query
             .OrderBy(t => t.EventsTypeName).ThenBy(t => t.Id)
             .Skip(pageIndex * pageSize).Take(pageSize)
             .Select(t => new AdminEventTypeRow(t.Id, t.RssUrl, t.EventsTypeName, t.SchoolName, t.DateAdded,
                 db.SportsEvents.Count(e => e.SportsEventsTypeId == t.Id || e.EventSources.Any(s => s.SportsEventsTypeId == t.Id)),
-                t.Enabled, t.LastSuccessAt, t.ProviderKey, db.SportsEventSources.Any(s => s.SportsEventsTypeId == t.Id)))
+                t.Enabled, t.LastSuccessAt, t.ProviderKey, db.SportsEventSources.Any(s => s.SportsEventsTypeId == t.Id), t.LastError))
             .ToListAsync(ct);
         var unlinked = await db.SportsEvents.CountAsync(e => e.SportsEventsTypeId == null, ct);
-        return new(rows, total, pageIndex, unlinked);
+        return new(rows, total, pageIndex, unlinked, failing);
     }
+
+    /// <summary>The distinct schools named on event feeds, for the filter list.</summary>
+    public static async Task<IReadOnlyList<string>> EventTypeSchoolsAsync(WebScraperContext db, CancellationToken ct = default) =>
+        await db.SportsEventsTypes.AsNoTracking().Where(t => t.SchoolName != null && t.SchoolName != "")
+            .Select(t => t.SchoolName ?? "").Distinct().OrderBy(s => s).ToListAsync(ct);
 
     public static async Task<AdminEventTypeDetail?> EventTypeAsync(WebScraperContext db, int id, CancellationToken ct = default) =>
         await db.SportsEventsTypes.AsNoTracking().Where(t => t.Id == id)
@@ -393,20 +432,42 @@ public static class AdminQuery
 
     // ---- Header alert and TV -------------------------------------------------------------------------------------
 
-    public static async Task<AdminAlertCounts> AlertCountsAsync(WebScraperContext db, CancellationToken ct = default) =>
-        new(await db.Profiles.CountAsync(p => p.LockedAt != null, ct), await db.ContentRequests.CountAsync(r => r.Status == "waiting", ct));
+    /// <summary>Waiting requests, for the menu's count next to Requests.</summary>
+    public static Task<int> WaitingRequestsAsync(WebScraperContext db, CancellationToken ct = default) =>
+        db.ContentRequests.CountAsync(r => r.Status == RequestStore.Waiting, ct);
 
-    /// <summary>Admin · TV series: followed shows first, then by expected title. The page index is clamped to the last page.</summary>
-    public static async Task<AdminTvSeriesList> TvSeriesAsync(WebScraperContext db, int pageIndex, int pageSize, CancellationToken ct = default)
+    /// <summary>
+    /// Admin · TV series: followed shows first, then by expected title. <paramref name="search"/> matches the title or
+    /// network; <paramref name="status"/> is "following", "stopped", "failing" or empty. The page index is clamped to the
+    /// last page.
+    /// </summary>
+    public static async Task<AdminTvSeriesList> TvSeriesAsync(WebScraperContext db, string? search, string? status,
+        int pageIndex, int pageSize, CancellationToken ct = default)
     {
-        var total = await db.TvTrackedSeries.CountAsync(ct);
+        IQueryable<Models.TvTrackedSeries> query = db.TvTrackedSeries.AsNoTracking();
+        search = search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(t => t.ExpectedTitle.Contains(search) || (t.Series != null && (t.Series.Title.Contains(search)
+                || (t.Series.NetworkName != null && t.Series.NetworkName.Contains(search))
+                || (t.Series.WebChannelName != null && t.Series.WebChannelName.Contains(search)))));
+        }
+        var failing = await query.CountAsync(t => t.Enabled && t.LastError != null && t.LastError != "", ct);
+        query = status switch
+        {
+            "following" => query.Where(t => t.Enabled),
+            "stopped" => query.Where(t => !t.Enabled),
+            "failing" => query.Where(t => t.Enabled && t.LastError != null && t.LastError != ""),
+            _ => query,
+        };
+        var total = await query.CountAsync(ct);
         pageIndex = Math.Min(Math.Max(0, pageIndex), Math.Max(0, (total - 1) / pageSize));
-        var rows = await db.TvTrackedSeries.AsNoTracking()
+        var rows = await query
             .OrderByDescending(t => t.Enabled).ThenBy(t => t.ExpectedTitle).ThenBy(t => t.Id)
             .Skip(pageIndex * pageSize).Take(pageSize)
             .Select(t => new AdminTvSeriesRow(t.Id, t.TvmazeShowId, t.Series != null ? t.Series.Title : t.ExpectedTitle, t.Enabled, t.EpisodeCount,
                 t.LastSuccessAt, t.LastError, t.Series != null ? t.Series.NetworkName : null, t.Series != null ? t.Series.WebChannelName : null))
             .ToListAsync(ct);
-        return new(rows, total, pageIndex);
+        return new(rows, total, pageIndex, failing);
     }
 }

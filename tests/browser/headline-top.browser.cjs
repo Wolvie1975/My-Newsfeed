@@ -16,8 +16,7 @@ const base = lib.base;
                         colorScheme: theme,
                         storageState: process.env.STORAGE_STATE,
                     });
-                    // The reader follows the device theme (colorScheme); a theme in localStorage would start the
-                    // one-time browser import with a profile open.
+                    // The reader follows the device theme (colorScheme), not a theme in localStorage.
                     await page.route('**/*', (route) => {
                         if (
                             route.request().resourceType() !== 'image' ||

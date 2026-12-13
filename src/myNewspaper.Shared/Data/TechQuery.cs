@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using myNewspaper.Shared.Profiles;
 
 namespace myNewspaper.Shared.Data;
 
@@ -123,7 +122,7 @@ public static class TechQuery
         WebScraperContext db, int take, CancellationToken ct = default)
     {
         var page = await VideosQuery.GetVideosAsync(
-            db, Viewer.Household, channelId: null, search: null, limit: take, offset: 0,
+            db, channelId: null, search: null, limit: take, offset: 0,
             categories: VideoCategoryTabs, ct);
         return page.Items;
     }
@@ -132,7 +131,7 @@ public static class TechQuery
         WebScraperContext db, string categoryName, int take, CancellationToken ct = default)
     {
         var page = await VideosQuery.GetVideosAsync(
-            db, Viewer.Household, channelId: null, search: null, limit: take, offset: 0,
+            db, channelId: null, search: null, limit: take, offset: 0,
             categories: [new VideoCategory(VideosQuery.Slug(categoryName), categoryName)], ct);
         return page.Items;
     }
@@ -464,8 +463,7 @@ public static class TechQuery
     }
 
     public static async Task<WeekSummary> WeekAsync(
-        WebScraperContext db, IMemoryCache? cache, FeedDates dates, DateOnly weekStart, string desk = "all",
-        int? profileId = null, CancellationToken ct = default)
+        WebScraperContext db, IMemoryCache? cache, FeedDates dates, DateOnly weekStart, string desk = "all", CancellationToken ct = default)
     {
         var normalizedDesk = string.IsNullOrWhiteSpace(desk) ? "all" : desk.Trim().ToLowerInvariant();
         var cacheKey = $"tech-week:{normalizedDesk}:{weekStart:yyyy-MM-dd}";

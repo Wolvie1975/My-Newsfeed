@@ -1,41 +1,35 @@
 @page "/admin/pages"
 @rendermode InteractiveServer
+@using System.Globalization
 @inject IDbContextFactory<WebScraperContext> Factory
 @inherits DataComponentBase
 
 <PageTitle>Pages</PageTitle>
 
 <AdminContent>
-    <AdminPageHeader Eyebrow="News" Title="Pages" />
+    <AdminPageHeader Eyebrow="News" Title="Pages" Description="Articles the scraper collected from your sources." />
 
 @if (message is not null)
 {
-    <div class="alert alert-success" role="alert">@message</div>
+    <div class="adm-notice" role="status">@message</div>
 }
 
-<form class="row g-2 mb-3" @onsubmit="SearchAsync">
-    <div class="col-md-4">
-        <label for="source" class="visually-hidden">Source</label>
-        <select id="source" class="form-select" @bind="sourceFilter" @bind:after="ApplyFilterAsync">
-            <option value="">All sources</option>
-            @foreach (var source in sources)
-            {
-                <option value="@source.Id">@source.Name</option>
-            }
-        </select>
-    </div>
-    <div class="col-md-5">
-        <label for="search" class="visually-hidden">Search</label>
-        <input id="search" class="form-control" placeholder="Search title, URL or description" @bind="searchInput" />
-    </div>
-    <div class="col-md-3">
-        <button type="submit" class="btn btn-primary">Search</button>
-        @if (!string.IsNullOrEmpty(search) || sourceFilter is not null)
+<div class="adm-toolbar">
+    <form class="adm-search" role="search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+        <AdminIcon Name="search" />
+        <label for="page-search" class="visually-hidden">Search pages</label>
+        <input id="page-search" type="search" placeholder="Search title, URL or description" @bind="searchInput" />
+    </form>
+    <label for="source" class="visually-hidden">Source</label>
+    <select id="source" class="form-select" @bind="sourceFilter" @bind:after="ApplyFilterAsync">
+        <option value="">All sources</option>
+        @foreach (var source in sources)
         {
-            <button type="button" class="btn btn-outline-secondary ms-1" @onclick="ClearAsync">Clear</button>
+            <option value="@source.Id">@source.Name</option>
         }
-    </div>
-</form>
+    </select>
+    <span class="adm-toolbar__count" role="status">@total.ToString("N0", CultureInfo.InvariantCulture) @(total == 1 ? "page" : "pages")</span>
+</div>
 
 @if (pendingDelete is { } target)
 {
@@ -48,49 +42,66 @@
 
 @if (rows is null)
 {
-    <p><em>Loading…</em></p>
+    <p class="adm-help">Loading…</p>
 }
 else if (rows.Count == 0)
 {
-    <p>No pages match.</p>
+    <div class="adm-card">
+        @if (Filtered)
+        {
+            <p>No pages match. <button type="button" class="btn btn-link p-0 align-baseline" @onclick="ClearAsync">Clear the filters</button>.</p>
+        }
+        else
+        {
+            <p>No pages yet. The scraper adds them from enabled <a href="admin/sources">sources</a>.</p>
+        }
+    </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-sm align-middle">
-            <thead>
-                <tr>
-                    <th><button class="btn btn-link p-0 fw-bold text-decoration-none" @onclick='() => SortByAsync("title")'>Title@(SortMark("title"))</button></th>
-                    <th>Source</th>
-                    <th>Source ID</th>
-                    <th class="text-nowrap"><button class="btn btn-link p-0 fw-bold text-decoration-none" @onclick='() => SortByAsync("published")'>Published@(SortMark("published"))</button></th>
-                    <th class="text-nowrap"><button class="btn btn-link p-0 fw-bold text-decoration-none" @onclick='() => SortByAsync("scraped")'>Scraped@(SortMark("scraped"))</button></th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in rows)
-                {
+    <div class="adm-card adm-card--flush">
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
                     <tr>
-                        <td>
-                            <div class="fw-semibold">@row.Title</div>
-                            <a href="@row.Url" target="_blank" rel="noopener noreferrer" class="small text-break">@row.Url</a>
-                        </td>
-                        <td>@row.SourceName</td>
-                        <td>@row.SourceId</td>
-                        <td class="text-nowrap">@Dates.Stamp(row.Published)</td>
-                        <td class="text-nowrap">@Dates.Stamp(row.ScrapedAt)</td>
-                        <td class="text-nowrap text-end">
-                            <a class="btn btn-outline-primary btn-sm" href="admin/pages/@row.Id/edit">Edit</a>
-                            <button class="btn btn-outline-danger btn-sm" @onclick="() => StartDelete(row)">Delete</button>
-                        </td>
+                        <th scope="col" aria-sort="@AriaSort("title")"><button type="button" class="adm-sort" @onclick='() => SortByAsync("title")'>Title@(SortMark("title"))</button></th>
+                        <th scope="col">Source</th>
+                        <th scope="col" aria-sort="@AriaSort("published")"><button type="button" class="adm-sort" @onclick='() => SortByAsync("published")'>Published@(SortMark("published"))</button></th>
+                        <th scope="col" aria-sort="@AriaSort("scraped")"><button type="button" class="adm-sort" @onclick='() => SortByAsync("scraped")'>Scraped@(SortMark("scraped"))</button></th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var row in rows)
+                    {
+                        <tr>
+                            <td>
+                                <a class="adm-row-title" href="admin/pages/@row.Id/edit">@row.Title</a>
+                                <span class="adm-row-sub">@row.Url</span>
+                            </td>
+                            <td><a href="admin/sources/@row.SourceId/edit">@row.SourceName</a></td>
+                            <td class="nowrap">@Dates.Stamp(row.Published)</td>
+                            <td class="nowrap">@Dates.Stamp(row.ScrapedAt)</td>
+                            <td class="adm-actions">
+                                <a class="btn btn-sm btn-outline-secondary" href="admin/pages/@row.Id/edit">Edit<span class="visually-hidden"> @row.Title</span></a>
+                                <details class="adm-menu">
+                                    <summary aria-label="@($"More actions for {row.Title}")"><AdminIcon Name="more" /></summary>
+                                    <div class="adm-menu__list">
+                                        @if (FeedQuery.SafeHref(row.Url) is { } href)
+                                        {
+                                            <a href="@href" target="_blank" rel="noopener noreferrer">Open the page ↗</a>
+                                        }
+                                        <button type="button" class="danger" @onclick="() => StartDelete(row)">Delete…</button>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <AdminPager Total="total" PageIndex="pageIndex" PageSize="PageSize" Noun="pages" PageChanged="GoToAsync" />
     </div>
-
-    <AdminPager Total="total" PageIndex="pageIndex" PageSize="PageSize" Noun="pages" PageChanged="GoToAsync" />
 }
 
 </AdminContent>
@@ -168,6 +179,10 @@ else
     }
 
     private string SortMark(string column) => sortColumn != column ? "" : sortDescending ? " ▼" : " ▲";
+
+    private string? AriaSort(string column) => sortColumn != column ? null : sortDescending ? "descending" : "ascending";
+
+    private bool Filtered => !string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(sourceFilter);
 
     private async Task GoToAsync(int index)
     {

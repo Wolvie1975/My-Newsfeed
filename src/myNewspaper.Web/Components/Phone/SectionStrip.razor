@@ -1,0 +1,25 @@
+@* Section dropdown under the phone header (Concept F): Home, News, Sports, Entertainment, Tech, Where to watch, YouTube. *@
+<nav class="mx-strip" aria-label="Sections">
+    <form class="mx-strip__form" method="get" action="navigate">
+        <label class="sr-only" for="phone-section-select">Section</label>
+        <select id="phone-section-select" name="to" required onchange="this.form.requestSubmit()">
+            @if (ActiveSection is null)
+            {
+                <option value="" selected disabled>Jump to section…</option>
+            }
+            <option value="/" selected="@(ActiveSection == "home")">Home</option>
+            <option value="/news" selected="@(ActiveSection == "news")">News</option>
+            <option value="/sports" selected="@(ActiveSection == "sports")">Sports</option>
+            <option value="/entertainment" selected="@(ActiveSection == "entertainment")">Entertainment</option>
+            <option value="/tech" selected="@(ActiveSection == "tech")">Tech</option>
+            <option value="/watch" selected="@(ActiveSection == "watch")">Where to watch</option>
+            <option value="/videos" selected="@(ActiveSection == "videos")">YouTube</option>
+        </select>
+        <noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript>
+    </form>
+</nav>
+
+@code {
+    [Parameter] public string? ActiveSection { get; set; }
+    [Parameter] public bool Exact { get; set; }
+}

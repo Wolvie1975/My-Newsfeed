@@ -8,21 +8,8 @@ const shots = lib.screenshots('wide-screens');
 (async () => {
     fs.mkdirSync(shots, { recursive: true });
     const browser = await chromium.launch();
-    const profiles = (await fetch(base + '/editions')).status !== 404;
-    const password = lib.adminPassword;
-    let admin,
-        storageState = process.env.STORAGE_STATE;
+    const storageState = process.env.STORAGE_STATE;
     try {
-        if (profiles && !storageState) {
-            assert(password, 'ADMIN_PASSWORD is required to create and remove a disposable reader profile');
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'Phone', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, {
-                path: '/news/all',
-                waitUntil: 'domcontentloaded',
-            });
-        }
-
         const context = await browser.newContext({ storageState });
         const page = await context.newPage();
         for (const width of lib.widths([320, 390, 430, 768, 1024, 1280, 1440, 1920, 2560, 3200, 3840])) {
@@ -31,19 +18,6 @@ const shots = lib.screenshots('wide-screens');
                 await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
                 for (const route of ['/', '/news', '/sports', '/entertainment', '/news/all', '/videos']) {
                     await page.goto(base + route, { waitUntil: 'networkidle' });
-                    if (profiles && (await page.evaluate(() => document.documentElement.dataset.theme)) !== theme) {
-                        const saved = page.waitForResponse(
-                            (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-                        );
-                        await page.evaluate((t) => window.myNewspaperPrefs.setItem('theme', t), theme);
-                        assert.equal((await saved).status(), 200);
-                        await page.reload({ waitUntil: 'networkidle' });
-                    }
-
-                    assert(
-                        !page.url().includes('/profiles'),
-                        'Open a disposable reader profile or use a profiles-disabled preview',
-                    );
                     await page.evaluate(() => document.fonts.ready);
                     const geometry = await page.evaluate(() => {
                         const columns = (selector) => {
@@ -166,15 +140,8 @@ const shots = lib.screenshots('wide-screens');
         await page.setViewportSize({ width: 2560, height: 1440 });
         for (const scheme of ['monochrome', 'cardinals']) {
             await page.goto(base + '/', { waitUntil: 'networkidle' });
-            if (profiles) {
-                const saved = page.waitForResponse(
-                    (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-                );
-                await page.evaluate((s) => window.myNewspaperPrefs.setItem('mynewsfeed-color-scheme', s), scheme);
-                assert.equal((await saved).status(), 200);
-            } else {
-                await page.evaluate((s) => localStorage.setItem('mynewsfeed-color-scheme', s), scheme);
-            }
+            await page.evaluate((s) => localStorage.setItem('mynewsfeed-color-scheme', s), scheme);
+
             await page.reload({ waitUntil: 'networkidle' });
             assert.equal(await page.evaluate(() => document.documentElement.dataset.colorScheme), scheme);
             assert(
@@ -186,11 +153,7 @@ const shots = lib.screenshots('wide-screens');
         console.log('PASS wide secondary pages, extra schemes and all requested widths');
         await context.close();
     } finally {
-        try {
-            await lib.deleteProfiles();
-        } finally {
-            await browser.close();
-        }
+        await browser.close();
     }
 })().catch((e) => {
     console.error(e);

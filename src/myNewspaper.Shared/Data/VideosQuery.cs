@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using myNewspaper.Shared.Data.Models;
-using myNewspaper.Shared.Profiles;
 
 namespace myNewspaper.Shared.Data;
 
@@ -58,9 +57,9 @@ public static class VideosQuery
     /// The YouTube category tabs: categories with at least one video, alphabetically, then "Other" when some videos
     /// have no category (a channel the scraper added but nobody has categorized yet). Never an empty tab.
     /// </summary>
-    public static async Task<IReadOnlyList<VideoCategory>> GetCategoriesAsync(WebScraperContext db, Viewer viewer, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<VideoCategory>> GetCategoriesAsync(WebScraperContext db, CancellationToken ct = default)
     {
-        var visible = FollowQuery.Videos(db, viewer);
+        var visible = db.YouTubeVideos.AsNoTracking();
         var names = await db.YoutubeCategories.AsNoTracking()
             .Where(c => c.YoutubeVideoFeeds.Any(f => visible.Any(v => v.YoutubeVideoFeedId == f.Id)))
             .Select(c => c.CategoryName)
@@ -74,11 +73,11 @@ public static class VideosQuery
         return list;
     }
 
-    /// <summary>Today's counts across the viewer's followed channels, independent of listing filters.</summary>
+    /// <summary>Today's counts across every channel, independent of listing filters.</summary>
     public static async Task<IReadOnlyDictionary<string, int>> GetCategoryCountsAsync(
-        WebScraperContext db, Viewer viewer, DateTime startUtc, DateTime endUtc, CancellationToken ct = default)
+        WebScraperContext db, DateTime startUtc, DateTime endUtc, CancellationToken ct = default)
     {
-        var rows = await FollowQuery.Videos(db, viewer)
+        var rows = await db.YouTubeVideos.AsNoTracking()
             .Where(v => v.PublishedAt >= startUtc && v.PublishedAt < endUtc)
             .GroupBy(v => v.YoutubeVideoFeed != null && v.YoutubeVideoFeed.YoutubeCategory != null
                 ? v.YoutubeVideoFeed.YoutubeCategory.CategoryName : null)
@@ -113,14 +112,14 @@ public static class VideosQuery
 
     /// <summary>The channels that have videos (optionally in one or more category tabs), alphabetically by their displayed name.</summary>
     public static Task<IReadOnlyList<VideoChannel>> GetChannelsAsync(
-        WebScraperContext db, Viewer viewer, VideoCategory? category = null, CancellationToken ct = default) =>
-        GetChannelsAsync(db, viewer, category is null ? null : [category], ct);
+        WebScraperContext db, VideoCategory? category = null, CancellationToken ct = default) =>
+        GetChannelsAsync(db, category is null ? null : [category], ct);
 
     /// <summary>The channels that have videos in any of <paramref name="categories"/>, alphabetically by their displayed name.</summary>
     public static async Task<IReadOnlyList<VideoChannel>> GetChannelsAsync(
-        WebScraperContext db, Viewer viewer, IReadOnlyList<VideoCategory>? categories, CancellationToken ct = default)
+        WebScraperContext db, IReadOnlyList<VideoCategory>? categories, CancellationToken ct = default)
     {
-        var rows = await InCategories(FollowQuery.Videos(db, viewer), categories)
+        var rows = await InCategories(db.YouTubeVideos.AsNoTracking(), categories)
             .GroupBy(v => v.ChannelId)
             .Select(g => new
             {
@@ -142,17 +141,16 @@ public static class VideosQuery
 
     /// <summary>Newest first. Filters by category tab, channel id and a search over the title and channel name.</summary>
     public static Task<VideosPage> GetVideosAsync(
-        WebScraperContext db, Viewer viewer, string? channelId, string? search, int limit = Limit, int offset = 0,
+        WebScraperContext db, string? channelId, string? search, int limit = Limit, int offset = 0,
         VideoCategory? category = null, CancellationToken ct = default) =>
-        GetVideosAsync(db, viewer, channelId, search, limit, offset, category is null ? null : [category], ct);
+        GetVideosAsync(db, channelId, search, limit, offset, category is null ? null : [category], ct);
 
     /// <summary>Newest first. Filters by one or more category tabs, channel id and a search over the title and channel name.</summary>
     public static async Task<VideosPage> GetVideosAsync(
-        WebScraperContext db, Viewer viewer, string? channelId, string? search, int limit, int offset,
+        WebScraperContext db, string? channelId, string? search, int limit, int offset,
         IReadOnlyList<VideoCategory>? categories, CancellationToken ct = default)
     {
-        // The follow filter comes first, so an unfollowed channel ID or search looks exactly like an unknown one.
-        var query = InCategories(FollowQuery.Videos(db, viewer), categories);
+        var query = InCategories(db.YouTubeVideos.AsNoTracking(), categories);
 
         if (!string.IsNullOrWhiteSpace(channelId))
         {
@@ -197,10 +195,10 @@ public static class VideosQuery
     }
 
     /// <summary>Rotate up to ten channels when video collection advances to another UTC hour.</summary>
-    public static async Task<IReadOnlyList<VideoItem>> GetHomeVideosAsync(WebScraperContext db, Viewer viewer, int take = 10, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<VideoItem>> GetHomeVideosAsync(WebScraperContext db, int take = 10, CancellationToken ct = default)
     {
         var updated = await GetLastUpdatedAsync(db, ct);
-        var candidates = await GetLatestPerChannelAsync(db, viewer, ct);
+        var candidates = await GetLatestPerChannelAsync(db, ct);
         return SelectHomeVideos(candidates, updated ?? DateTime.UnixEpoch, take);
     }
 
@@ -222,9 +220,9 @@ public static class VideosQuery
     }
 
     /// <summary>Each channel's newest video, newest first: one row per channel, for the home page.</summary>
-    public static async Task<IReadOnlyList<VideoItem>> GetLatestPerChannelAsync(WebScraperContext db, Viewer viewer, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<VideoItem>> GetLatestPerChannelAsync(WebScraperContext db, CancellationToken ct = default)
     {
-        var visible = FollowQuery.Videos(db, viewer);
+        var visible = db.YouTubeVideos.AsNoTracking();
         var rows = await visible
             .Where(v => v.PublishedAt == visible.Where(o => o.ChannelId == v.ChannelId).Max(o => o.PublishedAt))
             .Select(v => new

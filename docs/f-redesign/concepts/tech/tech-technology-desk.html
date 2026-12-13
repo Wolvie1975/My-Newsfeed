@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept F · Technology desk</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<style>
+body{margin:0}
+a{color:#5b21b6}a:hover{color:#4c1d95}
+.band{display:grid;grid-template-columns:36px minmax(0,1fr)}
+.spine{display:flex;flex-direction:column;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;border:3px solid #f4f6fa;box-sizing:content-box;flex:none}
+.line{flex:1;width:2px;background:#cfd6e2}
+.bh{margin:0;font-family:Newsreader,Georgia,serif;font-size:28px;font-weight:600;color:#141b2b;line-height:1}
+.sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4b5563;margin:2px 0 8px}
+.rh{display:flex;align-items:baseline;gap:8px;padding:8px 16px 0 0;font-size:15px;font-weight:700;color:#141b2b}
+.cnt{font-size:12px;font-weight:700;color:#4b5563;background:#e3e8f0;border-radius:999px;padding:2px 8px}
+.all{margin-left:auto;font-size:13px;font-weight:600;text-decoration:none}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:8px 0 6px;scrollbar-width:none}
+.card{flex:none;background:#fff;border-radius:12px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:1.35;color:#141b2b}
+.meta{font-size:12px;color:#4b5563}
+.tr{display:flex;gap:6px;font-size:13px;padding:4px 0;border-top:1px solid #e5e8ef;font-variant-numeric:tabular-nums}
+.rowl{display:flex;gap:10px;align-items:flex-start;padding:10px 16px 10px 0;border-top:1px solid #e5e8ef;font-size:15px;line-height:1.35;color:#141b2b}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;border:1px solid #c5ccd8;background:#fff;color:#141b2b}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#141b2b}
+.fld input,.fld select{height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 12px;font-size:15px;background:#fff}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:2050px;box-sizing:border-box;background:#f4f6fa;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;overflow:hidden">
+  <header style="background:#5b21b6;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;height:64px;box-sizing:border-box">
+    <span style="flex:1;font-family:Newsreader,Georgia,serif;font-size:26px;font-weight:600">Tech</span>
+    <label for="tech-page" style="position:absolute;left:-9999px">Section</label>
+    <select id="tech-page" style="height:40px;border-radius:10px;border:0;padding:0 10px;font-size:14px;background:#ddd6fe;color:#141b2b"><option>Tech home</option><option>All headlines</option><option selected="">Technology</option><option>Video Games</option><option>Linux</option><option>Videos</option></select>
+    <button type="button" aria-label="Menu" style="color:#fff;background:none;border:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+  </header>
+  <nav aria-label="Sections" style="background:#4c1d95;display:flex;gap:4px;padding:0 8px;overflow:hidden">
+    <a href="#" style="color:#ddd6fe;font-size:14px;padding:12px 10px;text-decoration:none">Home</a><a href="#" style="color:#ddd6fe;font-size:14px;padding:12px 10px;text-decoration:none">News</a><a href="#" style="color:#ddd6fe;font-size:14px;padding:12px 10px;text-decoration:none">Sports</a><a href="#" style="color:#ddd6fe;font-size:14px;padding:12px 10px;text-decoration:none">Entertainment</a><a href="#" style="color:#fff;font-size:14px;font-weight:700;padding:12px 10px;text-decoration:none;border-bottom:3px solid #ffffff">Tech</a>
+  </nav>
+
+  <section style="padding:18px 16px 4px;display:flex;flex-direction:column;gap:6px">
+    <span class="sub" style="margin:0">Tech desk</span>
+    <h1 style="margin:0;font-family:Newsreader,Georgia,serif;font-size:32px;font-weight:600;color:#141b2b;line-height:1.1">Technology</h1>
+    <div style="display:flex;gap:8px;padding-top:6px"><span style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"><label for="f-tech-technology-topic" class="meta" style="font-weight:700">Topic</label><select id="f-tech-technology-topic" style="height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 10px;font-size:15px;background:#fff;color:#141b2b"><option>All topics</option><option>AI</option><option>Hardware</option><option>Security</option><option>Apps</option></select></span></div><span class="meta">Topics match words in the headline · updated 10:58 AM</span>
+  </section>
+  <div style="padding:14px 0 28px 4px;display:flex;flex-direction:column">
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#1d4ed8"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Now</h2>
+        <div class="sub">Saturday, 11:00 AM</div>
+        <article style="margin-right:16px;background:#141b2b;color:#fff;border-radius:14px;overflow:hidden">
+          <div style="height:130px;background:#33285a;display:flex;align-items:flex-end;padding:8px 12px;box-sizing:border-box;font-size:11px;color:#c7d2e3">Story photo</div>
+          <div style="padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#93c5fd">Hardware · 3 hr</span>
+            <span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.25;font-weight:600">Chipmaker unveils a new laptop line with all-day battery</span>
+            <span style="font-size:12px;color:#c7d2e3">Ars Technica</span>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#5b21b6"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Today</h2>
+        <div class="sub">Latest</div>
+        <div class="rowl"><span style="flex:1"><span class="meta" style="font-weight:700;color:#b0001e">Security</span><br>Browser patches an actively exploited bug<br><span class="meta">BleepingComputer · 1 hr</span></span><button type="button" aria-label="Save" style="flex:none;width:44px;height:44px;margin:-10px -6px 0 0;border:0;background:none;color:#4b5563;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"></path></svg></button></div>
+        <div class="rowl"><span style="flex:1"><span class="meta" style="font-weight:700;color:#1d4ed8">Apps</span><br>Browser adds tab group sync<br><span class="meta">The Verge · 6 hr</span></span><button type="button" aria-label="Save" style="flex:none;width:44px;height:44px;margin:-10px -6px 0 0;border:0;background:none;color:#4b5563;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"></path></svg></button></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#475569"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Yesterday</h2>
+        <div class="sub">Friday, Dec 11</div>
+        <div class="rowl"><span style="flex:1"><span class="meta" style="font-weight:700;color:#5b21b6">AI</span><br>Open model release tops coding benchmarks<br><span class="meta">Ars Technica · Fri</span></span><button type="button" aria-label="Save" style="flex:none;width:44px;height:44px;margin:-10px -6px 0 0;border:0;background:none;color:#4b5563;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"></path></svg></button></div>
+        <div class="rowl"><span style="flex:1"><span class="meta" style="font-weight:700;color:#b45309">Hardware</span><br>Router makers ship Wi-Fi 8 previews<br><span class="meta">Tom’s Hardware · Fri</span></span><button type="button" aria-label="Save" style="flex:none;width:44px;height:44px;margin:-10px -6px 0 0;border:0;background:none;color:#4b5563;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"></path></svg></button></div>
+        <div style="padding:10px 16px 0 0"><a class="btn" href="#">More Technology stories</a></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#0f766e"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">How-to</h2>
+        <div class="sub">How-to and guides</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#0f766e;align-self:center"></span>How-to &amp; guides<span class="cnt">5</span><a class="all" href="#">All →</a></div>
+        <div class="rail"><div class="card" style="width:200px"><span class="meta" style="font-weight:700;color:#0f766e">Guide</span><span style="font-weight:600">Set up a passkey on every device</span><span class="meta">The Verge</span></div><div class="card" style="width:200px"><span class="meta" style="font-weight:700;color:#0f766e">How-to</span><span style="font-weight:600">Move your photos off the cloud</span><span class="meta">Wired</span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#1d4ed8"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Developers</h2>
+        <div class="sub">What developers are reading</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#1d4ed8;align-self:center"></span>Dev reading<span class="cnt">6</span><a class="all" href="#">All →</a></div>
+        <div class="rail"><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#1d4ed8">Rust blog</span><span style="font-weight:600">Rust 1.92 stabilizes async closures</span><span class="meta"></span></div><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#1d4ed8">.NET blog</span><span style="font-weight:600">.NET 11 preview 1</span><span class="meta"></span></div><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#1d4ed8">Qt blog</span><span style="font-weight:600">Qt 6.11 Wayland features</span><span class="meta"></span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#475569"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Also in Tech</h2>
+        <div class="sub">From the other desks</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#475569;align-self:center"></span>Also in Tech<span class="cnt">4</span><a class="all" href="#">All →</a></div>
+        <div class="rail"><div class="card" style="width:170px"><span class="meta" style="font-weight:700;color:#475569">Linux</span><span style="font-weight:600">Fedora 45 beta lands</span><span class="meta">Phoronix</span></div><div class="card" style="width:170px"><span class="meta" style="font-weight:700;color:#475569">Games</span><span style="font-weight:600">Steam Deck update</span><span class="meta">The Verge</span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#475569"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Sources</h2>
+        <div class="sub">By source</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#475569;align-self:center"></span>By source<span class="cnt">9</span></div>
+        <div class="rail"><div class="card" style="width:120px"><span class="meta" style="font-weight:700;color:#475569">Phoronix</span><span style="font-weight:600">14 stories</span><span class="meta">this week</span></div><div class="card" style="width:120px"><span class="meta" style="font-weight:700;color:#475569">LWN</span><span style="font-weight:600">9 stories</span><span class="meta">this week</span></div><div class="card" style="width:120px"><span class="meta" style="font-weight:700;color:#475569">The Verge</span><span style="font-weight:600">7 stories</span><span class="meta">this week</span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

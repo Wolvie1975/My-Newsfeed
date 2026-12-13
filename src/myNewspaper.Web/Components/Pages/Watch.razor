@@ -29,21 +29,23 @@ else if(Selected.Length>0){<span class="updated">@Selected.Length @(Selected.Len
 @if(!Searching&&Media=="tv"){<p class="updated watch-controls-note">Active and upcoming series. Find ended shows with title search.</p>}
 </section>
 </div>
-<div class="mx-phone tab-phone" data-phone-watch-ribbon>
-<PhoneRibbon Title="Where to watch" Section="watch" Kicker="@($"Movies & TV · {Selected.Length} services chosen")">
-<Extra>
-<form method="get" action="watch" class="mx-ribbon__search" role="search">
-<label for="watch-query-m">Movie or TV title</label><div><input id="watch-query-m" name="q" value="@WatchCatalog.Term(Q)" maxlength="120" placeholder="Movie or TV show…" type="search" /><button type="submit">Search</button></div>
-<input type="hidden" name="kind" value="@Media" /><input type="hidden" name="services" value="@Selection" />
-</form>
-</Extra>
-<ChildContent>
-<form method="get" action="watch" class="mx-ribbon__field"><label for="watch-browse-m">Browse</label>
+<SectionContent SectionName="phone-header-control">
+<div class="mx-hctl">
+<form method="get" action="watch">
+<label class="sr-only" for="watch-browse-m">Browse</label>
 <select id="watch-browse-m" name="kind" onchange="this.form.requestSubmit()"><option value="featured" selected="@(Media=="featured")">Featured</option><option value="movie" selected="@(Media=="movie")">Movies</option><option value="tv" selected="@(Media=="tv")">TV shows</option></select>
 <input type="hidden" name="services" value="@Selection" /><noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript>
 </form>
-</ChildContent>
-</PhoneRibbon>
+</div>
+</SectionContent>
+<div class="mx-phone tab-phone" data-phone-watch-ribbon>
+<PageRibbon Title="Where to watch" Kicker="@($"Movies & TV · {Selected.Length} services chosen")">
+<form method="get" action="watch" role="search">
+<label class="sr-only" for="watch-query-m">Movie or TV title</label>
+<input id="watch-query-m" name="q" value="@WatchCatalog.Term(Q)" maxlength="120" placeholder="Movie or TV show…" type="search" />
+<input type="hidden" name="kind" value="@Media" /><input type="hidden" name="services" value="@Selection" />
+</form>
+</PageRibbon>
 @if(!Featured){<nav class="mx-watch-options" aria-label="Services shown on phone"><a href="settings#my-services">@(Selected.Length>0?"Manage services":"Choose your services") →</a>@if(Selected.Length>0&&!Searching){<a href="@Url(Media,1,!OnlyMine)">@(OnlyMine?"Show all services":"Show my services only") →</a>}</nav>}
 @if(!Searching&&Media=="tv"){<p class="mx-note">Active and upcoming series. Find ended shows with title search.</p>}
 </div>

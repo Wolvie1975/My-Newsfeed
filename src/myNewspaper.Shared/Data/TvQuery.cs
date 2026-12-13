@@ -1,7 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using myNewspaper.Shared.Data.Models;
-using myNewspaper.Shared.Profiles;
 
 namespace myNewspaper.Shared.Data;
 
@@ -13,16 +12,16 @@ public sealed record TvSchedule(IReadOnlyList<TvEpisodeItem> Items, int Total, I
 
 public static class TvQuery
 {
-    /// <summary>TVmaze ids of the enabled tracked series (the shared list used while profiles are off).</summary>
+    /// <summary>TVmaze ids of the enabled tracked series.</summary>
     public static async Task<IReadOnlyList<int>> TrackedShowIdsAsync(WebScraperContext db, CancellationToken ct = default) =>
         await db.TvTrackedSeries.AsNoTracking().Where(t => t.Enabled).Select(t => t.TvmazeShowId).ToListAsync(ct);
 
-    public static async Task<TvSchedule> GetAsync(WebScraperContext db, Viewer viewer, FeedDates dates, DateOnly start, int? show, int days = 7, string? search = null, CancellationToken ct = default)
+    public static async Task<TvSchedule> GetAsync(WebScraperContext db, FeedDates dates, DateOnly start, int? show, int days = 7, string? search = null, CancellationToken ct = default)
     {
         var end = start.AddDays(days);
         var window = new ResultsWindow(ResultsWindow.ForDay(start, dates.Zone).StartUtc, ResultsWindow.ForDay(end, dates.Zone).StartUtc);
-        // The follow filter comes first, so an unfollowed show ID or search looks exactly like an unknown one.
-        var enabled = FollowQuery.TrackedSeries(db, viewer);
+        // Only enabled series; a disabled show ID or search looks exactly like an unknown one.
+        var enabled = db.TvTrackedSeries.AsNoTracking().Where(t => t.Enabled);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = QueryText.Term(search);
@@ -67,8 +66,8 @@ public static class TvQuery
         return new(items, count, shows, unannounced, await enabled.MaxAsync(t => t.LastSuccessAt, ct));
     }
 
-    public static async Task<IReadOnlyList<TvEpisodeItem>> GetOnDateAsync(WebScraperContext db, Viewer viewer, FeedDates dates, DateOnly day, CancellationToken ct = default) =>
-        (await GetAsync(db, viewer, dates, day, null, days: 1, ct: ct)).Items;
+    public static async Task<IReadOnlyList<TvEpisodeItem>> GetOnDateAsync(WebScraperContext db, FeedDates dates, DateOnly day, CancellationToken ct = default) =>
+        (await GetAsync(db, dates, day, null, days: 1, ct: ct)).Items;
 
     public static async Task FollowAsync(WebScraperContext db, int providerId, string title, CancellationToken ct = default)
     {

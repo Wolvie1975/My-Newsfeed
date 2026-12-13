@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.DataProtection;
 using myNewspaper.Shared.Data;
 using myNewspaper.Shared.Hosting;
-using myNewspaper.Shared.Profiles;
 using myNewspaper.Shared.Requests;
 using myNewspaper.Shared.Saved;
 using myNewspaper.Shared.Scores;
@@ -12,7 +11,7 @@ using myNewspaper.Web.Saved;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Shared with the admin host: database, clock, display dates, profiles' PIN hashing, site links, the request checker,
+// Shared with the admin host: database, clock, display dates, site links, the request checker,
 // Where to watch, ESPN results, TVmaze and forwarded headers.
 builder.Services.AddMyNewspaperCore(builder.Configuration, CoreHostLabels.Public);
 
@@ -42,16 +41,10 @@ if (!string.IsNullOrEmpty(keysPath))
         .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 }
 
-// Household profiles stay off (Profiles:Enabled = false) until switch-on; see new development/profiles-handoff.md.
-builder.Services.AddScoped<ProfileContext>();
-builder.Services.AddSingleton<ProfileCookies>();
 builder.Services.AddSingleton<RequestBacklog>();
-// The request checker fills in details for the admin; the rollout turns new household channels on for everyone.
+// The request checker fills in details for the admin.
 if (builder.Configuration.GetValue("BackgroundJobs:Enabled", true))
     builder.Services.AddHostedService<RequestCheckerService>();
-builder.Services.AddSingleton<ChannelRolloutService>();
-if (builder.Configuration.GetValue("BackgroundJobs:Enabled", true))
-    builder.Services.AddHostedService(sp => sp.GetRequiredService<ChannelRolloutService>());
 
 // A background sync stores followed leagues' and teams' games from ESPN; pages only read the database.
 builder.Services.AddHostedService<LeaguePhaseService>();
@@ -82,14 +75,11 @@ app.Use(async (context, next) =>
     context.Response.Redirect(context.Request.PathBase + to + context.Request.QueryString, permanent: true);
 });
 
-// After routing (which WebApplication adds first) and authentication, so it can read endpoint metadata.
-app.UseProfileGate();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapSharedArticles();
 app.MapPublicEndpoints();
-app.MapProfiles();
 app.MapMe();
 app.MapFeed();
 

@@ -1,5 +1,7 @@
 # Profiles handoff
 
+**Withdrawn December 12, 2026.** Profiles were removed in the F redesign; see `docs/f-redesign/build.md`. Kept as history only.
+
 Written October 27, 2026 (America/Chicago) against `develop` @ `3e5ba34`. These are design decisions and an
 implementation plan, not recorded observations; verify current repository state before changing anything.
 

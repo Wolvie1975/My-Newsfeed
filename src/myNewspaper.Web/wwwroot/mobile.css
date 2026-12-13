@@ -868,11 +868,23 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin: 0;
+    margin: 16px 0 4px;
 }
 .mx-ribbon__search > div {
     display: flex;
     gap: 8px;
+}
+.pub .mx-ribbon__search input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
 }
 .pub .mx-ribbon__search button {
     flex: none;
@@ -2253,4 +2265,523 @@ span.mx-stepper__btn {
     text-align: right;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+/* =====================================================================================================================
+   Concept F (docs/f-redesign/build.md, Phase 3; concepts in docs/f-redesign/concepts/). Phone pages are ordered by time
+   down a spine on the left (.mx-band), and each desktop section is a sideways rail of cards (.mx-rail) inside its band.
+   The header carries the section's name and the page's dropdown (.mx-htitle, .mx-hctl), and the section strip
+   (.mx-strip) sits under it. Below 1024px only, like the rest of this file.
+   ===================================================================================================================== */
+
+/* The root carries the section too (PublicLayout sets data-section on .pub), so the header and strip can use --sec. */
+.pub:is(
+    [data-section='news'],
+    [data-section='sports'],
+    [data-section='entertainment'],
+    [data-section='tech'],
+    [data-section='watch'],
+    [data-section='tools']
+) {
+    --mx-strip-bg: color-mix(in srgb, var(--sec) 82%, #000000);
+}
+.pub[data-section='news'] {
+    --sec: #1d4ed8;
+    --sec-kicker: #dbeafe;
+    --sec-glow: #3b82f6;
+    --sec-kicker-dark: #93c5fd;
+}
+.pub[data-section='sports'] {
+    --sec: #166534;
+    --sec-kicker: #bbf7d0;
+    --sec-glow: #22c55e;
+    --sec-kicker-dark: #86efac;
+}
+.pub[data-section='entertainment'] {
+    --sec: #be185d;
+    --sec-kicker: #fce7f3;
+    --sec-glow: #ec4899;
+    --sec-kicker-dark: #f9a8d4;
+}
+.pub[data-section='tech'] {
+    --sec: #5b21b6;
+    --sec-kicker: #ddd6fe;
+    --sec-glow: #7c3aed;
+    --sec-kicker-dark: #c4b5fd;
+}
+.pub[data-section='watch'] {
+    --sec: #b45309;
+    --sec-kicker: #fef3c7;
+    --sec-glow: #f59e0b;
+    --sec-kicker-dark: #fde68a;
+}
+.pub[data-section='tools'] {
+    --sec: #475569;
+    --sec-kicker: #e2e8f0;
+    --sec-glow: #94a3b8;
+    --sec-kicker-dark: #cbd5e1;
+}
+
+.mx-strip,
+.mx-htitle,
+.mx-hctl,
+.mx-page,
+.mx-spine {
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    /* ---------- Header: the section's name and the page's dropdown (the default scheme takes the section color) ---------- */
+    :root:is([data-color-scheme='ribbon'], :not([data-color-scheme])):is([data-theme], :not([data-theme]))
+        .pub:is(
+            [data-section='news'],
+            [data-section='sports'],
+            [data-section='entertainment'],
+            [data-section='tech'],
+            [data-section='watch'],
+            [data-section='tools']
+        )
+        .site-header {
+        background: var(--sec);
+    }
+    :root:is([data-color-scheme='ribbon'], :not([data-color-scheme]))[data-theme='dark']
+        .pub:is(
+            [data-section='news'],
+            [data-section='sports'],
+            [data-section='entertainment'],
+            [data-section='tech'],
+            [data-section='watch'],
+            [data-section='tools']
+        )
+        .site-header {
+        background: color-mix(in srgb, var(--sec-glow) 32%, var(--surface));
+    }
+    .pub .site-header:has(.mx-htitle) {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+        height: 64px;
+        min-height: 64px;
+        padding: 0 8px 0 12px;
+    }
+    .pub .mx-htitle {
+        display: block;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        font-family: var(--mx-serif);
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1.1;
+        color: #ffffff;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .pub .mx-htitle--long {
+        font-size: 22px;
+    }
+    .pub .mx-hctl {
+        display: block;
+        flex: none;
+        max-width: 150px;
+    }
+    .pub .mx-hctl :is(.section-nav, form, .catselect, .section-select) {
+        margin: 0;
+        padding: 0;
+    }
+    .pub .mx-hctl select {
+        width: 100%;
+        height: 44px;
+        min-height: 44px;
+        padding: 0 28px 0 10px;
+        border: 0;
+        border-radius: 10px;
+        background-color: var(--sec-kicker, #dbeafe);
+        color: #141b2b;
+        font: inherit;
+        font-size: 14px;
+    }
+    /* With a section title in the bar, the clock and quick actions give way (Saved and the theme stay in the Menu). */
+    :root:is([data-color-scheme], :not([data-color-scheme])):is([data-theme], :not([data-theme]))
+        .pub
+        .site-header:has(.mx-htitle)
+        :is(.header-clock, .header-search-link, .saved-link, .theme-toggle, .scheme-toggle) {
+        display: none;
+    }
+
+    /* ---------- Section strip under the header ---------- */
+    .pub .mx-strip {
+        display: block;
+        padding: 6px 12px 10px;
+        background: var(--sec, #00479f);
+    }
+    :root[data-theme='dark'] .pub .mx-strip {
+        background: var(--surface-2, #1b2436);
+    }
+    .pub .mx-strip__form {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+    }
+    .pub .mx-strip select {
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 700;
+    }
+    .pub .mx-strip select option {
+        background: var(--surface, #ffffff);
+        color: var(--text, #111827);
+    }
+    :root[data-theme='dark'] .pub .mx-strip select {
+        border-color: var(--border, #2b384e);
+        background: var(--surface, #111827);
+        color: var(--text, #f8fafc);
+    }
+    .pub .mx-strip select:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 2px;
+    }
+
+    /* ---------- Page ribbon on sub pages: kicker, title, the page's own controls ---------- */
+    .pub .mx-page {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 18px 16px 4px;
+    }
+    .pub .mx-page__kicker,
+    .pub .mx-band__when {
+        color: var(--text-2);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .pub .mx-page__title {
+        margin: 0;
+        color: var(--text);
+        font-family: var(--mx-serif);
+        font-size: 32px;
+        font-weight: 600;
+        line-height: 1.1;
+    }
+    .pub .mx-page__controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 6px;
+    }
+    .pub .mx-page__controls > * {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+    .pub .mx-page__controls :is(select, input) {
+        width: 100%;
+        min-height: 44px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background-color: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 15px;
+    }
+
+    /* ---------- The spine and its bands ---------- */
+    .pub .mx-spine {
+        display: flex;
+        flex-direction: column;
+        padding: 18px 0 28px 4px;
+    }
+    .pub .mx-band {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr);
+    }
+    .pub .mx-band__rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .pub .mx-band__dot {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        border: 3px solid var(--bg);
+        border-radius: 50%;
+        background: var(--mx-band-color, var(--accent));
+    }
+    .pub .mx-band__line {
+        flex: 1;
+        width: 2px;
+        background: var(--border);
+    }
+    .pub .mx-band:last-child .mx-band__line {
+        display: none;
+    }
+    .pub .mx-band__body {
+        min-width: 0;
+        padding: 0 0 20px 6px;
+    }
+    .pub .mx-band__title {
+        margin: 0;
+        color: var(--text);
+        font-family: var(--mx-serif);
+        font-size: 28px;
+        font-weight: 600;
+        line-height: 1;
+    }
+    .pub .mx-band__when {
+        display: block;
+        margin: 2px 0 8px;
+    }
+    /* Blocks inside a band keep 16px clear of the right edge; rails run to it. */
+    .pub .mx-block .mx-weather-glance,
+    .pub .mx-block .mx-weather-glance__name,
+    .pub .mx-block .mx-weather-glance__summary {
+        color: #dbeafe;
+    }
+    .pub .mx-block .mx-weather-glance__temp {
+        color: #ffffff;
+    }
+    .pub .mx-band__body > :not(.mx-rail) {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+        margin-right: 16px;
+    }
+    .pub .td-tracker-list__row,
+    .pub .td-tracker-list__left {
+        min-width: 0;
+    }
+
+    /* ---------- Rails ---------- */
+    .pub .mx-rail__head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 8px 16px 0 0;
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 700;
+    }
+    .pub .mx-rail__dot {
+        flex: none;
+        align-self: center;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--mx-rail-color, var(--accent));
+    }
+    .pub .mx-rail__count {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--text) 8%, var(--surface));
+        color: var(--text-2);
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .pub .mx-rail__all {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin: -12px 0;
+        margin-left: auto;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .pub .mx-rail__list {
+        display: flex;
+        gap: 10px;
+        margin: 0;
+        padding: 8px 6px 6px 0;
+        overflow-x: auto;
+        list-style: none;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+    .pub .mx-rail__list:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+    .pub .mx-rail__list > li {
+        display: flex;
+        flex: none;
+        scroll-snap-align: start;
+    }
+
+    /* ---------- Cards ---------- */
+    .pub .mx-card {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        width: 150px;
+        box-sizing: border-box;
+        padding: 12px;
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.35;
+        text-decoration: none;
+    }
+    .pub .mx-card--w120 {
+        width: 120px;
+    }
+    .pub .mx-card--w190 {
+        width: 190px;
+    }
+    .pub .mx-card--w220 {
+        width: 220px;
+    }
+    .pub .mx-card--w240 {
+        width: 240px;
+    }
+    .pub .mx-card__pic {
+        display: block;
+        width: 100%;
+        height: 64px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--text) 10%, var(--surface));
+        object-fit: cover;
+    }
+    .pub .mx-card--poster .mx-card__pic {
+        height: auto;
+        aspect-ratio: 2 / 3;
+    }
+    .pub .mx-card__kicker {
+        color: var(--mx-rail-color, var(--text-2));
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .pub .mx-card__title {
+        font-weight: 600;
+    }
+    .pub .mx-card__meta {
+        color: var(--text-2);
+        font-size: 12px;
+    }
+    .pub .mx-card__team {
+        display: flex;
+        font-variant-numeric: tabular-nums;
+    }
+    .pub .mx-card__team b {
+        margin-left: auto;
+    }
+    .pub .mx-card__rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+    }
+    .pub .mx-card__rows li {
+        display: flex;
+        gap: 6px;
+        padding: 4px 0;
+        border-top: 1px solid var(--border);
+    }
+
+    /* ---------- Rows inside a band (feeds, results, episodes, saved items) ---------- */
+    .pub .mx-rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .pub .mx-rows > li {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 10px 0;
+        border-top: 1px solid var(--border);
+        color: var(--text);
+        font-size: 15px;
+        line-height: 1.35;
+    }
+    .pub .mx-rows__main {
+        flex: 1;
+        min-width: 0;
+    }
+    .pub .mx-rows__kicker {
+        display: block;
+        color: var(--mx-row-color, var(--text-2));
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .pub .mx-rows__meta {
+        display: block;
+        color: var(--text-2);
+        font-size: 12px;
+    }
+    .pub .mx-rows__time {
+        flex: none;
+        width: 62px;
+        color: var(--text-2);
+        font-size: 12px;
+        line-height: 1.3;
+    }
+    .pub .mx-rows__more {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-top: 10px;
+        padding: 0 16px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    /* ---------- Tables inside a band (standings, Top 25, box score, F1) ---------- */
+    .pub .mx-band-table {
+        overflow-x: auto;
+        padding: 6px 12px 8px;
+        border-radius: 12px;
+        background: var(--surface);
+    }
+    .pub .mx-band-table table {
+        width: 100%;
+        border-collapse: collapse;
+        color: var(--text);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+    }
+    .pub .mx-band-table th {
+        padding: 6px 4px;
+        border-bottom: 1px solid var(--border);
+        color: var(--text-2);
+        font-size: 12px;
+        text-align: right;
+    }
+    .pub .mx-band-table td {
+        padding: 8px 4px;
+        border-top: 1px solid var(--border);
+        text-align: right;
+    }
+    .pub .mx-band-table :is(th, td).mx-band-table__name {
+        text-align: left;
+    }
+}
+
+@media (max-width: 1023px) and (hover: hover) {
+    .pub .mx-rail__list {
+        scrollbar-width: thin;
+    }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+    .pub .mx-rail__list {
+        scroll-behavior: smooth;
+    }
 }

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept F · Your topic</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<style>
+body{margin:0}
+a{color:#1d4ed8}a:hover{color:#1e3a8a}
+.band{display:grid;grid-template-columns:36px minmax(0,1fr)}
+.spine{display:flex;flex-direction:column;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;border:3px solid #f4f6fa;box-sizing:content-box;flex:none}
+.line{flex:1;width:2px;background:#cfd6e2}
+.bh{margin:0;font-family:Newsreader,Georgia,serif;font-size:28px;font-weight:600;color:#141b2b;line-height:1}
+.sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4b5563;margin:2px 0 8px}
+.rh{display:flex;align-items:baseline;gap:8px;padding:8px 16px 0 0;font-size:15px;font-weight:700;color:#141b2b}
+.cnt{font-size:12px;font-weight:700;color:#4b5563;background:#e3e8f0;border-radius:999px;padding:2px 8px}
+.all{margin-left:auto;font-size:13px;font-weight:600;text-decoration:none}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:8px 0 6px;scrollbar-width:none}
+.card{flex:none;background:#fff;border-radius:12px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:1.35;color:#141b2b}
+.meta{font-size:12px;color:#4b5563}
+.tr{display:flex;gap:6px;font-size:13px;padding:4px 0;border-top:1px solid #e5e8ef;font-variant-numeric:tabular-nums}
+.rowl{display:flex;gap:10px;align-items:flex-start;padding:10px 16px 10px 0;border-top:1px solid #e5e8ef;font-size:15px;line-height:1.35;color:#141b2b}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;border:1px solid #c5ccd8;background:#fff;color:#141b2b}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#141b2b}
+.fld input,.fld select{height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 12px;font-size:15px;background:#fff}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:1250px;box-sizing:border-box;background:#f4f6fa;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;overflow:hidden">
+  <header style="background:#1d4ed8;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;height:64px;box-sizing:border-box">
+    <span style="flex:1;font-family:Newsreader,Georgia,serif;font-size:26px;font-weight:600">News</span>
+    <label for="topic-pick" style="position:absolute;left:-9999px">Section</label>
+    <select id="topic-pick" aria-label="Your topics" style="height:40px;border-radius:10px;border:0;padding:0 10px;font-size:14px;background:#dbeafe;color:#141b2b"><option>Streetcar</option><option>Rust</option><option>Fedora</option></select>
+    <button type="button" aria-label="Menu" style="color:#fff;background:none;border:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+  </header>
+  <nav aria-label="Sections" style="background:#1e3a8a;display:flex;gap:4px;padding:0 8px;overflow:hidden">
+    <a href="#" style="color:#dbeafe;font-size:14px;padding:12px 10px;text-decoration:none">Home</a><a href="#" style="color:#fff;font-size:14px;font-weight:700;padding:12px 10px;text-decoration:none;border-bottom:3px solid #ffffff">News</a><a href="#" style="color:#dbeafe;font-size:14px;padding:12px 10px;text-decoration:none">Sports</a><a href="#" style="color:#dbeafe;font-size:14px;padding:12px 10px;text-decoration:none">Entertainment</a><a href="#" style="color:#dbeafe;font-size:14px;padding:12px 10px;text-decoration:none">Tech</a>
+  </nav>
+
+  <section style="padding:18px 16px 4px;display:flex;flex-direction:column;gap:6px">
+    <span class="sub" style="margin:0">Your topic</span>
+    <h1 style="margin:0;font-family:Newsreader,Georgia,serif;font-size:32px;font-weight:600;color:#141b2b;line-height:1.1">Streetcar</h1>
+    <span class="meta">Matches “streetcar” in News · except “Portland”</span>
+  </section>
+  <div style="padding:14px 0 28px 4px;display:flex;flex-direction:column">
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#1d4ed8"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">New</h2>
+        <div class="sub">Since Thursday, 9:14 PM</div>
+        <div style="margin-right:16px;background:#141b2b;color:#fff;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px">
+          <span style="flex:1;font-family:Newsreader,Georgia,serif;font-size:30px;line-height:1">3 <span style="font-size:18px">new stories</span></span>
+          <button type="button" class="btn" style="background:#dbeafe;color:#141b2b;border:0">Mark as read</button>
+        </div>
+        <div class="rowl"><span style="flex:1"><span class="meta" style="font-weight:700;color:#0f766e">Kansas City</span><br>City council approves the streetcar extension’s final funding package<br><span class="meta">KC Star · 1 hr</span></span><button type="button" aria-label="Save" style="flex:none;width:44px;height:44px;margin:-10px -6px 0 0;border:0;background:none;color:#4b5563;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"></path></svg></button></div>
+        <div class="rowl"><span style="flex:1"><span class="meta" style="font-weight:700;color:#0f766e">Kansas City</span><br>Riders weigh in on the new Main Street stops<br><span class="meta">KCUR · Fri 4:20 PM</span></span><button type="button" aria-label="Save" style="flex:none;width:44px;height:44px;margin:-10px -6px 0 0;border:0;background:none;color:#4b5563;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"></path></svg></button></div>
+        <div class="rowl"><span style="flex:1"><span class="meta" style="font-weight:700;color:#b45309">Business</span><br>Shops along the line expect a holiday boost<br><span class="meta">KC Biz Journal · Fri 9:05 AM</span></span><button type="button" aria-label="Save" style="flex:none;width:44px;height:44px;margin:-10px -6px 0 0;border:0;background:none;color:#4b5563;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"></path></svg></button></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#475569"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">This week</h2>
+        <div class="sub">Dec 6 – 11</div>
+        <div class="rowl"><span style="flex:1"><span class="meta" style="font-weight:700;color:#0f766e">Kansas City</span><br>Streetcar test runs reach the university stop<br><span class="meta">KC Star · Wed</span></span><button type="button" aria-label="Save" style="flex:none;width:44px;height:44px;margin:-10px -6px 0 0;border:0;background:none;color:#4b5563;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"></path></svg></button></div>
+        <div class="rowl"><span style="flex:1"><span class="meta" style="font-weight:700;color:#6d28d9">Politics</span><br>Council committee advances the funding plan<br><span class="meta">KCUR · Tue</span></span><button type="button" aria-label="Save" style="flex:none;width:44px;height:44px;margin:-10px -6px 0 0;border:0;background:none;color:#4b5563;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"></path></svg></button></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#475569"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Earlier this month</h2>
+        <div class="sub">Dec 1 – 5</div>
+        <div class="rowl"><span style="flex:1"><span class="meta" style="font-weight:700;color:#0f766e">Kansas City</span><br>Final rail section is welded into place<br><span class="meta">KSHB · Dec 4</span></span><button type="button" aria-label="Save" style="flex:none;width:44px;height:44px;margin:-10px -6px 0 0;border:0;background:none;color:#4b5563;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"></path></svg></button></div>
+        <div style="padding:14px 16px 0 0"><a class="btn" href="#">Show earlier stories</a></div>
+      </div>
+    </section>
+  </div>
+  <div style="display:flex;gap:10px;padding:0 16px 28px 46px"><a class="btn" href="#">Edit topic</a><button type="button" class="btn" style="color:#b0001e;border-color:#f0b8c0">Stop following</button></div>
+</div>
+</body>
+</html>

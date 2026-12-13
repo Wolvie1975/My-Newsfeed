@@ -28,15 +28,20 @@ RESTORE DATABASE WebScraper_Test FROM DISK = @bak WITH MOVE @rowsFile TO @mdf, M
 ALTER DATABASE WebScraper_Test SET RECOVERY SIMPLE;
 GO
 
--- The tests create their own profiles and expect a default household: no profiles or devices (so no PIN hashes or
--- device tokens are copied), an empty base edition and no admin profile.
+-- The tests expect a default site state: Requests not marked seen. Until 026 has run on the source database, the old
+-- profile tables are reset too (no profiles or devices, so no PIN hashes or device tokens are copied).
 USE WebScraper_Test;
 IF DB_NAME() <> N'WebScraper_Test' THROW 50000, 'Expected to be in WebScraper_Test.', 1;
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
-UPDATE dbo.MyDailyFeedHousehold SET AdminProfileId = NULL, BaseSettings = N'{}', RequestsSeenAt = NULL;
-DELETE FROM dbo.MyDailyFeedProfileDevices;
-DELETE FROM dbo.MyDailyFeedProfiles;   -- cascades: saved lists, follows, topics, requests
+UPDATE dbo.MyDailyFeedHousehold SET RequestsSeenAt = NULL;
+IF OBJECT_ID(N'dbo.MyDailyFeedProfiles', N'U') IS NOT NULL
+    EXEC sys.sp_executesql N'
+        IF COL_LENGTH(N''dbo.MyDailyFeedHousehold'', N''AdminProfileId'') IS NOT NULL
+            EXEC sys.sp_executesql N''UPDATE dbo.MyDailyFeedHousehold SET AdminProfileId = NULL, BaseSettings = N''''{}'''';'';
+        DELETE FROM dbo.MyDailyFeedProfileDevices;
+        DELETE FROM dbo.MyDailyFeedProfiles;   -- cascades: saved lists, follows, topics, requests';
 COMMIT TRANSACTION;
-SELECT DB_NAME() AS [Database], (SELECT COUNT(*) FROM dbo.MyDailyFeedProfiles) AS Profiles,
-       (SELECT BaseSettings FROM dbo.MyDailyFeedHousehold) AS BaseSettings;
+SELECT DB_NAME() AS [Database],
+       (SELECT COUNT(*) FROM sys.tables WHERE name LIKE N'MyDailyFeedProfile%') AS ProfileTables,
+       (SELECT RequestsSeenAt FROM dbo.MyDailyFeedHousehold) AS RequestsSeenAt;

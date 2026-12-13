@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Diagnostics;
-using myNewspaper.Shared.Profiles;
 
 namespace myNewspaper.Shared.Endpoints;
 
@@ -20,7 +19,6 @@ public static class JsonApi
             return await next(context);
         }
         catch (AntiforgeryValidationException) { return Results.BadRequest(new { error = "Refresh the page and try again." }); }
-        catch (ProfileNameTakenException ex) { return Results.Conflict(new { error = ex.Message }); }
         catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
     }
 }

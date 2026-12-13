@@ -17,7 +17,8 @@ if (!process.env.CATEGORY_ADMIN_PASSWORD) {
         await p.locator('#password').fill(process.env.CATEGORY_ADMIN_PASSWORD);
         await p.getByRole('button', { name: 'Sign in', exact: true }).click();
         await p.waitForURL('**/admin/categories');
-        for (const width of [320, 390, 430, 768, 1440])
+        // Categories is a desktop page; phones get the bigger-screen card (admin-layout checks that).
+        for (const width of [1024, 1280, 1440])
             for (const theme of lib.THEMES) {
                 await p.setViewportSize({ width, height: 900 });
                 await p.emulateMedia({ colorScheme: theme });
@@ -27,7 +28,7 @@ if (!process.env.CATEGORY_ADMIN_PASSWORD) {
                 assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
                 assert.deepEqual(
                     await p.locator('#new-category-hub option').evaluateAll((ns) => ns.map((n) => n.value)),
-                    ['headlines', 'sports', 'entertainment'],
+                    ['headlines', 'sports', 'entertainment', 'tech'],
                 );
                 for (const value of ['sports', 'entertainment', 'headlines'])
                     await p.selectOption('#new-category-hub', value);
@@ -37,7 +38,7 @@ if (!process.env.CATEGORY_ADMIN_PASSWORD) {
                     attempt < 5 && !(await p.getByLabel('Category hub', { exact: true }).count());
                     attempt++
                 ) {
-                    await row.getByRole('button', { name: 'Edit', exact: true }).click();
+                    await row.getByRole('button', { name: /^Edit\b/ }).click();
                     await p.waitForTimeout(300);
                 }
                 await p.getByLabel('Category hub', { exact: true }).selectOption('sports');
@@ -49,12 +50,11 @@ if (!process.env.CATEGORY_ADMIN_PASSWORD) {
                 );
                 assert(
                     await p
-                        .locator('article.content button')
+                        .locator('.category-editor :is(button, input, select)')
                         .evaluateAll((ns) => ns.every((n) => n.getBoundingClientRect().height >= 44)),
                 );
-                if (width <= 430)
-                    assert(await p.locator('.table-responsive').evaluate((n) => n.scrollWidth <= n.clientWidth));
-                if (root && width <= 430)
+                assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                if (root && width === 1280)
                     await p.screenshot({ path: root + '/category-editor-' + width + '-' + theme + '.png' });
                 await row.getByRole('button', { name: 'Cancel', exact: true }).click();
                 await p.getByLabel('Category hub', { exact: true }).waitFor({ state: 'detached' });
@@ -63,7 +63,7 @@ if (!process.env.CATEGORY_ADMIN_PASSWORD) {
             }
         assert.deepEqual(errors, []);
         console.log(
-            'Category Hub add/edit controls, cancel, 44px targets, 320/390/430/768/1440 light/dark and screenshot checks passed; no category data submitted.',
+            'Category Hub add/edit controls, cancel, 44px targets, 1024/1280/1440 light/dark and screenshot checks passed; no category data submitted.',
         );
     } finally {
         await b.close();

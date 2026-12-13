@@ -17,7 +17,7 @@ public sealed record CheckResult(bool Ok, string Summary, string? ChannelId = nu
     int? Entries = null, string? NewestTitle = null);
 
 /// <summary>
-/// Fills in the details of a YouTube or news request for the admin (profiles handoff 5.2). Never approves anything,
+/// Fills in the details of a YouTube or news request for the admin. Never approves anything,
 /// and treats any failure as "needs details", so a changed YouTube page never blocks a request.
 /// </summary>
 public sealed partial class RequestChecks(IHttpClientFactory clients)

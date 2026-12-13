@@ -1,12 +1,9 @@
 using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using myNewspaper.Shared.Data;
-using myNewspaper.Shared.Data.Models;
-using myNewspaper.Shared.Profiles;
 using myNewspaper.Shared.Requests;
 using myNewspaper.Shared.Scores;
 using myNewspaper.Shared.Tv;
@@ -45,9 +42,6 @@ public static class CoreServices
         services.Configure<SiteLinkOptions>(config.GetSection("Sites"));
         services.AddSingleton<SiteLinks>();
 
-        services.Configure<ProfilesOptions>(config.GetSection(ProfilesOptions.Section));
-        services.AddSingleton<PasswordHasher<Profile>>();
-        services.AddSingleton<ProfilePins>();
 
         // Request links are fetched through a guarded handler: public addresses only, checked at connect time, no redirects.
         services.AddSingleton<RequestChecks>();

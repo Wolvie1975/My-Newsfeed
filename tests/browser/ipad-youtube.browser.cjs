@@ -1,27 +1,19 @@
-// iPad YouTube layout, using a disposable reader profile.
+// iPad YouTube layout. Saves to the shared Saved list, so it runs against a local preview only.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const base = lib.base;
-const password = lib.adminPassword;
 const shots = lib.screenshots('ipad-youtube');
 (async () => {
     fs.mkdirSync(shots, { recursive: true });
-    const profiles = (await fetch(base + '/editions')).status !== 404;
-    assert(profiles, 'Use profiles-enabled preview; this test never writes to a household Saved list');
+    assert(
+        lib.cleanupDatabase() !== 'WebScraper',
+        'Run against a local preview: this check saves to the shared Saved list',
+    );
     const browser = await chromium.launch({ args: ['--disable-web-security'] });
-    let admin, storageState;
     try {
-        if (profiles) {
-            assert(password, 'ADMIN_PASSWORD is required to create and remove a disposable reader profile');
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'iPad YouTube', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/', waitUntil: 'domcontentloaded' });
-        }
-
         const context = await browser.newContext({
-            storageState,
             hasTouch: true,
             viewport: { width: 1920, height: 1080 },
         });
@@ -32,12 +24,7 @@ const shots = lib.screenshots('ipad-youtube');
         };
         await visit();
         const preference = async (key, value) => {
-            const saved = page.waitForResponse(
-                (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-            );
-            await page.evaluate(([k, v]) => window.myNewspaperPrefs.setItem(k, v), [key, value]);
-            const response = await saved;
-            assert.equal(response.status(), 200);
+            await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, value]);
         };
         await context.addInitScript(() => {
             window.copied = null;
@@ -287,7 +274,6 @@ const shots = lib.screenshots('ipad-youtube');
         await overflow();
         await page.screenshot({ path: shots + 'watch-regression-820.png' });
         const noJs = await browser.newContext({
-            storageState,
             javaScriptEnabled: false,
             viewport: { width: 820, height: 1100 },
         });
@@ -309,11 +295,7 @@ const shots = lib.screenshots('ipad-youtube');
         await context.close();
         console.log('PASS no-aside fallback, schemes, page isolation, Watch regression and no-JS navigation');
     } finally {
-        try {
-            await lib.deleteProfiles();
-        } finally {
-            await browser.close();
-        }
+        await browser.close();
     }
 })().catch((e) => {
     console.error(e);

@@ -34,6 +34,13 @@ public sealed record ScraperHealthReport(
     public int Warnings => All.Count(r => r.Level == HealthLevel.Warning);
 }
 
+/// <summary>One area's writes so far today, for Admin's phone Status "Today" band (docs/f-redesign/build.md, 2b).</summary>
+/// <param name="Latest">The newest write today among the area's enabled rows.</param>
+/// <param name="Refreshed">Enabled rows written today.</param>
+/// <param name="Total">Enabled rows.</param>
+/// <param name="Partial">At least one enabled row has a problem.</param>
+public sealed record TodayArea(string Area, DateTime Latest, int Refreshed, int Total, bool Partial);
+
 /// <summary>
 /// Whether the scraper is keeping the database fresh. Every table it fills is checked on its own, because one pipeline
 /// (news, videos, events or movies) can stop while the others carry on. Everything here is read-only.
@@ -51,6 +58,23 @@ public static class ScraperHealth
 
     public static bool IsStale(DateTime? lastSeen, DateTime nowUtc, TimeSpan staleAfter) =>
         lastSeen is null || nowUtc - lastSeen.Value > staleAfter;
+
+    /// <summary>
+    /// What each area has written since <paramref name="startOfDayUtc"/>, newest first. The scraper keeps no run log, so
+    /// this stands in for "runs so far": one line per area with its newest write today. Areas with nothing today are left
+    /// out.
+    /// </summary>
+    public static IReadOnlyList<TodayArea> Today(
+        IEnumerable<(string Area, IReadOnlyList<HealthRow> Rows)> areas, DateTime startOfDayUtc) =>
+        areas
+            .Select(a => (a.Area, Rows: a.Rows.Where(r => r.Enabled).ToList()))
+            .Select(a => (a.Area, a.Rows, Today: a.Rows.Where(r => r.LastSeen >= startOfDayUtc).ToList()))
+            .Where(a => a.Today.Count > 0)
+            .Select(a => new TodayArea(
+                a.Area, a.Today.Max(r => r.LastSeen!.Value), a.Today.Count, a.Rows.Count,
+                a.Rows.Any(r => r.Level == HealthLevel.Problem)))
+            .OrderByDescending(a => a.Latest)
+            .ToList();
 
     /// <summary>A rough age for people: "just now", "12 minutes", "5 hours", "7 days".</summary>
     public static string Age(TimeSpan age)

@@ -75,12 +75,19 @@
 }
 </div>
 
-@* Phones: a ribbon with the View select on every view; Results also gets the full chart (docs/mobile-refresh-handoff.md).
-   The two forecast views keep their one section below the ribbon. *@
+@* Phones: Concept F spine + table + rails. *@
+@if (SectionChoices.For("entertainment") is { } entChoices)
+{
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
+            <SectionSelect Id="entertainment-section-m" Label="Section" Choices="entChoices" Current="box-office" AlwaysSelect="true" />
+        </div>
+    </SectionContent>
+}
 <div class="mx-phone" data-phone-box-office>
-    <PhoneRibbon Kicker="@Kicker" Title="Box office" Section="entertainment">
-        <form class="mx-ribbon__field" method="get" action="navigate">
-            <label for="box-office-view-m">View</label>
+    <PageRibbon Kicker="@Kicker" Title="Box office">
+        <form method="get" action="navigate">
+            <label class="sr-only" for="box-office-view-m">View</label>
             <select id="box-office-view-m" name="to" required onchange="this.form.requestSubmit()">
                 <option value="/box-office" selected="@(view == "results")">Results@(movies.Count > 0 ? " · " + BoxOfficeChartQuery.WeekendLabel(movies[0].WeekendStart) : "")</option>
                 <option value="/box-office/weekend-preview" selected="@(view == "weekend-preview")">Next weekend</option>
@@ -88,73 +95,76 @@
             </select>
             <noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript>
         </form>
-    </PhoneRibbon>
+    </PageRibbon>
     @if (view == "results")
     {
-        @if (failed) { <p class="mx-note" role="status">Box-office totals are temporarily unavailable. <a href="box-office">Try again</a></p> }
-        else if (movies.Count == 0) { <p class="mx-note">No weekend box-office chart is available yet. <a href="box-office">Check again</a></p> }
-        else
-        {
-            var top = movies[0];
-            var openers = movies.Where(IsNew).ToList();
-            var changed = movies.Where(m => m.WeeklyChangePercent is not null).ToList();
-            var hold = changed.MaxBy(m => m.WeeklyChangePercent);
-            var drop = changed.Where(m => m.WeeklyChangePercent < 0).MinBy(m => m.WeeklyChangePercent);
-            var tiles = (openers.Count > 0 ? 1 : 0) + (hold is not null ? 1 : 0) + (drop is not null ? 1 : 0);
-            @if (BoxOfficeChartQuery.IsStale(top.WeekendStart, Dates.Today)) { <p class="mx-note" role="status">This chart may be out of date; showing the last available weekend.</p> }
-            <section class="mx-block" aria-label="Number one">
-                <span class="mx-block__kicker">No. 1 · @(IsNew(top) ? "opening weekend" : BoxOfficeChartQuery.Change(top.WeeklyChangePercent) + " from last weekend")</span>
-                <div class="mx-number">1</div>
-                <h2 class="mx-block__title">@if (top.MovieUrl is { } url) { <a href="@url" target="_blank" rel="noopener noreferrer">@top.Title</a> } else { @top.Title }</h2>
-                <p class="mx-block__note"><b class="mx-gross">@BoxOfficeChartQuery.Compact(top.WeekendGross)</b> weekend · total @BoxOfficeChartQuery.Compact(top.TotalDomesticGross)</p>
-                @if (tiles > 0)
-                {
-                    <div class="mx-tiles" style="--mx-tile-cols: @tiles">
-                        @if (openers.Count > 0) { <div class="mx-tile"><span class="mx-tile__label">New @(openers.Count == 1 ? "opener" : "openers")</span><b class="mx-tile__value">@openers.Count</b><span class="mx-tile__sub">@string.Join(", ", openers.Select(m => m.Title))</span></div> }
-                        @if (hold is not null) { <div class="mx-tile"><span class="mx-tile__label">Best hold</span><b class="mx-tile__value">@BoxOfficeChartQuery.Change(hold.WeeklyChangePercent)</b><span class="mx-tile__sub">@hold.Title</span></div> }
-                        @if (drop is not null) { <div class="mx-tile"><span class="mx-tile__label">Biggest drop</span><b class="mx-tile__value">@BoxOfficeChartQuery.Change(drop.WeeklyChangePercent)</b><span class="mx-tile__sub">@drop.Title</span></div> }
+        <div class="mx-spine">
+            @if (failed)
+            {
+                <TimeBand Title="This weekend" Color="var(--mx-gain)">
+                    <p class="mx-empty" role="status">Box-office totals are temporarily unavailable. <a href="box-office">Try again</a></p>
+                </TimeBand>
+            }
+            else if (movies.Count == 0)
+            {
+                <TimeBand Title="This weekend" Color="var(--mx-gain)">
+                    <p class="mx-empty">No weekend box-office chart is available yet. <a href="box-office">Check again</a></p>
+                </TimeBand>
+            }
+            else
+            {
+                var top = movies[0];
+                var totals = movies.OrderByDescending(m => m.TotalDomesticGross).Take(5).ToList();
+                <TimeBand Title="This weekend" When="@BoxOfficeChartQuery.WeekendLabel(top.WeekendStart)" Color="var(--mx-gain)" Parity="box-office">
+                    @if (BoxOfficeChartQuery.IsStale(top.WeekendStart, Dates.Today)) { <p class="mx-note" role="status">This chart may be out of date; showing the last available weekend.</p> }
+                    <div class="mx-band-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">#</th>
+                                    <th class="mx-band-table__name" scope="col">Title</th>
+                                    <th scope="col">Weekend</th>
+                                    <th scope="col">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var movie in movies)
+                                {
+                                    <tr data-parity-item>
+                                        <td>@movie.Rank</td>
+                                        <td class="mx-band-table__name">@movie.Title</td>
+                                        <td>@BoxOfficeChartQuery.Compact(movie.WeekendGross)</td>
+                                        <td>@BoxOfficeChartQuery.Compact(movie.TotalDomesticGross)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
                     </div>
-                }
-            </section>
+                </TimeBand>
 
-            <section class="mx-sport-list" aria-labelledby="box-office-top-m">
-                <div class="mx-head"><h2 id="box-office-top-m">@BoxOfficeChartQuery.WeekendLabel(top.WeekendStart)</h2></div>
-                <ol class="mx-chart">
-                    @foreach (var movie in movies)
-                    {
-                        var change = BoxOfficeChartQuery.Change(movie.WeeklyChangePercent);
-                        <li>
-                            <span class="mx-chart__rank" aria-hidden="true">@movie.Rank</span>
-                            <span class="mx-chart__title"><span class="sr-only">No. @movie.Rank, </span>@movie.Title@if (IsNew(movie)) { <span class="mx-chart__new">New</span> }</span>
-                            <b class="mx-chart__gross">@BoxOfficeChartQuery.Compact(movie.WeekendGross)</b>
-                            <span class="mx-chart__change @(change.StartsWith('+') ? "mx-chart__change--up" : change.StartsWith('-') ? "mx-chart__change--down" : null)">@(change == "—" ? (IsNew(movie) ? "Opening weekend" : "Change unavailable") : change + " from last weekend")</span>
-                        </li>
-                    }
-                </ol>
-            </section>
-
-            <FoldGroup Name="box-office-more" Heading="More from the weekend">
-                @{ var totals = movies.OrderByDescending(m => m.TotalDomesticGross).Take(5).ToList(); }
-                <Fold Title="Biggest totals" Color="mx-c-business" Open="true"
-                      Gist="@string.Join(" · ", totals.Take(2).Select(m => $"{m.Title} {BoxOfficeChartQuery.Compact(m.TotalDomesticGross)}"))">
-                    @foreach (var movie in totals)
-                    {
-                        <div class="mx-fold__row"><span><b>@movie.Title</b><small>Total domestic so far</small></span><span class="mx-fold__value">@BoxOfficeChartQuery.Compact(movie.TotalDomesticGross)</span></div>
-                    }
-                </Fold>
                 @if (forecasts.Movies.Where(m => m.Kind == BoxOfficeForecastQuery.Preview).ToList() is { Count: > 0 } next)
                 {
-                    <Fold Title="Next weekend" Color="mx-c-tech" AllHref="box-office/weekend-preview" AllText="Weekend predictions"
-                          Gist="@($"{next[0].Title}, {BoxOfficeForecastQuery.Range(next[0].Low, next[0].High)}")">
-                        @foreach (var movie in next.Take(5))
-                        {
-                            <div class="mx-fold__row"><span><b>@movie.Title</b><small>Predicted · Boxoffice Pro</small></span><span class="mx-fold__value">@BoxOfficeForecastQuery.Range(movie.Low, movie.High)</span></div>
-                        }
-                    </Fold>
+                    <TimeBand Title="Next weekend" Color="var(--mx-tech)">
+                        <Rail Title="Weekend predictions" Count="next.Count" AllHref="box-office/weekend-preview" AllText="All" Color="var(--mx-tech)">
+                            @foreach (var movie in next.Take(5))
+                            {
+                                <RailTime Kicker="Forecast" Title="@movie.Title" Meta="@BoxOfficeForecastQuery.Range(movie.Low, movie.High)" Href="box-office/weekend-preview" />
+                            }
+                        </Rail>
+                    </TimeBand>
                 }
-            </FoldGroup>
-            <p class="mx-note">Weekend figures are estimates until finals are reported; totals may still be revised. Data from @if (top.SourceUrl is { } source) { <a href="@source" target="_blank" rel="noopener noreferrer">The Numbers</a> } else { <span>The Numbers</span> }.</p>
-        }
+
+                <TimeBand Title="Biggest totals" Color="var(--mx-business)">
+                    <Rail Title="Domestic totals" Count="totals.Count" Color="var(--mx-business)">
+                        @foreach (var movie in totals)
+                        {
+                            <RailPoster Title="@movie.Title" Poster="@movie.PosterUrl" Href="box-office"
+                                        Kicker="@BoxOfficeChartQuery.Compact(movie.TotalDomesticGross)" Meta="Total domestic" />
+                        }
+                    </Rail>
+                </TimeBand>
+            }
+        </div>
     }
 </div>
 @if (view != "results")

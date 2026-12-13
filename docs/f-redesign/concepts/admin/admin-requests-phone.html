@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Requests · phone</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0051ba}a:hover{color:#003e91}
+.ser{font-family:Newsreader,Georgia,serif;font-weight:600;color:#141b2b}
+.card{background:#fff;border:1px solid #dce3ef;border-radius:12px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.ok{background:#e3f4e8;color:#136c34}.warn{background:#fff1cc;color:#6b4500}.bad{background:#fde8ea;color:#9a0019}.off{background:#eef2f8;color:#4b5567}
+.meta{font-size:12px;color:#4b5567}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:9px;font:600 14px 'Schibsted Grotesk',system-ui,sans-serif;text-decoration:none;border:1px solid #c6cede;background:#fff;color:#141b2b;cursor:pointer}
+.pri{background:#0051ba;border-color:#0051ba;color:#fff}
+.sw{width:42px;height:24px;border-radius:999px;border:0;padding:2px;display:inline-flex;align-items:center;flex:none}
+.sw span{width:20px;height:20px;border-radius:50%;background:#fff;display:block}
+.inp{height:40px;border:1px solid #c6cede;border-radius:9px;padding:0 12px;font:15px 'Schibsted Grotesk',system-ui,sans-serif;background:#fff;color:#141b2b;box-sizing:border-box}
+.tb{width:100%;border-collapse:collapse;font-size:14px;color:#141b2b}
+.tb th{font-size:12px;font-weight:700;color:#4b5567;text-align:left;padding:10px 12px;border-bottom:1px solid #dce3ef;background:#f8fafd}
+.tb td{padding:10px 12px;border-top:1px solid #eef2f8;vertical-align:middle}
+.band{display:grid;grid-template-columns:36px minmax(0,1fr)}
+.spine{display:flex;flex-direction:column;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;border:3px solid #f4f6fa;box-sizing:content-box;flex:none}
+.line{flex:1;width:2px;background:#cfd6e2}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:1250px;background:#f4f6fa;font-family:'Schibsted Grotesk',system-ui,sans-serif;color:#141b2b">
+<header style="background:#141b2b;color:#fff;display:flex;align-items:center;gap:8px;height:56px;padding:0 6px 0 14px;box-sizing:border-box">
+<span class="pill" style="background:#ffd34d;color:#141b2b">Admin</span><span class="ser" style="flex:1;color:#fff;font-size:18px">myNewspaper</span>
+<a href="#" aria-label="View site" style="color:#fff;width:44px;height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none">↗</a>
+</header>
+<nav aria-label="Admin" style="background:#141b2b;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #2a3654"><a href="#" aria-current="false" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;text-decoration:none;font-size:15px;font-weight:400;color:#c9d3e6;">Status<span class="pill bad">3</span></a><a href="#" aria-current="page" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;text-decoration:none;font-size:15px;font-weight:700;color:#fff;box-shadow:inset 0 -3px 0 #ffd34d">Requests<span class="pill bad">2</span></a></nav>
+<section style="padding:16px 16px 8px;display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0051ba">Overview</span><h1 class="ser" style="margin:0;font-size:30px;line-height:1.1">Requests</h1></section>
+<div style="padding:0 16px 8px;display:flex;gap:8px"><label for="rqm" style="position:absolute;left:-9999px">Show</label><select id="rqm" class="inp" style="flex:1;height:44px"><option>Waiting (3)</option><option>Approved (14)</option><option>Declined (2)</option></select><button type="button" class="btn" style="min-height:44px">Mark seen</button></div><div style="padding:8px 0 0 4px"><section class="band"><div class="spine"><span class="dot" style="background:#9a0019"></span><span class="line"></span></div><div style="padding:0 16px 20px 6px;min-width:0"><h2 class="ser" style="margin:0;font-size:24px;line-height:1">New</h2><div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4b5567;margin:3px 0 10px">Since you last marked seen</div><div class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b class="ser" style="font-size:20px">Retro computing channel</b><span class="pill bad">New</span></span><span class="meta" style="font-size:13px">YouTube channel · Today 9:12 AM</span><span style="display:block;padding:8px 10px;background:#f4f6fa;border-radius:8px;font-size:14px">“Weekly restorations, good for the Tech page”</span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="pill ok">Checked</span>Feed found · 212 videos · last upload 2 days ago</span><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">YouTube category<select class="inp"><option>Tech</option><option>Linux</option><option>Homelab</option></select></label><button type="button" class="btn pri">Add channel</button><button type="button" class="btn">Decline…</button></div></div><div class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b class="ser" style="font-size:20px">Kansas Reflector</b><span class="pill bad">New</span></span><span class="meta" style="font-size:13px">News source · Fri 6:40 PM</span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="pill ok">Checked</span>RSS feed found · 30 items</span><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">Category<select class="inp"><option>Kansas City</option><option>U.S.</option></select></label><button type="button" class="btn pri">Add source</button><button type="button" class="btn">Decline…</button></div></div></div></section><section class="band"><div class="spine"><span class="dot" style="background:#475569"></span></div><div style="padding:0 16px 20px 6px;min-width:0"><h2 class="ser" style="margin:0;font-size:24px;line-height:1">Waiting</h2><div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4b5567;margin:3px 0 10px">Older</div><div class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"><span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b class="ser" style="font-size:20px">Cooking channel</b></span><span class="meta" style="font-size:13px">YouTube channel · Dec 3</span><span style="display:flex;align-items:center;gap:6px;font-size:13px"><span class="pill warn">Unchecked</span>Not checked yet</span><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">YouTube category<select class="inp"><option>Tech</option><option>Linux</option><option>Homelab</option></select></label><button type="button" class="btn pri">Add channel</button><button type="button" class="btn">Decline…</button></div></div></div></section></div>
+</div>
+</body>
+</html>

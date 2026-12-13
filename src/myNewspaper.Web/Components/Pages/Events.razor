@@ -12,6 +12,95 @@
 @* Static (non-interactive) page. Filters are plain links and a GET form, so every view has a shareable URL and works
    without JavaScript. Games are grouped by EventDate, the stored calendar date (Central for ESPN fixtures), which is never converted. *@
 
+@if (SectionChoices.For("sports") is { } sportsChoices)
+{
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
+            <SectionSelect Id="sports-section-m" Label="Section" Choices="sportsChoices" Current="events" AlwaysSelect="true" />
+        </div>
+    </SectionContent>
+}
+
+<div class="mx-phone">
+    <PageRibbon Kicker="Your sports calendar" Title="Competitions">
+        <form method="get" action="events">
+            <label class="sr-only" for="schedule-m">League or sport</label>
+            <select id="schedule-m" name="schedule" onchange="this.form.requestSubmit()">
+                <option value="">All schedules</option>
+                @foreach (var choice in choices)
+                { <option value="@choice.Value" selected="@(selectedChoice?.Value == choice.Value)">@choice.Name</option> }
+            </select>
+            <noscript><button class="nf-btn nf-btn--secondary" type="submit">Apply</button></noscript>
+        </form>
+    </PageRibbon>
+
+    <div class="mx-spine">
+        @if (listing is null || listing.Items.Count == 0)
+        {
+            <TimeBand Title="Competitions" Color="var(--mx-local)">
+                <p class="mx-empty">
+                    @if (!string.IsNullOrWhiteSpace(Sport) || School is not null || selectedChoice is not null)
+                    {
+                        <span>No events match in the next three days. <a href="events">Clear filters</a></span>
+                    }
+                    else
+                    {
+                        <span>No games scheduled from today through the next three days. Check back soon.</span>
+                    }
+                </p>
+            </TimeBand>
+        }
+        else
+        {
+            var today = Dates.Today;
+            @foreach (var day in listing.Items.GroupBy(e => e.EventDate))
+            {
+                var title = day.Key == today ? "Today"
+                    : day.Key == today.AddDays(1) ? "Tomorrow"
+                    : day.Key.ToString("dddd, MMM d", System.Globalization.CultureInfo.InvariantCulture);
+                var when = day.Key == today || day.Key == today.AddDays(1)
+                    ? day.Key.ToString("ddd, MMM d", System.Globalization.CultureInfo.InvariantCulture)
+                    : null;
+                <TimeBand Title="@title" When="@when" Color="var(--mx-local)">
+                    <BandRows>
+                        @foreach (var item in day)
+                        {
+                            var time = EventsText.TimeLabel(item, Dates);
+                            var matchup = PhoneSports.Matchup(item);
+                            var meta = string.Join(" · ", new[] { item.Tv, item.Location }.Where(p => !string.IsNullOrWhiteSpace(p)));
+                            <li>
+                                <span class="mx-rows__time">@time</span>
+                                <span class="mx-rows__main">
+                                    @if (!string.IsNullOrWhiteSpace(item.Sport)) { <span class="mx-rows__kicker">@item.Sport</span> }
+                                    @if (FeedQuery.SafeHref(item.Url) is { } href)
+                                    {
+                                        <a href="@href" target="_blank" rel="noopener noreferrer">@matchup</a>
+                                    }
+                                    else
+                                    {
+                                        @matchup
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(meta)) { <span class="mx-rows__meta">@meta</span> }
+                                </span>
+                            </li>
+                        }
+                    </BandRows>
+                </TimeBand>
+            }
+            @if ((pageIndex + 1) * EventsQuery.Limit < listing.Total)
+            {
+                <div class="mx-band">
+                    <div class="mx-band__rail" aria-hidden="true"><span class="mx-band__line"></span></div>
+                    <div class="mx-band__body">
+                        <a class="mx-rows__more" href="@PageHref(pageIndex + 1)">Next week →</a>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<div class="mx-desktop">
 <PageHeading Section="sports" Title="Competitions" Eyebrow="YOUR SPORTS CALENDAR" Description="Games from today through the next three days, with start times, venues, and broadcasts." />
 <myNewspaper.Web.Components.Events.TeamRecordsNote />
 
@@ -119,6 +208,7 @@ else
         </nav>
     }
 }
+</div>
 
 @code {
     private TeamRecords records = TeamRecords.Empty;

@@ -225,4 +225,50 @@ public class AdminSportsTests
         Assert.False(await AdminStore.AssignSportsEventTypeAsync(db, legacy.Id, legacyType.Id));
     }
 
+    [Fact]
+    public async Task Event_feeds_filter_by_search_school_and_status_and_count_the_failing_ones()
+    {
+        await using var db = Create();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var tag = Tag();
+        var ok = Type($"a{tag}.test.invalid", $"zz feed {tag} ok");
+        ok.SchoolName = $"zz school {tag}";
+        var failing = Type($"b{tag}.test.invalid", $"zz feed {tag} failing");
+        failing.SchoolName = ok.SchoolName;
+        failing.LastError = "Feed returned 500";
+        var off = Type($"c{tag}.test.invalid", $"zz feed {tag} off");
+        off.Enabled = false;
+        off.LastError = "Old error";   // a disabled feed isn't failing
+        db.SportsEventsTypes.AddRange(ok, failing, off);
+        await db.SaveChangesAsync();
+
+        var all = await AdminQuery.EventTypesAsync(db, tag, null, null, 0, 25);
+        Assert.Equal(3, all.Total);
+        Assert.Equal(1, all.Failing);
+        Assert.True(all.Rows.Single(r => r.Id == failing.Id).HasProblem);
+        Assert.False(all.Rows.Single(r => r.Id == off.Id).HasProblem);
+
+        Assert.Equal([failing.Id], (await AdminQuery.EventTypesAsync(db, tag, "failing", null, 0, 25)).Rows.Select(r => r.Id));
+        Assert.Equal([off.Id], (await AdminQuery.EventTypesAsync(db, tag, "disabled", null, 0, 25)).Rows.Select(r => r.Id));
+        Assert.Equal(2, (await AdminQuery.EventTypesAsync(db, tag, null, ok.SchoolName, 0, 25)).Total);
+        Assert.Equal([off.Id], (await AdminQuery.EventTypesAsync(db, tag, null, "none", 0, 25)).Rows.Select(r => r.Id));
+        Assert.Contains(ok.SchoolName, await AdminQuery.EventTypeSchoolsAsync(db));
+        Assert.Equal([ok.Id], (await AdminQuery.EventTypesAsync(db, $"a{tag}.test", null, null, 0, 25)).Rows.Select(r => r.Id));   // and the address
+    }
+
+    [Fact]
+    public async Task An_event_feed_can_be_switched_off_and_on()
+    {
+        await using var db = Create();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var type = Type($"e{Tag()}.test.invalid");
+        db.SportsEventsTypes.Add(type);
+        await db.SaveChangesAsync();
+
+        Assert.True(await AdminStore.SetSportsEventsTypeEnabledAsync(db, type.Id, false));
+        Assert.False(db.SportsEventsTypes.AsNoTracking().Single(t => t.Id == type.Id).Enabled);
+        Assert.True(await AdminStore.SetSportsEventsTypeEnabledAsync(db, type.Id, true));
+        Assert.True(db.SportsEventsTypes.AsNoTracking().Single(t => t.Id == type.Id).Enabled);
+        Assert.False(await AdminStore.SetSportsEventsTypeEnabledAsync(db, -1, true));
+    }
 }

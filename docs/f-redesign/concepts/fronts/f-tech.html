@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept F · Tech</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<style>
+body{margin:0}
+a{color:#5b21b6}a:hover{color:#4c1d95}
+.band{display:grid;grid-template-columns:36px minmax(0,1fr)}
+.spine{display:flex;flex-direction:column;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;border:3px solid #f4f6fa;box-sizing:content-box;flex:none}
+.line{flex:1;width:2px;background:#cfd6e2}
+.bh{margin:0;font-family:Newsreader,Georgia,serif;font-size:28px;font-weight:600;color:#141b2b;line-height:1}
+.sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4b5563;margin:2px 0 8px}
+.rh{display:flex;align-items:baseline;gap:8px;padding:8px 16px 0 0;font-size:15px;font-weight:700;color:#141b2b}
+.cnt{font-size:12px;font-weight:700;color:#4b5563;background:#e3e8f0;border-radius:999px;padding:2px 8px}
+.all{margin-left:auto;font-size:13px;font-weight:600;text-decoration:none}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:8px 0 6px;scrollbar-width:none}
+.card{flex:none;background:#fff;border-radius:12px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:1.35;color:#141b2b}
+.meta{font-size:12px;color:#4b5563}
+.tr{display:flex;gap:6px;font-size:13px;padding:4px 0;border-top:1px solid #e5e8ef;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:2200px;box-sizing:border-box;background:#f4f6fa;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;overflow:hidden">
+  <header style="background:#5b21b6;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;height:64px;box-sizing:border-box">
+    <span style="flex:1;font-family:Newsreader,Georgia,serif;font-size:26px;font-weight:600">Tech</span>
+    <label for="f-tech" style="position:absolute;left:-9999px">Section</label>
+    <select id="f-tech" style="height:40px;border-radius:10px;border:0;padding:0 10px;font-size:14px;background:#ddd6fe;color:#141b2b"><option>All tech</option><option>Technology</option><option>Video Games</option><option>Linux</option></select>
+    <button type="button" aria-label="Menu" style="color:#fff;background:none;border:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+  </header>
+  <nav aria-label="Sections" style="background:#4c1d95;display:flex;gap:4px;padding:0 8px;overflow:hidden">
+    <a href="#" style="color:#ddd6fe;font-size:14px;padding:12px 10px;text-decoration:none">Home</a><a href="#" style="color:#ddd6fe;font-size:14px;padding:12px 10px;text-decoration:none">News</a><a href="#" style="color:#ddd6fe;font-size:14px;padding:12px 10px;text-decoration:none">Sports</a><a href="#" style="color:#ddd6fe;font-size:14px;padding:12px 10px;text-decoration:none">Entertainment</a><a href="#" style="color:#fff;font-size:14px;font-weight:700;padding:12px 10px;text-decoration:none;border-bottom:3px solid #ffffff">Tech</a>
+  </nav>
+
+  <div style="padding:18px 0 28px 4px;display:flex;flex-direction:column">
+
+      <section class="band">
+        <div class="spine"><span class="dot" style="background:#5b21b6"></span><span class="line"></span></div>
+        <div style="padding:0 0 20px 6px;min-width:0">
+          <h2 class="bh">Now</h2>
+          <div class="sub">Saturday, 11:00 AM</div>
+
+            <div style="margin-right:16px;background:#141b2b;color:#fff;border-radius:14px;overflow:hidden">
+              <div style="height:130px;background:#33285a;display:flex;align-items:flex-end;padding:10px 14px;box-sizing:border-box;font-size:12px;color:#c7d2e3">Lead photo</div>
+              <div style="padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px">
+                <span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.25;font-weight:600">Fedora 45 beta lands with GNOME 50 and a new installer</span>
+                <span style="font-size:12px;color:#c7d2e3">Phoronix · 2 hr ago</span>
+              </div>
+            </div>
+
+
+            <div>
+              <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#5b21b6;align-self:center"></span>Briefing<span class="cnt">4</span><a class="all" href="#">All →</a></div>
+              <div class="rail">
+
+                  <div class="card" style="width:150px">
+
+                    <span class="meta" style="font-weight:700;color:#5b21b6">Linux</span>
+                    <span style="font-weight:600">Fedora 45 beta is out</span>
+
+                    <span class="meta"></span>
+                  </div>
+
+                  <div class="card" style="width:150px">
+
+                    <span class="meta" style="font-weight:700;color:#5b21b6">.NET</span>
+                    <span style="font-weight:600">11 preview 1 released</span>
+
+                    <span class="meta"></span>
+                  </div>
+
+                  <div class="card" style="width:150px">
+
+                    <span class="meta" style="font-weight:700;color:#5b21b6">Rust</span>
+                    <span style="font-weight:600">1.92 stable</span>
+
+                    <span class="meta"></span>
+                  </div>
+
+                  <div class="card" style="width:150px">
+
+                    <span class="meta" style="font-weight:700;color:#5b21b6">Games</span>
+                    <span style="font-weight:600">Steam Deck update</span>
+
+                    <span class="meta"></span>
+                  </div>
+
+                <span style="flex:none;width:6px"></span>
+              </div>
+            </div>
+
+            <div>
+              <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#5b21b6;align-self:center"></span>Latest headlines<span class="cnt">5</span><a class="all" href="#">All →</a></div>
+              <div class="rail">
+
+                  <div class="card" style="width:240px">
+                    <span style="height:64px;border-radius:8px;background:#e4dcf7"></span>
+                    <span class="meta" style="font-weight:700;color:#5b21b6">Linux · 2 hr</span>
+                    <span style="font-weight:600">Fedora 45 beta lands with GNOME 50</span>
+
+                    <span class="meta">Phoronix</span>
+                  </div>
+
+                  <div class="card" style="width:240px">
+                    <span style="height:64px;border-radius:8px;background:#e4dcf7"></span>
+                    <span class="meta" style="font-weight:700;color:#5b21b6">Dev · 5 hr</span>
+                    <span style="font-weight:600">Rust 1.92 stabilizes async closures</span>
+
+                    <span class="meta">Rust blog</span>
+                  </div>
+
+                <span style="flex:none;width:6px"></span>
+              </div>
+            </div>
+
+            <div>
+              <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#b0001e;align-self:center"></span>Most covered<span class="cnt">2</span><a class="all" href="#">All →</a></div>
+              <div class="rail">
+
+                  <div class="card" style="width:220px">
+
+                    <span class="meta" style="font-weight:700;color:#b0001e">11 sources</span>
+                    <span style="font-weight:600">GNOME 50 ships with a new settings app</span>
+
+                    <span class="meta">OMG Ubuntu, LWN +9</span>
+                  </div>
+
+                  <div class="card" style="width:220px">
+
+                    <span class="meta" style="font-weight:700;color:#b0001e">7 sources</span>
+                    <span style="font-weight:600">Valve ships a Steam Deck update</span>
+
+                    <span class="meta">The Verge +6</span>
+                  </div>
+
+                <span style="flex:none;width:6px"></span>
+              </div>
+            </div>
+
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="spine"><span class="dot" style="background:#475569"></span><span class="line"></span></div>
+        <div style="padding:0 0 20px 6px;min-width:0">
+          <h2 class="bh">Earlier today</h2>
+          <div class="sub">The day so far</div>
+
+
+            <div>
+              <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#475569;align-self:center"></span>The day so far<span class="cnt">10</span><a class="all" href="#">All →</a></div>
+              <div class="rail">
+
+                  <div class="card" style="width:150px">
+
+                    <span class="meta" style="font-weight:700;color:#475569">10:20 AM · Linux</span>
+                    <span style="font-weight:600">Kernel 6.19-rc1 tagged</span>
+
+                    <span class="meta">LWN</span>
+                  </div>
+
+                  <div class="card" style="width:150px">
+
+                    <span class="meta" style="font-weight:700;color:#475569">9:45 AM · Dev</span>
+                    <span style="font-weight:600">Qt 6.11 adds new Wayland features</span>
+
+                    <span class="meta">Qt blog</span>
+                  </div>
+
+                  <div class="card" style="width:150px">
+
+                    <span class="meta" style="font-weight:700;color:#475569">8:30 AM · Games</span>
+                    <span style="font-weight:600">Winter sale dates leak</span>
+
+                    <span class="meta">PC Gamer</span>
+                  </div>
+
+                <span style="flex:none;width:6px"></span>
+              </div>
+            </div>
+
+            <div>
+              <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#0f766e;align-self:center"></span>Just released<span class="cnt">4</span><a class="all" href="#">All →</a></div>
+              <div class="rail">
+
+                  <div class="card" style="width:120px">
+
+                    <span class="meta" style="font-weight:700;color:#0f766e">Fedora</span>
+                    <span style="font-weight:600">45 beta</span>
+
+                    <span class="meta">Dec 11</span>
+                  </div>
+
+                  <div class="card" style="width:120px">
+
+                    <span class="meta" style="font-weight:700;color:#0f766e">.NET</span>
+                    <span style="font-weight:600">11 preview 1</span>
+
+                    <span class="meta">Dec 10</span>
+                  </div>
+
+                  <div class="card" style="width:120px">
+
+                    <span class="meta" style="font-weight:700;color:#0f766e">Rust</span>
+                    <span style="font-weight:600">1.92.0</span>
+
+                    <span class="meta">Dec 11</span>
+                  </div>
+
+                <span style="flex:none;width:6px"></span>
+              </div>
+            </div>
+
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="spine"><span class="dot" style="background:#1d4ed8"></span><span class="line"></span></div>
+        <div style="padding:0 0 20px 6px;min-width:0">
+          <h2 class="bh">Catch up</h2>
+          <div class="sub">By desk</div>
+
+
+            <div>
+              <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#1d4ed8;align-self:center"></span>Technology<span class="cnt">4</span><a class="all" href="#">All →</a></div>
+              <div class="rail">
+
+                  <div class="card" style="width:220px">
+
+                    <span class="meta" style="font-weight:700;color:#1d4ed8">3 hr</span>
+                    <span style="font-weight:600">Chipmaker unveils a new laptop line</span>
+
+                    <span class="meta">Ars Technica</span>
+                  </div>
+
+                  <div class="card" style="width:220px">
+
+                    <span class="meta" style="font-weight:700;color:#1d4ed8">6 hr</span>
+                    <span style="font-weight:600">Browser adds tab group sync</span>
+
+                    <span class="meta">The Verge</span>
+                  </div>
+
+                <span style="flex:none;width:6px"></span>
+              </div>
+            </div>
+
+            <div>
+              <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#b0001e;align-self:center"></span>Video Games<span class="cnt">4</span><a class="all" href="#">All →</a></div>
+              <div class="rail">
+
+                  <div class="card" style="width:220px">
+
+                    <span class="meta" style="font-weight:700;color:#b0001e">2 hr</span>
+                    <span style="font-weight:600">Valve ships a Steam Deck update</span>
+
+                    <span class="meta">The Verge</span>
+                  </div>
+
+                  <div class="card" style="width:220px">
+
+                    <span class="meta" style="font-weight:700;color:#b0001e">7 hr</span>
+                    <span style="font-weight:600">Indie hit gets a sequel</span>
+
+                    <span class="meta">Polygon</span>
+                  </div>
+
+                <span style="flex:none;width:6px"></span>
+              </div>
+            </div>
+
+            <div>
+              <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#0f766e;align-self:center"></span>Linux<span class="cnt">4</span><a class="all" href="#">All →</a></div>
+              <div class="rail">
+
+                  <div class="card" style="width:220px">
+
+                    <span class="meta" style="font-weight:700;color:#0f766e">2 hr</span>
+                    <span style="font-weight:600">Fedora 45 beta lands with GNOME 50</span>
+
+                    <span class="meta">Phoronix</span>
+                  </div>
+
+                  <div class="card" style="width:220px">
+
+                    <span class="meta" style="font-weight:700;color:#0f766e">5 hr</span>
+                    <span style="font-weight:600">KDE Plasma 6.6 beta</span>
+
+                    <span class="meta">KDE</span>
+                  </div>
+
+                <span style="flex:none;width:6px"></span>
+              </div>
+            </div>
+
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="spine"><span class="dot" style="background:#475569"></span><span class="line"></span></div>
+        <div style="padding:0 0 20px 6px;min-width:0">
+          <h2 class="bh">Watch</h2>
+          <div class="sub">Tech videos</div>
+
+
+            <div>
+              <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#475569;align-self:center"></span>Tech videos<span class="cnt">6</span><a class="all" href="#">All →</a></div>
+              <div class="rail">
+
+                  <div class="card" style="width:220px">
+                    <span style="height:64px;border-radius:8px;background:#d9dfea"></span>
+                    <span class="meta" style="font-weight:700;color:#475569">Linux · 6 hr</span>
+                    <span style="font-weight:600">Every GNOME 50 change, explained</span>
+
+                    <span class="meta"></span>
+                  </div>
+
+                  <div class="card" style="width:220px">
+                    <span style="height:64px;border-radius:8px;background:#d9dfea"></span>
+                    <span class="meta" style="font-weight:700;color:#475569">Homelab · 3 hr</span>
+                    <span style="font-weight:600">Building a homelab NAS in 2026</span>
+
+                    <span class="meta"></span>
+                  </div>
+
+                <span style="flex:none;width:6px"></span>
+              </div>
+            </div>
+
+        </div>
+      </section>
+
+    <a href="#" style="font-size:15px;font-weight:600;padding:0 0 0 42px">All tech headlines →</a>
+  </div>
+</div>
+</body>
+</html>

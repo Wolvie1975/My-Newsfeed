@@ -66,7 +66,7 @@
     {
         @if (Compact && SportFilter && homeLeagues.Count > 1)
         {
-            @* Homepage sport filter: only leagues with games today. Not tied to profiles or "only my teams". *@
+            @* Homepage sport filter: only leagues with games today. Not tied to "only my teams". *@
             <form method="get" action="" class="catselect scoreboard-home-filter">
                 <label for="home-scoreboard-show">Sport</label>
                 <select id="home-scoreboard-show" name="scoreboardShow" onchange="this.form.requestSubmit()">
@@ -205,126 +205,145 @@
         var games = snapshot.Available ? visibleGames : [];
         var live = games.Where(g => g.Active).ToList();
         var upcoming = games.Where(g => g.Status == "upcoming").OrderBy(g => g.StartsAtUtc ?? DateTime.MaxValue).ToList();
-        var leagues = games.GroupBy(g => (g.Sport, g.League)).Select(g => g.ToList()).ToList();
-        // The league with the most live games starts open (ties: the first listed).
-        var opened = leagues.OrderByDescending(g => g.Count(x => x.Active)).FirstOrDefault();
+        var finalGames = games.Where(g => !g.Active && g.Status != "upcoming").ToList();
+        @if (SectionChoices.For("sports") is { } sportsChoices)
+        {
+            <SectionContent SectionName="phone-header-control">
+                <div class="mx-hctl">
+                    <SectionSelect Id="sports-section-m" Label="Section" Choices="sportsChoices" Current="scoreboard" AlwaysSelect="true" />
+                </div>
+            </SectionContent>
+        }
         <div class="mx-phone">
-            <PhoneRibbon Kicker="@PhoneKicker(games.Count, live.Count, upcoming.Count)" Title="Scoreboard" Section="sports">
-                <Extra>
-                    <nav class="mx-stepper" aria-label="Scoreboard dates">
-                        @if (selectedDay > today.AddDays(-1))
-                        {
-                            <a class="mx-stepper__btn" href="@Href(selectedDay.AddDays(-1))" aria-label="@($"Previous day, {selectedDay.AddDays(-1).ToString("dddd", System.Globalization.CultureInfo.InvariantCulture)}")">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-                            </a>
-                        }
-                        else { <span class="mx-stepper__btn" aria-hidden="true"></span> }
-                        <span class="mx-stepper__day">@DayLabel(selectedDay)@if (selectedDay != today) { <a href="@Href(today)">Back to today</a> }</span>
-                        @if (selectedDay < today.AddDays(7))
-                        {
-                            <a class="mx-stepper__btn" href="@Href(selectedDay.AddDays(1))" aria-label="@($"Next day, {selectedDay.AddDays(1).ToString("dddd", System.Globalization.CultureInfo.InvariantCulture)}")">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-                            </a>
-                        }
-                        else { <span class="mx-stepper__btn" aria-hidden="true"></span> }
-                    </nav>
-                </Extra>
-                <ChildContent>
-                    @* One Sport select; the All / Final choice goes (Final games stay in each league's fold). *@
-                    <form method="get" action="scoreboard" class="mx-ribbon__field">
-                        <input type="hidden" name="day" value="@selectedDay.ToString("yyyy-MM-dd")" />
-                        <label for="scoreboard-show-m">Sport</label>
-                        <select id="scoreboard-show-m" name="show" onchange="this.form.requestSubmit()">@ShowOptions</select>
-                        <noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript>
-                    </form>
-                </ChildContent>
-            </PhoneRibbon>
+            <PageRibbon Kicker="@PhoneKicker(games.Count, live.Count, upcoming.Count)" Title="Scoreboard">
+                <form method="get" action="scoreboard">
+                    <input type="hidden" name="day" value="@selectedDay.ToString("yyyy-MM-dd")" />
+                    <label class="sr-only" for="scoreboard-show-m">Sport</label>
+                    <select id="scoreboard-show-m" name="show" onchange="this.form.requestSubmit()">@ShowOptions</select>
+                    <noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript>
+                </form>
+                <nav class="mx-stepper" aria-label="Scoreboard dates">
+                    @if (selectedDay > today.AddDays(-1))
+                    {
+                        <a class="mx-stepper__btn" href="@Href(selectedDay.AddDays(-1))" aria-label="@($"Previous day, {selectedDay.AddDays(-1).ToString("dddd", System.Globalization.CultureInfo.InvariantCulture)}")">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+                        </a>
+                    }
+                    else { <span class="mx-stepper__btn" aria-hidden="true"></span> }
+                    <span class="mx-stepper__day">@DayLabel(selectedDay)@if (selectedDay != today) { <a href="@Href(today)">Back to today</a> }</span>
+                    @if (selectedDay < today.AddDays(7))
+                    {
+                        <a class="mx-stepper__btn" href="@Href(selectedDay.AddDays(1))" aria-label="@($"Next day, {selectedDay.AddDays(1).ToString("dddd", System.Globalization.CultureInfo.InvariantCulture)}")">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+                        </a>
+                    }
+                    else { <span class="mx-stepper__btn" aria-hidden="true"></span> }
+                </nav>
+            </PageRibbon>
 
-            @if (!snapshot.Available)
-            {
-                <p class="mx-empty">Scores are temporarily unavailable. Please retry.</p>
-            }
-            @if (live.Count > 0)
-            {
-                <section class="mx-block" aria-labelledby="scoreboard-live-m">
-                    <h2 class="mx-live" id="scoreboard-live-m">Live now</h2>
-                    <PhoneScoreTiles Games="@live.Take(8).ToList()" />
-                    @if (live.Count > 8) { <p class="mx-block__note">@(live.Count - 8) more live in the leagues below.</p> }
-                </section>
-            }
-            @if (upcoming.Count > 0)
-            {
-                <PhoneTimeline Heading="Up next" Sub="@($"Times in {Dates.ZoneLabel ?? "local time"}")" Items="@upcoming.Take(5).Select(UpNext).ToList()"
-                               MoreText="Full schedule" MoreHref="events" />
-            }
-            @if (leagues.Count > 0)
-            {
-                <FoldGroup Name="scoreboard-leagues" Heading="By league" Foot="Choose your teams" FootHref="settings#my-teams-heading">
-                    @foreach (var league in leagues)
+            <div class="mx-spine">
+                @if (!snapshot.Available)
+                {
+                    <TimeBand Title="Scoreboard" Color="var(--mx-local)">
+                        <p class="mx-empty">Scores are temporarily unavailable. Please retry.</p>
+                    </TimeBand>
+                }
+                else if (games.Count == 0)
+                {
+                    <TimeBand Title="Scoreboard" Color="var(--mx-local)">
+                        <p class="mx-empty">@(selection.IsTop25 ? "No ranked games are scheduled for this date." : snapshot.Coverage.Count == 0 ? "No scoreboard coverage is currently enabled." : "No games are stored for this day and sport yet. Coverage may still be updating.")</p>
+                    </TimeBand>
+                }
+                else
+                {
+                    @if (live.Count > 0)
                     {
-                        var first = league[0];
-                        var label = CompetitionLabel(first.Sport, first.League);
-                        var show = "c:" + first.Sport + "|" + first.League;
-                        <Fold Title="@label" Gist="@LeagueGist(league)" Color="@PhoneColors.ForSport(first.Sport)" Open="@(league == opened)"
-                              Key="@show" AllHref="@(selection.Value == show ? null : $"scoreboard?day={selectedDay:yyyy-MM-dd}&show={Uri.EscapeDataString(show)}")" AllText="@($"Only {label}")">
-                            @foreach (var game in league)
+                        <TimeBand Title="Live now" When="@($"{live.Count} {(live.Count == 1 ? "game" : "games")}")" Color="var(--mx-local)">
+                            <Rail Title="Live" Count="live.Count" Color="var(--mx-local)">
+                                @foreach (var game in live)
+                                {
+                                    <RailGame Status="@PhoneText.Clock(game, Dates)"
+                                              AwayName="@game.AwayName" AwayScore="@(game.AwayScore?.ToString("0"))"
+                                              HomeName="@game.HomeName" HomeScore="@(game.HomeScore?.ToString("0"))"
+                                              Meta="@CompetitionLabel(game.Sport, game.League)"
+                                              BoxScoreHref="@(FeedQuery.SafeHref(game.SourceUrl))" />
+                                }
+                            </Rail>
+                        </TimeBand>
+                    }
+
+                    @if (finalGames.Count > 0)
+                    {
+                        <TimeBand Title="Final" When="@($"{finalGames.Count} {(finalGames.Count == 1 ? "game" : "games")}")" Color="var(--mx-us)">
+                            <BandRows>
+                                @foreach (var game in finalGames)
+                                {
+                                    var href = FeedQuery.SafeHref(game.SourceUrl);
+                                    var score = PhoneText.Score(game);
+                                    <li data-parity-item data-scoreboard-key="@game.Key">
+                                        <span class="mx-rows__time">@CompetitionLabel(game.Sport, game.League)</span>
+                                        <span class="mx-rows__main">
+                                            <span class="mx-rows__kicker">@RowStatus(game)</span>
+                                            @if (href is not null)
+                                            {
+                                                <a href="@href" target="_blank" rel="noopener noreferrer">@PhoneText.Matchup(game)</a>
+                                            }
+                                            else
+                                            {
+                                                @PhoneText.Matchup(game)
+                                            }
+                                            @if (score is not null) { <span class="mx-rows__meta">@score</span> }
+                                        </span>
+                                    </li>
+                                }
+                            </BandRows>
+                        </TimeBand>
+                    }
+
+                    @if (upcoming.Count > 0)
+                    {
+                        <TimeBand Title="Later today" When="@($"Times in {Dates.ZoneLabel ?? "local time"}")" Color="var(--mx-world)">
+                            <BandRows>
+                                @foreach (var game in upcoming)
+                                {
+                                    var href = FeedQuery.SafeHref(game.SourceUrl);
+                                    <li data-parity-item data-scoreboard-key="@game.Key">
+                                        <span class="mx-rows__time">@(game.StartsAtUtc is { } s ? Dates.Time(s) : "TBD")</span>
+                                        <span class="mx-rows__main">
+                                            <span class="mx-rows__kicker">@CompetitionLabel(game.Sport, game.League)</span>
+                                            @if (href is not null)
+                                            {
+                                                <a href="@href" target="_blank" rel="noopener noreferrer">@PhoneText.Matchup(game)</a>
+                                            }
+                                            else
+                                            {
+                                                @PhoneText.Matchup(game)
+                                            }
+                                            <span class="mx-rows__meta">@RowStatus(game)</span>
+                                        </span>
+                                    </li>
+                                }
+                            </BandRows>
+                        </TimeBand>
+                    }
+                }
+
+                @if (selection.IsTop25 && (snapshot.Top25Week ?? []).Count > 0)
+                {
+                    var weeklyGames = snapshot.Top25Week!;
+                    <TimeBand Title="This week" When="Upcoming ranked games" Color="var(--mx-tech)">
+                        <Rail Title="Ranked games" Count="weeklyGames.Count" Color="var(--mx-tech)">
+                            @foreach (var game in weeklyGames)
                             {
                                 var href = FeedQuery.SafeHref(game.SourceUrl);
-                                var score = PhoneText.Score(game);
-                                @if (href is not null)
-                                {
-                                    <a class="mx-fold__row" href="@href" target="_blank" rel="noopener noreferrer">
-                                        <span><b>@PhoneText.Matchup(game)</b><small>@RowStatus(game)</small></span>
-                                        @if (score is not null) { <span class="mx-fold__value">@score</span> }
-                                    </a>
-                                }
-                                else
-                                {
-                                    <div class="mx-fold__row">
-                                        <span><b>@PhoneText.Matchup(game)</b><small>@RowStatus(game)</small></span>
-                                        @if (score is not null) { <span class="mx-fold__value">@score</span> }
-                                    </div>
-                                }
+                                <RailTime Kicker="@game.ScoreboardDate.ToString("ddd, MMM d", System.Globalization.CultureInfo.InvariantCulture)"
+                                          Title="@PhoneText.Matchup(game)" Meta="@RowStatus(game)"
+                                          Href="@href" External="@(href is not null)" Width="190" />
                             }
-                        </Fold>
-                    }
-                </FoldGroup>
-            }
-            else if (snapshot.Available)
-            {
-                <p class="mx-empty">@(selection.IsTop25 ? "No ranked games are scheduled for this date." : snapshot.Coverage.Count == 0 ? "No scoreboard coverage is currently enabled." : "No games are stored for this day and sport yet. Coverage may still be updating.")</p>
-            }
-            @if (selection.IsTop25 && (snapshot.Top25Week ?? []).Count > 0)
-            {
-                var weeklyGames = snapshot.Top25Week!;
-                <FoldGroup Name="scoreboard-top25-week" Heading="Upcoming ranked games this week">
-                    @foreach (var dayGroup in weeklyGames.GroupBy(g => g.ScoreboardDate))
-                    {
-                        var dayLabel = dayGroup.Key.ToString("dddd, MMM d", System.Globalization.CultureInfo.InvariantCulture);
-                        <Fold Title="@dayLabel" Gist="@($"{dayGroup.Count()} {(dayGroup.Count() == 1 ? "game" : "games")}")" Color="@PhoneColors.ForSport(dayGroup.First().Sport)" Open="false" Key="@($"w:{dayGroup.Key:yyyy-MM-dd}")">
-                            @foreach (var game in dayGroup)
-                            {
-                                var href = FeedQuery.SafeHref(game.SourceUrl);
-                                var score = PhoneText.Score(game);
-                                @if (href is not null)
-                                {
-                                    <a class="mx-fold__row" href="@href" target="_blank" rel="noopener noreferrer">
-                                        <span><b>@PhoneText.Matchup(game)</b><small>@RowStatus(game)</small></span>
-                                        @if (score is not null) { <span class="mx-fold__value">@score</span> }
-                                    </a>
-                                }
-                                else
-                                {
-                                    <div class="mx-fold__row">
-                                        <span><b>@PhoneText.Matchup(game)</b><small>@RowStatus(game)</small></span>
-                                        @if (score is not null) { <span class="mx-fold__value">@score</span> }
-                                    </div>
-                                }
-                            }
-                        </Fold>
-                    }
-                </FoldGroup>
-            }
+                        </Rail>
+                    </TimeBand>
+                }
+            </div>
         </div>
     }
 </div>

@@ -1,0 +1,54 @@
+@using myNewspaper.Shared.Data
+@* A story card inside a Rail, with optional 64px picture, kicker, title and meta. *@
+<li data-parity-item>
+    @if (SafeHref is { } href)
+    {
+        <a class="mx-card @WidthClass" href="@href" target="@(External ? "_blank" : null)" rel="@(External ? "noopener noreferrer" : null)">
+            @if (!string.IsNullOrWhiteSpace(Image))
+            {
+                <img class="mx-card__pic" src="@Image" alt="" loading="lazy" />
+            }
+            @if (!string.IsNullOrWhiteSpace(Kicker))
+            {
+                <span class="mx-card__kicker">@Kicker</span>
+            }
+            <span class="mx-card__title">@CleanTitle</span>
+            @if (!string.IsNullOrWhiteSpace(Meta))
+            {
+                <span class="mx-card__meta">@Meta</span>
+            }
+        </a>
+    }
+    else
+    {
+        <div class="mx-card @WidthClass">
+            @if (!string.IsNullOrWhiteSpace(Image))
+            {
+                <img class="mx-card__pic" src="@Image" alt="" loading="lazy" />
+            }
+            @if (!string.IsNullOrWhiteSpace(Kicker))
+            {
+                <span class="mx-card__kicker">@Kicker</span>
+            }
+            <span class="mx-card__title">@CleanTitle</span>
+            @if (!string.IsNullOrWhiteSpace(Meta))
+            {
+                <span class="mx-card__meta">@Meta</span>
+            }
+        </div>
+    }
+</li>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public string? Image { get; set; }
+    [Parameter] public string? Kicker { get; set; }
+    [Parameter] public string? Meta { get; set; }
+    [Parameter] public int? Width { get; set; }
+    [Parameter] public bool External { get; set; } = true;
+
+    private string CleanTitle => FeedText.StripEmoji(Title) is { Length: > 0 } t ? t : Title;
+    private string? SafeHref => External ? FeedQuery.SafeHref(Url) : Url;
+    private string WidthClass => Width is 120 or 190 or 220 or 240 ? $"mx-card--w{Width}" : "";
+}

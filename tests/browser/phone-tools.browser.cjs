@@ -1,5 +1,4 @@
-// Release 6: phone ribbons on both All headlines pages, Saved and Settings; profiles-on runs create and delete a
-// temporary profile.
+// Release 6: phone ribbons on both All headlines pages, Saved and Settings.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
@@ -7,7 +6,6 @@ const { audit } = require('./contrast-audit.cjs');
 
 const base = lib.base;
 const shots = lib.shotDir;
-const password = lib.adminPassword;
 
 const savedItems = [
     { url: 'https://example.com/a1', title: 'First saved article', source: 'Example News', kind: 'article' },
@@ -16,38 +14,23 @@ const savedItems = [
 ];
 
 (async () => {
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
     const browser = await chromium.launch();
     const errors = [];
-    let admin, storageState;
     const look = (scheme, theme) => ({ 'mynewsfeed-color-scheme': scheme, theme });
     const contextFor = async (width, settings = {}, js = true) => {
         const context = await browser.newContext({
             viewport: { width, height: 900 },
             javaScriptEnabled: js,
-            storageState,
         });
-        if (!profiles)
-            await context.addInitScript((s) => {
-                try {
-                    for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
-                } catch {}
-            }, settings);
+        await context.addInitScript((s) => {
+            try {
+                for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+            } catch {}
+        }, settings);
         return context;
     };
-    // With profiles on, settings belong to the open profile, so set them there and reload.
-    const visit = async (page, path, settings = {}) => {
+    const visit = async (page, path) => {
         await page.goto(base + path, { waitUntil: 'networkidle' });
-        if (!profiles || !Object.keys(settings).length) return;
-        await page.evaluate((s) => {
-            for (const [k, v] of Object.entries(s)) window.myNewspaperPrefs.setItem(k, v);
-        }, settings);
-        await page.waitForTimeout(900);
-        await page.reload({ waitUntil: 'networkidle' });
     };
     // A private Saved list per context, so the check never touches the real one.
     const mockSaved = async (context, initial = savedItems) => {
@@ -71,12 +54,6 @@ const savedItems = [
             assert((await target.boundingBox()).height >= 43.9, path + ' 44px target: ' + (await target.textContent()));
     };
     try {
-        if (profiles) {
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'Tools', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/sports' });
-        }
-
         const routes = ['/sports/news', '/entertainment/news', '/saved', '/settings'];
         for (const scheme of ['kansas', 'monochrome', 'cardinals'])
             for (const theme of lib.THEMES)
@@ -153,7 +130,7 @@ const savedItems = [
                             const options = await p
                                 .locator('#settings-jump-m option:not([disabled])')
                                 .evaluateAll((ns) => ns.map((n) => n.value));
-                            assert.equal(options.includes('/settings#profile'), profiles, 'profile anchor');
+                            assert.equal(options.includes('/settings#requests'), true, 'Requests anchor');
                             // Every anchor the select offers exists on the page.
                             for (const value of options)
                                 assert.equal(await p.locator(value.slice(value.indexOf('#'))).count(), 1, value);
@@ -314,7 +291,6 @@ const savedItems = [
             'Release 6: All headlines (Sports, Entertainment), Saved and Settings ribbons at 320/390/430, three schemes, light/dark; contrast, overflow, unique IDs, 44px targets, one first-article feature (also after Load more and removal), counted Show select, Jump to, empty/unreachable Saved, no-JS Go paths, retained 1024/1280/1440 layouts passed.',
         );
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })().catch((e) => {

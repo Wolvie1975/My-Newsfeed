@@ -1,6 +1,5 @@
 @page "/saved"
 @layout PublicLayout
-@inject myNewspaper.Shared.Profiles.ProfileContext Reader
 
 <PageTitle>Saved · myNewspaper</PageTitle>
 
@@ -18,11 +17,14 @@
 </nav>
 
 </div>
-<div class="mx-phone" data-phone-tools="saved"><PhoneRibbon Section="tools" Title="Saved" Kicker="@(Reader.HasProfile ? "Saved to your edition · across devices" : "Shared across your devices")">
-<form class="mx-ribbon__field" method="get" action="saved"><label for="saved-show-m">Show</label><select id="saved-show-m" name="list" onchange="this.form.requestSubmit()">
+<SectionContent SectionName="phone-header-control">
+<div class="mx-hctl">
+<form method="get" action="saved"><label class="sr-only" for="saved-show-m">Show</label><select id="saved-show-m" name="list" onchange="this.form.requestSubmit()">
 <option value="" selected="@(List is null)" data-saved-option="" data-label="All">All</option><option value="article" selected="@(List == "article")" data-saved-option="article" data-label="Articles">Articles</option><option value="video" selected="@(List == "video")" data-saved-option="video" data-label="Videos">Videos</option>
 </select><noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript></form>
-</PhoneRibbon></div>
+</div>
+</SectionContent>
+<div class="mx-phone" data-phone-tools="saved"><PageRibbon Title="Saved" Kicker="One shared list · the same on every device" /></div>
 <div class="mx-tool-content">
 <p class="count" data-saved-status aria-live="polite">Connecting to your shared Saved list…</p>
 

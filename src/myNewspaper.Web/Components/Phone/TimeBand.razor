@@ -1,0 +1,32 @@
+@* One stop on the Concept F time spine: colored dot, vertical line, serif heading, and "when" line. *@
+<section class="mx-band"
+         style="@($"--mx-band-color: {Color}")"
+         data-parity="@Parity"
+         data-home-section="@HomeSection"
+         hidden="@Hidden"
+         data-phone-team-section="@(TeamSection ? "true" : null)">
+    <div class="mx-band__rail" aria-hidden="true">
+        <span class="mx-band__dot"></span>
+        <span class="mx-band__line"></span>
+    </div>
+    <div class="mx-band__body">
+        <h2 class="mx-band__title">@Title</h2>
+        @if (!string.IsNullOrWhiteSpace(When))
+        {
+            <span class="mx-band__when">@When</span>
+        }
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? When { get; set; }
+    /// <summary>Theme token for the band dot (e.g. var(--mx-us), var(--sec)). Never a fixed hex.</summary>
+    [Parameter] public string Color { get; set; } = "var(--sec)";
+    [Parameter] public string? Parity { get; set; }
+    [Parameter] public string? HomeSection { get; set; }
+    [Parameter] public bool Hidden { get; set; }
+    [Parameter] public bool TeamSection { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

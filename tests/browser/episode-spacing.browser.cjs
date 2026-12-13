@@ -1,26 +1,19 @@
-// Home sidebar episode spacing, using a disposable reader profile.
+// Home sidebar episode spacing.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const base = lib.base;
-const password = lib.adminPassword;
 const shots = lib.screenshots('episode-spacing');
 (async () => {
     fs.mkdirSync(shots, { recursive: true });
-    const profiles = (await fetch(base + '/editions')).status !== 404;
-    assert(profiles, 'Use profiles-enabled preview; this test never writes to a household Saved list');
+    assert(
+        lib.cleanupDatabase() !== 'WebScraper',
+        'Run against a local preview: this check saves to the shared Saved list',
+    );
     const browser = await chromium.launch();
-    let admin, storageState;
     try {
-        if (profiles) {
-            assert(password, 'ADMIN_PASSWORD is required to create and remove a disposable reader profile');
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'Episodes', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/', waitUntil: 'domcontentloaded' });
-        }
-
-        const context = await browser.newContext({ storageState, viewport: { width: 2560, height: 1440 } });
+        const context = await browser.newContext({ viewport: { width: 2560, height: 1440 } });
         const page = await context.newPage();
         const visit = async () => {
             await page.goto(base + '/', { waitUntil: 'networkidle' });
@@ -85,11 +78,7 @@ const shots = lib.screenshots('episode-spacing');
         };
         await visit();
         for (const theme of lib.THEMES) {
-            const saved = page.waitForResponse(
-                (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-            );
-            await page.evaluate((v) => window.myNewspaperPrefs.setItem('theme', v), theme);
-            await saved;
+            await page.evaluate((v) => localStorage.setItem('theme', v), theme);
             for (const width of lib.widths('320,390,430,768,1024,1280,1440,1920,2560,3200,3840')) {
                 await page.setViewportSize({ width, height: 1080 });
                 await visit();
@@ -123,7 +112,6 @@ const shots = lib.screenshots('episode-spacing');
             }
         }
         const noJs = await browser.newContext({
-            storageState,
             javaScriptEnabled: false,
             viewport: { width: 2560, height: 1440 },
         });
@@ -145,11 +133,7 @@ const shots = lib.screenshots('episode-spacing');
             'PASS episode timeline: one row per episode, repeated times blank, poster beside title, 44px links, calendar, Refresh and no-JS',
         );
     } finally {
-        try {
-            await lib.deleteProfiles();
-        } finally {
-            await browser.close();
-        }
+        await browser.close();
     }
 })().catch((e) => {
     console.error(e);

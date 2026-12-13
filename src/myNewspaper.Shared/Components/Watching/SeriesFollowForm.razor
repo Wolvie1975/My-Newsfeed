@@ -6,10 +6,8 @@
 @inherits DataComponentBase
 
 @* In admin, the page header already names the page. *@
-@if (Public) { <h1>Follow a TV series</h1> }
 <p>Search TVmaze and choose the correct series by its premiere year and network. Episode collection starts on the scraper’s next run.</p>
 @if(!string.IsNullOrWhiteSpace(InitialQuery)){<p class="alert alert-info">From Where to watch: <strong>@QueryText.Term(InitialQuery)</strong>@if(!string.IsNullOrWhiteSpace(InitialYear)){<span> (@QueryText.Term(InitialYear))</span>}. Confirm the correct series below before following.</p>}
-@if(success is not null){<p class="alert alert-success" role="status">@success</p>}
 <form @onsubmit="SearchAsync" @onsubmit:preventDefault class="d-flex gap-2 mb-3" style="max-width: 44rem;">
     <label for="tv-query" class="visually-hidden">Series title</label>
     <input id="tv-query" class="form-control" type="search" @bind="query" maxlength="200" placeholder="Search series, for example: Slow Horses" required />
@@ -30,12 +28,10 @@
         </tbody></table></div>
 }
 <p class="small text-muted">Search and metadata provided by <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze</a>.</p>
-<a href="@(Public ? "tv" : "admin/tv-series")" class="btn btn-secondary">Back to tracked series</a>
+<a href="admin/tv-series" class="btn btn-secondary">Back to tracked series</a>
 @code {
     [Parameter]public string? InitialQuery {get;set;}
     [Parameter]public string? InitialYear {get;set;}
-    [Parameter]public bool Public {get;set;}
-    private string? success;
     private string? loadedQuery;
     protected override async Task OnParametersSetAsync()
     {
@@ -63,15 +59,14 @@
     private async Task FollowAsync(int id)
     {
         if (busy || !results.Any(show=>show.Id==id)) return;
-        busy = true; error = null; success=null;
+        busy = true; error = null;
         try
         {
             var response = await Tvmaze.GetShowAsync(id, Ct);
             if (response.Error is not null || response.Shows.Count != 1) { error = response.Error ?? "Series could not be verified."; return; }
             await using var db = await Factory.CreateDbContextAsync(CancellationToken.None);
             await TvQuery.FollowAsync(db, id, response.Shows[0].Name, CancellationToken.None);
-            if(Public){followed.Add(id);success=response.Shows[0].Name+" is now tracked. Episode schedules will appear after the next update.";}
-            else Nav.NavigateTo("admin/tv-series");
+            Nav.NavigateTo("admin/tv-series");
         }
         catch (DbUpdateException) { error = "Could not follow this series. Please try again."; }
         finally { busy = false; }

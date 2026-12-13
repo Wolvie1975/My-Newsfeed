@@ -1,26 +1,19 @@
-// Wide Home polish and public-header search, using a disposable reader profile.
+// Wide Home polish and public-header search.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const base = lib.base;
-const password = lib.adminPassword;
 const shots = lib.screenshots('home-masthead');
 (async () => {
     fs.mkdirSync(shots, { recursive: true });
-    const profiles = (await fetch(base + '/editions')).status !== 404;
-    assert(profiles, 'Use profiles-enabled preview; this test never writes to a household Saved list');
+    assert(
+        lib.cleanupDatabase() !== 'WebScraper',
+        'Run against a local preview: this check saves to the shared Saved list',
+    );
     const browser = await chromium.launch();
-    let admin, storageState;
     try {
-        if (profiles) {
-            assert(password, 'ADMIN_PASSWORD is required to create and remove a disposable reader profile');
-            admin = await lib.signInAdmin(browser);
-            const profile = await lib.addProfile(admin, 'Masthead', { pin: '3691' });
-            storageState = await lib.openProfile(browser, profile, { path: '/', waitUntil: 'domcontentloaded' });
-        }
-
-        const context = await browser.newContext({ storageState, viewport: { width: 1920, height: 1080 } });
+        const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
         const page = await context.newPage();
         const visit = async () => {
             await page.goto(base + '/', { waitUntil: 'networkidle' });
@@ -28,12 +21,7 @@ const shots = lib.screenshots('home-masthead');
         };
         await visit();
         const preference = async (key, value) => {
-            const saved = page.waitForResponse(
-                (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-            );
-            await page.evaluate(([k, v]) => window.myNewspaperPrefs.setItem(k, v), [key, value]);
-            const response = await saved;
-            assert.equal(response.status(), 200);
+            await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, value]);
         };
         const wide = async () => {
             assert.equal(
@@ -248,7 +236,6 @@ const shots = lib.screenshots('home-masthead');
             );
         }
         const noJs = await browser.newContext({
-            storageState,
             javaScriptEnabled: false,
             viewport: { width: 1920, height: 1080 },
         });
@@ -275,11 +262,7 @@ const shots = lib.screenshots('home-masthead');
             'PASS header search, placeholder contrast, ticker, lead frame, TV titles, headings, Refresh and phone/no-JS controls',
         );
     } finally {
-        try {
-            await lib.deleteProfiles();
-        } finally {
-            await browser.close();
-        }
+        await browser.close();
     }
 })().catch((e) => {
     console.error(e);

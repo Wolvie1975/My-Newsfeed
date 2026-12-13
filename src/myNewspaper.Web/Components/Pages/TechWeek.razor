@@ -7,7 +7,6 @@
 @inject IDbContextFactory<WebScraperContext> Factory
 @inject FeedDates Dates
 @inject IMemoryCache Cache
-@inject myNewspaper.Shared.Profiles.ProfileContext Reader
 @inject ILogger<TechWeek> Log
 @inherits DataComponentBase
 @inject TimeProvider Clock
@@ -201,126 +200,94 @@ else if (summary is not null)
         </div>
     </div>
 
-    <div class="mx-phone tab-phone @ColorClass">
-        <PhoneRibbon Section="tech" Desk="@deskDef?.Slug" Kicker="@rangeText" Title="@PageHeadingTitle" />
-
-        <nav class="td-pills td-pills--phone" aria-label="Roundup desks">
-            <a class="td-pill mx-c-tech" href="@DeskHref(null)" aria-current="@(deskDef is null ? "page" : null)">
-                <span>All of Tech</span><b>@deskCounts.GetValueOrDefault("all", 0)</b>
-            </a>
-            @foreach (var d in TechDesks.All)
-            {
-                <a class="td-pill @d.ColorClass" href="@DeskHref(d.Slug)" aria-current="@(deskDef?.Slug == d.Slug ? "page" : null)">
-                    <span>@d.Title</span><b>@deskCounts.GetValueOrDefault(d.Slug, 0)</b>
-                </a>
-            }
-        </nav>
-
-        <section class="mx-section tc-brief--phone" aria-label="Week summary">
-            <div class="nf-brief__tiles">
-                <div class="nf-tile @ColorClass">
-                    <span class="nf-tile__label">Stories</span>
-                    <b class="nf-tile__value">@summary.Stories</b>
-                    <span class="nf-tile__sub">from @summary.Sources @(summary.Sources == 1 ? "source" : "sources")</span>
-                </div>
-                @if (summary.Releases > 0)
-                {
-                    <div class="nf-tile mx-c-linux">
-                        <span class="nf-tile__label">Releases</span>
-                        <b class="nf-tile__value">@summary.Releases</b>
-                        <span class="nf-tile__sub">tracked this week</span>
-                    </div>
-                }
-                <div class="nf-tile @ColorClass">
-                    <span class="nf-tile__label">Busiest source</span>
-                    <b class="nf-tile__value tw-tile__text">@(summary.BusiestSource ?? "—")</b>
-                    <span class="nf-tile__sub">@summary.BusiestSourceCount @(summary.BusiestSourceCount == 1 ? "story" : "stories")</span>
-                </div>
-                <div class="nf-tile @ColorClass">
-                    <span class="nf-tile__label">Busiest day</span>
-                    <b class="nf-tile__value tw-tile__text">@summary.BusiestDay.ToString()</b>
-                    <span class="nf-tile__sub">@summary.BusiestDayCount @(summary.BusiestDayCount == 1 ? "story" : "stories")</span>
-                </div>
+    @if (SectionChoices.For("tech") is { } techChoices)
+    {
+        <SectionContent SectionName="phone-header-control">
+            <div class="mx-hctl">
+                <SectionSelect Id="tech-section-m" Label="Section" Choices="techChoices" Current="tech/week" AlwaysSelect="true" />
             </div>
-        </section>
+        </SectionContent>
+    }
 
-        @if (summary.Biggest.Count > 0)
-        {
-            <section class="mx-section" aria-labelledby="tw-m-biggest-h">
-                <div class="mx-head"><h2 id="tw-m-biggest-h">Biggest stories</h2></div>
-                <ol class="mx-top">
-                    @for (var i = 0; i < summary.Biggest.Count; i++)
+    <div class="mx-phone tab-phone @ColorClass">
+        <PageRibbon Kicker="@rangeText" Title="@PageHeadingTitle">
+            <form method="get" action="navigate">
+                <label class="sr-only" for="tw-desk-m">Desk</label>
+                <select id="tw-desk-m" name="to" onchange="this.form.requestSubmit()">
+                    <option value="/@DeskHref(null)" selected="@(deskDef is null)">All of Tech (@deskCounts.GetValueOrDefault("all", 0))</option>
+                    @foreach (var d in TechDesks.All)
                     {
-                        var cluster = summary.Biggest[i];
-                        <li class="@PhoneColors.ForCategory(cluster.Lead.CategoryName)">
-                            <span class="mx-top__n" aria-hidden="true">@(i + 1)</span>
-                            <span>
-                                <span class="mx-top__title"><StoryLink Item="cluster.Lead" /></span>
-                                <span class="mx-top__meta">@cluster.Sources sources · @string.Join(", ", cluster.SourceNames)</span>
-                            </span>
-                            <span class="mx-top__actions">
-                                <SaveButton Item="cluster.Lead" Title="@Title(cluster.Lead)" Source="@Source(cluster.Lead)" Summary="@Summary(cluster.Lead)" />
-                                <ShareButton Url="@cluster.Lead.Url" Title="@Title(cluster.Lead)" />
-                            </span>
-                        </li>
+                        <option value="/@DeskHref(d.Slug)" selected="@(deskDef?.Slug == d.Slug)">@d.Title (@deskCounts.GetValueOrDefault(d.Slug, 0))</option>
                     }
-                </ol>
-            </section>
-        }
+                </select>
+                <noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript>
+            </form>
+        </PageRibbon>
 
-        <section class="mx-section" aria-labelledby="tw-m-days-h">
-            <div class="mx-head"><h2 id="tw-m-days-h">Day by day</h2></div>
-            <ul class="tw-m-days">
-                @foreach (var d in summary.Days)
-                {
-                    <li class="tw-m-days__row">
-                        <div class="tw-m-days__meta">
-                            <b>@d.Day.ToString("ddd, MMM d", CultureInfo.InvariantCulture)</b>
-                            <span>@d.Count @(d.Count == 1 ? "story" : "stories")</span>
-                        </div>
-                        @if (d.Top is { } topStory)
+        <div class="mx-spine">
+            @if (summary.Biggest.Count > 0)
+            {
+                <TimeBand Title="Biggest" When="@($"{summary.Stories} stories from {summary.Sources} sources")" Color="var(--mx-tech)">
+                    <Rail Title="Most covered" Count="summary.Biggest.Count" Color="var(--mx-tech)">
+                        @foreach (var cluster in summary.Biggest)
                         {
-                            <div class="tw-m-days__top"><StoryLink Item="topStory" /></div>
+                            <RailStory Title="@Title(cluster.Lead)" Url="@cluster.Lead.Url"
+                                       Kicker="@($"{cluster.Sources} sources")"
+                                       Meta="@string.Join(", ", cluster.SourceNames)" Width="220" />
                         }
-                    </li>
-                }
-            </ul>
-        </section>
+                    </Rail>
+                </TimeBand>
+            }
 
-        @if (summary.ReleasedThisWeek.Count > 0)
-        {
-            <section class="mx-section mx-c-linux" aria-labelledby="tw-m-rel-h">
-                <div class="mx-head"><h2 id="tw-m-rel-h">Released this week</h2></div>
-                <ul class="tc-just-list">
-                    @foreach (var r in summary.ReleasedThisWeek.Take(5))
-                    {
-                        <li class="tc-just-row">
-                            <span class="td-tracker__kind">@r.Kind</span>
-                            <b>@r.Project @r.Version</b>
-                            <span class="tc-just-row__meta">@r.Source · @Dates.Published(r.ReleasedAt)</span>
-                        </li>
-                    }
-                </ul>
-            </section>
-        }
+            @if (summary.ReleasedThisWeek.Count > 0)
+            {
+                <TimeBand Title="Released" When="This week" Color="var(--mx-local)">
+                    <Rail Title="Tracked releases" Count="summary.ReleasedThisWeek.Count" AllHref="tech/linux/releases" AllText="All" Color="var(--mx-local)">
+                        @foreach (var r in summary.ReleasedThisWeek)
+                        {
+                            <RailTime Kicker="@r.Kind" Title="@($"{r.Project} {r.Version}")"
+                                      Meta="@($"{r.Source} · {Dates.Published(r.ReleasedAt)}")"
+                                      Href="@(FeedQuery.SafeHref(r.NotesUrl) ?? "tech/linux/releases")"
+                                      External="@(FeedQuery.SafeHref(r.NotesUrl) is not null)" />
+                        }
+                    </Rail>
+                </TimeBand>
+            }
 
-        @if (earlierWeeks.Count > 0)
-        {
-            <section class="mx-section" aria-labelledby="tw-m-earlier-h">
-                <div class="mx-head"><h2 id="tw-m-earlier-h">Earlier roundups</h2></div>
-                <ul class="tw-earlier-list">
-                    @foreach (var w in earlierWeeks)
+            @foreach (var d in summary.Days)
+            {
+                <TimeBand Title="@d.Day.ToString("dddd", CultureInfo.InvariantCulture)"
+                          When="@($"{d.Day.ToString("MMM d", CultureInfo.InvariantCulture)} · {d.Count} {(d.Count == 1 ? "story" : "stories")}")"
+                          Color="var(--mx-world)">
+                    @if (d.Top is { } topStory)
                     {
-                        <li>
-                            <a href="@WeekHref(w.Start)">
-                                <b>@($"{w.Start.ToString("MMM d", CultureInfo.InvariantCulture)} – {w.End.ToString("MMM d", CultureInfo.InvariantCulture)}")</b>
-                                <span>@w.Stories @(w.Stories == 1 ? "story" : "stories")</span>
-                            </a>
-                        </li>
+                        <BandRows>
+                            <li>
+                                <span class="mx-rows__main">
+                                    <span class="mx-rows__kicker">@Source(topStory)</span>
+                                    <StoryLink Item="topStory" />
+                                </span>
+                                <SaveButton Item="topStory" Title="@Title(topStory)" Source="@Source(topStory)" Summary="@Summary(topStory)" />
+                            </li>
+                        </BandRows>
                     }
-                </ul>
-            </section>
-        }
+                </TimeBand>
+            }
+
+            @if (earlierWeeks.Count > 0)
+            {
+                <TimeBand Title="Earlier" Color="var(--mx-business)">
+                    <Rail Title="Earlier roundups" Count="earlierWeeks.Count" Color="var(--mx-business)">
+                        @foreach (var w in earlierWeeks)
+                        {
+                            <RailTime Kicker="@($"{w.Stories} {(w.Stories == 1 ? "story" : "stories")}")"
+                                      Title="@($"{w.Start.ToString("MMM d", CultureInfo.InvariantCulture)} – {w.End.ToString("MMM d", CultureInfo.InvariantCulture)}")"
+                                      Href="@WeekHref(w.Start)" />
+                        }
+                    </Rail>
+                </TimeBand>
+            }
+        </div>
     </div>
 }
 

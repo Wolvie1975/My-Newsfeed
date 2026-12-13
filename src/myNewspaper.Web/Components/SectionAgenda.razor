@@ -1,6 +1,5 @@
 @inject IDbContextFactory<WebScraperContext> Factory
 @inject FeedDates Dates
-@inject myNewspaper.Shared.Profiles.ProfileContext Reader
 @inject ILogger<SectionAgenda> Log
 @inherits DataComponentBase
 @inject TimeProvider Clock
@@ -72,7 +71,7 @@
         var today = Dates.TodayAt(Clock.GetUtcNow().UtcDateTime);
         if (Entertainment) {
             movies = (await MoviesQuery.GetAsync(db, today, null, null, null, null, take: 4, ct: Ct)).Items;
-            episodes = await TvQuery.GetOnDateAsync(db, Reader.Viewer, Dates, today, Ct);
+            episodes = await TvQuery.GetOnDateAsync(db, Dates, today, Ct);
         } else {
             var sport = CategoryName == NewsSections.MensBasketball ? "Men's Basketball" : null;
             if (CategoryName == F1NewsQuery.CategoryName) races = (await F1Query.GetAsync(db, "schedule", ct: Ct)).Races.Where(r => r.RaceDate >= today).Take(3).ToArray();

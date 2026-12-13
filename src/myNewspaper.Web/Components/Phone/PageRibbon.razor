@@ -1,0 +1,20 @@
+@* Sub-page ribbon below the phone header (Concept F): kicker, serif title, and page controls. *@
+<section class="mx-page">
+    @if (!string.IsNullOrWhiteSpace(Kicker))
+    {
+        <span class="mx-page__kicker">@Kicker</span>
+    }
+    <h1 class="mx-page__title">@Title</h1>
+    @if (ChildContent is not null)
+    {
+        <div class="mx-page__controls">
+            @ChildContent
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Kicker { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

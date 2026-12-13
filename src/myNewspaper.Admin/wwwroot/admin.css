@@ -206,12 +206,21 @@
     padding: 28px 36px 56px;
     box-sizing: border-box;
 }
-.adm-main__inner {
-    max-width: 1180px;
-    margin: 0 auto;
+.adm-main__inner,
+.adm-content,
+.adm-content__body {
     display: flex;
     flex-direction: column;
     gap: 18px;
+    min-width: 0;
+}
+/* The column gap spaces a page's blocks; Bootstrap's own bottom margins would double it. */
+.adm-content__body > :is(.alert, p) {
+    margin-bottom: 0;
+}
+.adm-main__inner {
+    max-width: 1180px;
+    margin: 0 auto;
 }
 .adm-crumbs {
     font-size: 13px;
@@ -515,6 +524,14 @@
 .adm-toolbar > .form-control {
     flex: 0 1 240px;
     width: auto;
+    min-height: 44px;
+}
+/* Every list (docs/f-redesign/build.md, 2a): search, one to three selects, then the count on the right. */
+.adm-toolbar__count {
+    margin-left: auto;
+    color: var(--adm-text-2);
+    font-size: 13px;
+    white-space: nowrap;
 }
 /* A toolbar that is an add form: labelled fields side by side, the button lined up with the fields. */
 .adm-toolbar--form {
@@ -591,7 +608,9 @@
 }
 
 /* ---------- Tables ---------- */
+/* Positioned, so absolutely placed text inside (the hidden Actions header) scrolls with the table instead of widening the page. */
 .adm-table-wrap {
+    position: relative;
     overflow-x: auto;
 }
 .adm-table {
@@ -633,6 +652,28 @@
 }
 .adm-table .nowrap {
     white-space: nowrap;
+}
+/* A sortable column's header is a button that reads like the other headers. */
+.adm .adm-sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+.adm .adm-sort:hover {
+    color: var(--adm-accent);
+}
+.adm-thumb {
+    width: 96px;
+}
+.adm-thumb img {
+    display: block;
+    object-fit: cover;
+    border-radius: 4px;
 }
 .adm-table tr.is-problem {
     background: color-mix(in srgb, var(--adm-bad-bg) 30%, var(--adm-surface));
@@ -1073,8 +1114,8 @@
     border-radius: 14px;
 }
 /* The wrapper scrolls, so it clips a ⋯ menu opened on the bottom row; while one is open, make room below it. */
-.adm .table-responsive:has(.adm-menu[open]) {
-    padding-bottom: 64px;
+.adm :is(.table-responsive, .adm-table-wrap):has(.adm-menu[open]) {
+    padding-bottom: 260px;
 }
 .adm .table {
     margin: 0;
@@ -1340,32 +1381,6 @@
     background: var(--adm-row);
 }
 
-/* Household profiles (Admin · Profiles, Manage profile, Base edition). */
-.adm-avatar {
-    flex: none;
-    display: inline-grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    color: #ffffff;
-    font-family: var(--adm-serif);
-    font-size: 19px;
-    font-weight: 800;
-    line-height: 1;
-}
-.adm-avatar--lg {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
-    font-size: 28px;
-}
-.adm-profile {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-}
 /* Bootstrap floats legends; these are headings over their choices. */
 .adm fieldset > legend {
     float: none;
@@ -1373,39 +1388,6 @@
     padding: 0;
     margin-bottom: 8px;
 }
-.adm-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-width: 0;
-}
-.adm-order {
-    display: inline-flex;
-    gap: 6px;
-}
-.adm-order .btn {
-    min-width: 44px;
-    min-height: 44px;
-    display: inline-grid;
-    place-items: center;
-}
-/* A second form on the same page keeps its bar in place, so two bars never stack at the bottom of the screen. */
-.adm-savebar.adm-savebar--static {
-    position: static;
-    border-radius: 0 0 14px 14px;
-    box-shadow: none;
-}
-.adm-swatches {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
-    gap: 6px 12px;
-}
-.adm-choices {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-    gap: 6px 12px;
-}
-.adm-swatch,
 .adm-choice {
     display: flex;
     align-items: center;
@@ -1418,16 +1400,9 @@
     color: var(--adm-text);
     cursor: pointer;
 }
-.adm-swatch:has(input:checked),
 .adm-choice:has(input:checked) {
     border-color: var(--adm-accent);
     box-shadow: inset 0 0 0 1px var(--adm-accent);
-}
-.adm-swatch__dot {
-    flex: none;
-    width: 24px;
-    height: 24px;
-    border-radius: 7px;
 }
 .adm-choice__swatch {
     flex: none;
@@ -1436,74 +1411,7 @@
     border-radius: 999px;
     background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%);
 }
-.adm-pin {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-    gap: 0 16px;
-}
-.adm-pin .adm-help {
-    grid-column: 1 / -1;
-}
-.adm-pin input {
-    max-width: 12rem;
-    letter-spacing: 0.3em;
-}
-.adm-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-.adm-list > li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    padding: 10px 0;
-    border-top: 1px solid var(--adm-border);
-}
-.adm-list > li:first-child {
-    border-top: 0;
-}
-.adm-device__name {
-    flex: 1 1 12rem;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-.adm-device__actions {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-.adm-device__rename {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    width: 100%;
-}
-.adm-device__rename input {
-    flex: 1 1 10rem;
-}
-.adm-group {
-    border: 1px solid var(--adm-border);
-    border-radius: 12px;
-    padding: 0 12px;
-    margin-bottom: 8px;
-}
-.adm-group > summary {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 700;
-    cursor: pointer;
-}
-.adm-choices + .adm-label {
-    margin-top: 12px;
-}
-.adm-find {
-    max-width: 24rem;
-    min-height: 44px;
-}
+
 /* Admin · Requests: the queue beside the selected request; on phones one or the other. */
 .adm-req {
     display: grid;
@@ -1537,28 +1445,12 @@
     box-shadow: inset 0 0 0 1px var(--adm-accent);
 }
 .adm-req__top,
-.adm-req__who {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 8px;
-}
 .adm-req__top .adm-help {
     margin: 0 0 0 auto;
 }
 .adm-req__name {
     font-size: 16px;
     overflow-wrap: anywhere;
-}
-.adm-req__who {
-    font-size: 13px;
-    color: var(--adm-text-2);
-}
-.adm-req__who .adm-avatar {
-    width: 26px;
-    height: 26px;
-    border-radius: 8px;
-    font-size: 14px;
 }
 .adm-req__note {
     font-size: 13px;
@@ -1678,9 +1570,6 @@
     .adm .adm-req__back {
         display: none;
     }
-}
-.adm-group[open] > .adm-choices {
-    padding-bottom: 12px;
 }
 
 /* Blazor's reconnect/error banner (moved here from MainLayout.razor.css). */
@@ -1864,29 +1753,11 @@
     display: none;
 }
 .adm .adm-alert__item {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    gap: 12px;
     padding: 14px 16px;
     border-bottom: 1px solid var(--border);
 }
 .adm .adm-alert__item.is-new {
     background: color-mix(in srgb, var(--accent) 7%, var(--surface));
-}
-.adm .adm-alert__item--locked {
-    background: color-mix(in srgb, #b0001e 8%, var(--surface));
-}
-.adm .adm-alert__avatar {
-    width: 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    border-radius: 10px;
-    background: #0051ba;
-    color: #ffffff;
-    font-family: 'Newsreader', Georgia, serif;
-    font-size: 19px;
-    font-weight: 800;
 }
 .adm .adm-alert__body {
     min-width: 0;
@@ -2054,5 +1925,278 @@
         width: min(440px, calc(100vw - 32px));
         max-height: calc(100dvh - 92px);
         overflow-y: auto;
+    }
+}
+
+/* =====================================================================================================================
+   Admin on phones (docs/f-redesign/build.md, 2b): below 900px, Admin does two jobs, Scraper status and Requests.
+   The bar gets two tabs (.adm-ptabs) in place of the menu, and every other page shows .adm-bigscreen instead of its
+   content (AdminContent renders both; CSS picks one, so it works without a circuit and covers new pages by default).
+   ===================================================================================================================== */
+.adm-ptabs,
+.adm-bigscreen,
+.adm-pstatus,
+.adm-pbar,
+.adm-pqueue {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    /* The tabs replace the menu toggle and the sidebar; View site stays. */
+    .adm .adm-bar__menu,
+    .adm .adm-menu-toggle,
+    .adm-menu-toggle:checked ~ .adm-side {
+        display: none;
+    }
+    .adm-ptabs {
+        position: sticky;
+        top: 68px;
+        z-index: 9;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        border-top: 1px solid var(--adm-side-rule);
+        background: var(--adm-side-bg);
+    }
+    .adm-ptabs a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        color: var(--adm-side-text);
+        font-size: 15px;
+        text-decoration: none;
+    }
+    .adm-ptabs a[aria-current='page'] {
+        box-shadow: inset 0 -3px 0 var(--adm-yellow);
+        color: #fff;
+        font-weight: 700;
+    }
+    .adm-ptabs a:focus-visible {
+        outline: 3px solid #73aef5;
+        outline-offset: -3px;
+    }
+
+    /* Pages that aren't Status or Requests: the card instead of the content. AdminContent renders
+       <div class="adm-content" data-phone-allowed?> with .adm-bigscreen and .adm-content__body inside. */
+    .adm-content:not([data-phone-allowed]) > .adm-content__body {
+        display: none;
+    }
+    .adm-content:not([data-phone-allowed]) > .adm-bigscreen {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 16px;
+        padding: 16px;
+        border: 1px solid var(--adm-border);
+        border-radius: 12px;
+        background: var(--adm-surface);
+        color: var(--adm-text);
+        font-size: 15px;
+    }
+    .adm-bigscreen__title {
+        margin: 0;
+        font-family: var(--adm-serif);
+        font-size: 22px;
+    }
+    .adm-bigscreen__links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    /* Status and Requests on phones: F's spine (the same shape as the public site's .mx-band). */
+    .adm-band {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr);
+    }
+    .adm-band__rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .adm-band__dot {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        border: 3px solid var(--adm-bg);
+        border-radius: 50%;
+        background: var(--adm-band-color, var(--adm-accent));
+    }
+    .adm-band__line {
+        flex: 1;
+        width: 2px;
+        background: var(--adm-border);
+    }
+    .adm-band:last-child .adm-band__line {
+        display: none;
+    }
+    .adm-band__body {
+        min-width: 0;
+        padding: 0 16px 20px 6px;
+    }
+    .adm-band__title {
+        margin: 0;
+        font-family: var(--adm-serif);
+        font-size: 24px;
+        line-height: 1;
+    }
+    .adm-band__when {
+        display: block;
+        margin: 3px 0 10px;
+        color: var(--adm-off-fg);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .adm-band--bad {
+        --adm-band-color: var(--adm-bad-fg);
+    }
+    .adm-band--warn {
+        --adm-band-color: var(--adm-warn-fg);
+    }
+    .adm-band--ok {
+        --adm-band-color: var(--adm-ok-fg);
+    }
+    .adm-band--muted {
+        --adm-band-color: var(--adm-off-fg);
+    }
+
+    /* Scraper status on phones: the spine replaces the desktop sections and tables. */
+    .adm-pdesk {
+        display: none;
+    }
+    .adm-pstatus {
+        display: block;
+        margin: 8px -16px 0 -8px;
+    }
+    .adm-pcard {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 10px;
+        padding: 14px;
+        border: 1px solid var(--adm-border);
+        border-radius: 12px;
+        background: var(--adm-surface);
+        color: var(--adm-text);
+        font-size: 15px;
+    }
+    .adm-pcard p {
+        margin: 0;
+    }
+    .adm-pcard--bad {
+        border-color: var(--adm-bad-line);
+        background: var(--adm-bad-bg);
+    }
+    .adm-pcard--bad .adm-pill {
+        justify-self: start;
+    }
+    .adm-pcard__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+    .adm-pcard__meta,
+    .adm-pcard__fix {
+        color: var(--adm-off-fg);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+    .adm-pcard--task {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+    }
+    .adm-pcard .btn {
+        min-height: 44px;
+    }
+    .adm-ptiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .adm-ptiles .adm-tile {
+        min-width: 0;
+    }
+    .adm-ptoday {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .adm-ptoday li {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 0;
+        border-top: 1px solid var(--adm-border);
+    }
+    .adm-ptoday__time {
+        color: var(--adm-off-fg);
+        font-size: 13px;
+    }
+    .adm-ptoday__what {
+        display: grid;
+        min-width: 0;
+    }
+    .adm-ptoday__what span {
+        color: var(--adm-off-fg);
+        font-size: 13px;
+    }
+
+    /* Requests on phones: Show and Mark seen, then the queue on the spine; a card opens the editor. */
+    .adm-pbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .adm-pbar :is(.form-select, .btn) {
+        min-height: 44px;
+    }
+    .adm-pqueue {
+        display: block;
+        margin: 8px -16px 0 -8px;
+    }
+    .adm-req--auto {
+        display: none;
+    }
+    .adm .adm-pcard--link {
+        color: var(--adm-text);
+        text-decoration: none;
+    }
+    .adm .adm-pcard--link:hover {
+        border-color: var(--adm-accent);
+        color: var(--adm-text);
+        text-decoration: none;
+    }
+    .adm-pcard--link:focus-visible {
+        outline: 3px solid #73aef5;
+        outline-offset: 2px;
+    }
+    .adm-pcard__name {
+        font-family: var(--adm-serif);
+        font-size: 20px;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+    }
+    .adm-pcard__note {
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: var(--adm-off-bg);
+        overflow-wrap: anywhere;
+    }
+    .adm-pcard__check {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+    .adm-pcard__go {
+        color: var(--adm-accent);
+        font-weight: 700;
     }
 }

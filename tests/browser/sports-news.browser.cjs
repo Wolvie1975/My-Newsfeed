@@ -2,7 +2,6 @@ const lib = require('./lib.cjs');
 const assert = require('node:assert/strict'),
     { chromium } = require('playwright');
 const base = lib.base,
-    password = lib.adminPassword,
     root = lib.shotDir;
 const sections = [
     ['sports/news', 'Sports headlines', 'sports-news', '#source'],
@@ -11,39 +10,13 @@ const sections = [
     ['sports/news/f1', 'Sports headlines', 'sports-f1-news', '#source'],
 ];
 (async () => {
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
-
     const browser = await chromium.launch({
         args: ['--disable-web-security', '--unsafely-treat-insecure-origin-as-secure=' + base],
     });
-    let admin;
-    let storageState = process.env.STORAGE_STATE;
 
     try {
-        if (profiles && !storageState) {
-            admin = await lib.signInAdmin(browser);
-
-            const profile = await lib.addProfile(admin, 'SportsNews', { pin: '3691' });
-            const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
-            const p = await context.newPage();
-            await lib.openProfileIn(p, profile, '/sports/news');
-            const saved = p.waitForResponse(
-                (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-            );
-            await p.evaluate(() => {
-                window.myNewspaperPrefs.setItem('theme', 'system');
-            });
-            await saved;
-            storageState = await context.storageState();
-            await context.close();
-        }
-
         // Phone width: the category dropdown (desktop shows category pills instead).
-        const context = await browser.newContext({ storageState, viewport: { width: 390, height: 900 } });
+        const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
         const p = await context.newPage();
         const errors = [];
         p.on('pageerror', (e) => errors.push(e.message));
@@ -177,7 +150,7 @@ const sections = [
             ),
         );
         const plain = await (
-            await browser.newContext({ storageState, javaScriptEnabled: false, viewport: { width: 390, height: 900 } })
+            await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } })
         ).newPage();
         for (const [route] of sections) {
             await plain.goto(base + '/' + route);
@@ -202,7 +175,6 @@ const sections = [
             'Sports headline category dropdown, existing F1/Big12 readers, legacy links, source filters, scoped JS/no-JS paging, Headlines exclusion and mobile light/dark navigation passed.',
         );
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })().catch((e) => {

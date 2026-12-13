@@ -13,9 +13,9 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
 
 | Project | Role | Rendering |
 | --- | --- | --- |
-| `src/myNewspaper.Web` | Public site | Static SSR. Interactivity only where a component opts in (today: `SeriesFollowForm` on `/tv/track`). |
+| `src/myNewspaper.Web` | Public site | Static SSR, with no interactive components since `/tv/track` went with profiles (December 2026). A new one needs a reason here. |
 | `src/myNewspaper.Admin` | Admin site, separate container | `@rendermode InteractiveServer` on admin pages. |
-| `src/myNewspaper.Shared` | Data model, queries, stores, profiles, endpoints helpers, shared components and `wwwroot` | Used by both hosts. |
+| `src/myNewspaper.Shared` | Data model, queries, stores, endpoints helpers, shared components and `wwwroot` | Used by both hosts. |
 
 - **[Review]** Code used by both hosts goes in Shared. Host-only code stays in its host. Registrations that both
   hosts need go in `AddMyNewspaperCore()` (`src/myNewspaper.Shared/Hosting/CoreServices.cs`); each `Program.cs`
@@ -30,9 +30,9 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
 - **[Review]** `WebScraperContext` covers two kinds of tables:
   - **Scraper-owned** tables (articles, sources, sports, movies, TV, YouTube): the separate Rust scraper writes
     them. This app reads them and writes only the columns documented as web-owned (for example
-    `YoutubeVideoFeed.IsHouseholdPick`, `SourceCategories.NewsHub`).
-  - **App-owned** tables are prefixed `MyDailyFeed` (profiles, devices, follows, topics, saved lists, requests,
-    household). The app creates them in `db/` migrations.
+    `SourceCategories.NewsHub`).
+  - **App-owned** tables are prefixed `MyDailyFeed` (topics, the saved list, requests, household). The app creates
+    them in `db/` migrations.
 - **[Enforced]** Components inject `IDbContextFactory<WebScraperContext>` as `Factory`, create the context as `db`
   and call `XxxQuery`/`XxxStore` methods, which return records rather than entities. Admin reads are in `AdminQuery`
   and writes in `AdminStore`. `RepositoryHygieneTests` fails on `db.<DbSet>` in any `.razor` file or in Web/Admin host
@@ -44,8 +44,10 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
   "unavailable" state. Don't add `catch (DbException)` or unfiltered catches.
 - **[Review]** Display dates come from the injected `FeedDates` (configured by `Display:TimeZone`). Feature code
   doesn't convert time zones itself.
-- **[Review]** The current household profile is the scoped `ProfileContext`. Profile data is always filtered by
-  the server-side profile id, never an id from the URL or form.
+- **[Review]** There are no profiles (removed December 2026, `docs/f-redesign/build.md`). Reader settings (theme,
+  color scheme, teams, services, Home sections) live in the browser's `localStorage`; the site's own app data (Your
+  topics, requests, Saved) is one site-wide list with no owner column. Don't add per-person state on the server
+  without a new decision.
 - **[Review]** Admin endpoints bind `RequestDb` (context, clock and token together). JSON APIs use the shared
   `JsonApi.Filter`, which also checks antiforgery.
 
@@ -82,9 +84,15 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
   The clip pattern appears only in `.pub .sr-only` and in rules that hide text at some widths and show it at others
   (`widthDependentHiding` in `tools/check-css.cjs`, each with its reason).
 - **[Review]** Touch targets are at least 44px (AGENTS.md); use `min-height: 44px`, until a shared token replaces it.
+- **[Enforced]** Admin list pages share one pattern (December 2026, `docs/f-redesign/build.md` 2a): an
+  `.adm-toolbar` with a labelled `type="search"` box in `.adm-search`, the filter selects and the count in
+  `.adm-toolbar__count`; then `.adm-card--flush` > `.adm-table-wrap` > `table.adm-table` with `scope="col"` on every
+  header (visually hidden text for Actions); a `StatusBadge` or `.adm-pill--off` status column; `AdminSwitch` for
+  on/off; a `<details class="adm-menu">` row menu with Delete in it; `AdminPager` with a noun; a row's last error
+  through `RowError`. `admin-layout.browser.cjs` checks every list at 1280px.
 - **[Review]** Bootstrap: the **admin** site loads full Bootstrap 5 and may use its classes. The **public** site
   loads only `lib/bootstrap/bootstrap-public-subset.css` (root variables, base reset, and the classes used by
-  `SeriesFollowForm` and the error page). Don't add Bootstrap classes to public markup. If a shared component needs
+  the error page). Don't add Bootstrap classes to public markup. If a shared component needs
   one, regenerate the subset and record it there.
 - **[Enforced]** Class prefixes: each new feature picks a new short prefix, uses BEM (`xx-block__element--modifier`)
   with `is-`/`has-` state classes, and adds itself to this table and to `registeredPrefixes` in
@@ -136,11 +144,13 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
   for the site addresses (`lib.base`, default `http://localhost:5295`; `lib.adminBase`, default
   `http://localhost:5297`) and admin password, screenshots (`lib.shotDir`, `lib.screenshots(name)`), widths and themes
   (`lib.PHONE_WIDTHS`, `lib.WIDTHS`, `lib.THEMES`, `lib.widths(defaults)`; at least 320, 390 and 430, plus 768 and
-  1440 when layout changes, light and dark), and temporary profiles (`lib.signInAdmin`, `lib.addProfile`,
-  `lib.openProfile`, `lib.deleteProfiles()` in `finally`). The `zz ` clean-up (AGENTS.md) runs when a check exits, or
-  once at the end under `npm run test:browser`; set `CLEANUP_DB` to the database behind a local site.
-  `tests/browser/browser-lib.test.cjs` (in `npm run test:unit`) fails on a check that doesn't require the helper,
-  reads those settings or hard-codes an address itself, or adds or deletes profiles on its own.
+  1440 when layout changes, light and dark), reader settings (`lib.setPreference`, `lib.getPreference`, in
+  `localStorage`) and Admin sign-in (`lib.signInAdmin`). Topics and requests a check creates are named `zz …` and
+  removed in teardown; the `zz ` clean-up (AGENTS.md) runs when a check exits, or once at the end under
+  `npm run test:browser`; set `CLEANUP_DB` to the database behind a local site. Checks that save to the shared Saved
+  list refuse the live database. `tests/browser/browser-lib.test.cjs` (in `npm run test:unit`) fails on a check that
+  doesn't require the helper, reads those settings or hard-codes an address itself, uses the removed profile helpers,
+  or creates a topic or request not named `zz …`.
 
 ## Documentation
 

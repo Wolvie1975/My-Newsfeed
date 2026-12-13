@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept F · Scoreboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<style>
+body{margin:0}
+a{color:#166534}a:hover{color:#0f4d27}
+.band{display:grid;grid-template-columns:36px minmax(0,1fr)}
+.spine{display:flex;flex-direction:column;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;border:3px solid #f4f6fa;box-sizing:content-box;flex:none}
+.line{flex:1;width:2px;background:#cfd6e2}
+.bh{margin:0;font-family:Newsreader,Georgia,serif;font-size:28px;font-weight:600;color:#141b2b;line-height:1}
+.sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4b5563;margin:2px 0 8px}
+.rh{display:flex;align-items:baseline;gap:8px;padding:8px 16px 0 0;font-size:15px;font-weight:700;color:#141b2b}
+.cnt{font-size:12px;font-weight:700;color:#4b5563;background:#e3e8f0;border-radius:999px;padding:2px 8px}
+.all{margin-left:auto;font-size:13px;font-weight:600;text-decoration:none}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:8px 0 6px;scrollbar-width:none}
+.card{flex:none;background:#fff;border-radius:12px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:1.35;color:#141b2b}
+.meta{font-size:12px;color:#4b5563}
+.tr{display:flex;gap:6px;font-size:13px;padding:4px 0;border-top:1px solid #e5e8ef;font-variant-numeric:tabular-nums}
+.rowl{display:flex;gap:10px;align-items:flex-start;padding:10px 16px 10px 0;border-top:1px solid #e5e8ef;font-size:15px;line-height:1.35;color:#141b2b}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;border:1px solid #c5ccd8;background:#fff;color:#141b2b}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#141b2b}
+.fld input,.fld select{height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 12px;font-size:15px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;color:#141b2b}
+.tb th{font-size:12px;font-weight:700;color:#4b5563;text-align:right;padding:6px 4px;border-bottom:1px solid #d3d9e4}
+.tb td{text-align:right;padding:8px 4px;border-top:1px solid #e5e8ef}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.step{display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:1800px;box-sizing:border-box;background:#f4f6fa;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;overflow:hidden">
+  <header style="background:#166534;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;height:64px;box-sizing:border-box">
+    <span style="flex:1;font-family:Newsreader,Georgia,serif;font-size:26px;font-weight:600">Sports</span>
+    <label for="f-sec" style="position:absolute;left:-9999px">Section</label>
+    <select id="f-sec" style="height:40px;border-radius:10px;border:0;padding:0 10px;font-size:14px;background:#bbf7d0;color:#0f2e1a"><option>All sports</option><option>NFL</option><option>College</option><option>F1</option></select>
+    <button type="button" aria-label="Menu" style="color:#fff;background:none;border:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+  </header>
+  <nav aria-label="Sections" style="background:#0f4d27;display:flex;gap:4px;padding:0 8px;overflow:hidden">
+    <a href="#" style="color:#bbf7d0;font-size:14px;padding:12px 10px;text-decoration:none">Home</a><a href="#" style="color:#bbf7d0;font-size:14px;padding:12px 10px;text-decoration:none">News</a>
+    <a href="#" style="color:#fff;font-size:14px;font-weight:700;padding:12px 10px;text-decoration:none;border-bottom:3px solid #86efac">Sports</a>
+    <a href="#" style="color:#bbf7d0;font-size:14px;padding:12px 10px;text-decoration:none">Entertainment</a><a href="#" style="color:#bbf7d0;font-size:14px;padding:12px 10px;text-decoration:none">Tech</a>
+  </nav>
+
+  <section style="padding:18px 16px 4px;display:flex;flex-direction:column;gap:6px">
+    <span class="sub" style="margin:0">Sports · around the leagues</span>
+    <h1 style="margin:0;font-family:Newsreader,Georgia,serif;font-size:32px;font-weight:600;color:#141b2b;line-height:1.1">Scoreboard</h1>
+    <div style="display:flex;gap:8px;padding-top:6px"><span style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"><label for="sb-sport" class="meta" style="font-weight:700">Sport</label><select id="sb-sport" style="height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 10px;font-size:15px;background:#fff;color:#141b2b"><option>All sports</option><option>Top 25</option><option>NFL</option><option>NBA</option><option>NHL</option><option>NCAAM</option><option>NCAAF</option></select></span><span style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"><label for="sb-status" class="meta" style="font-weight:700">Games</label><select id="sb-status" style="height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 10px;font-size:15px;background:#fff;color:#141b2b"><option>All statuses</option><option>Live</option><option>Final scores</option><option>Upcoming</option></select></span></div><div class="step" aria-label="Dates"><a href="#" aria-label="Previous day" style="width:44px;height:44px;border:1px solid #c5ccd8;border-radius:10px;background:#fff;color:#141b2b;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px">‹</a><span style="flex:1;text-align:center;font-size:15px;font-weight:700;color:#141b2b">Today · Sat, Dec 12</span><a href="#" aria-label="Next day" style="width:44px;height:44px;border:1px solid #c5ccd8;border-radius:10px;background:#fff;color:#141b2b;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px">›</a></div>
+  </section>
+  <div style="padding:14px 0 28px 4px;display:flex;flex-direction:column">
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#b0001e"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Live now</h2>
+        <div class="sub">2 games · updates every minute</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#b0001e;align-self:center"></span>Live<span class="cnt">2</span></div>
+        <div class="rail"><div class="card" style="width:170px"><span class="meta" style="font-weight:700;color:#b0001e">2nd half · 11:42</span><span style="font-weight:600">Iowa St. 31, Kansas 28</span><span class="meta">NCAAM · ESPN · Box score</span></div><div class="card" style="width:170px"><span class="meta" style="font-weight:700;color:#b0001e">3rd qtr · 6:10</span><span style="font-weight:600">Tulane 17, Memphis 14</span><span class="meta">NCAAF · ESPN2 · Box score</span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#166534"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Your teams</h2>
+        <div class="sub">Kansas City and the teams you follow</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#166534;align-self:center"></span>Your teams<span class="cnt">3</span><a class="all" href="#">Choose →</a></div>
+        <div class="rail"><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#166534">Live</span><span style="font-weight:600">Kansas at Iowa St.</span><span class="meta">28–31, 2nd half</span></div><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#166534">Sun 3:25 PM</span><span style="font-weight:600">Chiefs at Broncos</span><span class="meta">CBS</span></div><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#166534">Tue 7:00 PM</span><span style="font-weight:600">Sporting KC</span><span class="meta">Preseason friendly</span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#475569"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Final</h2>
+        <div class="sub">Earlier today · 4 games</div>
+        <div class="rowl" style="align-items:center"><span style="width:62px;flex:none;font-size:12px;line-height:1.3;color:#4b5563;font-weight:700">Final<br><span style="color:#4b5563;font-weight:400">NBA</span></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums"><span style="display:flex">Celtics<b style="margin-left:auto">112</b></span><span style="display:flex">Knicks<b style="margin-left:auto">108</b></span><a href="#" style="font-size:13px;font-weight:600;text-decoration:none">Box score</a></span></div>
+        <div class="rowl" style="align-items:center"><span style="width:62px;flex:none;font-size:12px;line-height:1.3;color:#4b5563;font-weight:700">Final<br><span style="color:#4b5563;font-weight:400">NHL</span></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums"><span style="display:flex">Avalanche<b style="margin-left:auto">4</b></span><span style="display:flex">Stars<b style="margin-left:auto">2</b></span><a href="#" style="font-size:13px;font-weight:600;text-decoration:none">Box score</a></span></div>
+        <div class="rowl" style="align-items:center"><span style="width:62px;flex:none;font-size:12px;line-height:1.3;color:#4b5563;font-weight:700">Final<br><span style="color:#4b5563;font-weight:400">NCAAM</span></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums"><span style="display:flex">Baylor<b style="margin-left:auto">71</b></span><span style="display:flex">TCU<b style="margin-left:auto">66</b></span><a href="#" style="font-size:13px;font-weight:600;text-decoration:none">Box score</a></span></div>
+        <div class="rowl" style="align-items:center"><span style="width:62px;flex:none;font-size:12px;line-height:1.3;color:#4b5563;font-weight:700">Final/OT<br><span style="color:#4b5563;font-weight:400">NCAAM</span></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums"><span style="display:flex">Purdue<b style="margin-left:auto">80</b></span><span style="display:flex">Indiana<b style="margin-left:auto">77</b></span><a href="#" style="font-size:13px;font-weight:600;text-decoration:none">Box score</a></span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#166534"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Later today</h2>
+        <div class="sub">6 games</div>
+        <div class="rowl" style="align-items:center"><span style="width:62px;flex:none;font-size:12px;line-height:1.3;color:#4b5563;font-weight:700">1:00 PM<br><span style="color:#4b5563;font-weight:400">NCAAF · CBS</span></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums"><span style="display:flex">Army<b style="margin-left:auto"></b></span><span style="display:flex">Navy<b style="margin-left:auto"></b></span></span></div>
+        <div class="rowl" style="align-items:center"><span style="width:62px;flex:none;font-size:12px;line-height:1.3;color:#4b5563;font-weight:700">2:30 PM<br><span style="color:#4b5563;font-weight:400">NCAAM · ABC</span></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums"><span style="display:flex">Kentucky<b style="margin-left:auto"></b></span><span style="display:flex">Louisville<b style="margin-left:auto"></b></span></span></div>
+        <div class="rowl" style="align-items:center"><span style="width:62px;flex:none;font-size:12px;line-height:1.3;color:#4b5563;font-weight:700">7:00 PM<br><span style="color:#4b5563;font-weight:400">NHL</span></span><span style="flex:1;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums"><span style="display:flex">Blues<b style="margin-left:auto"></b></span><span style="display:flex">Jets<b style="margin-left:auto"></b></span></span></div>
+        <div style="padding:10px 16px 0 0"><a class="btn" href="#">Show all 6</a></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#b45309"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">This week</h2>
+        <div class="sub">Upcoming ranked games</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#b45309;align-self:center"></span>Top 25 this week<span class="cnt">8</span><a class="all" href="#">All →</a></div>
+        <div class="rail"><div class="card" style="width:170px"><span class="meta" style="font-weight:700;color:#b45309">Tue 8:00 PM</span><span style="font-weight:600">No. 2 Duke at No. 13 Kentucky</span><span class="meta">ESPN</span></div><div class="card" style="width:170px"><span class="meta" style="font-weight:700;color:#b45309">Wed 7:00 PM</span><span style="font-weight:600">No. 5 UConn vs. No. 20 Creighton</span><span class="meta">FS1</span></div><div class="card" style="width:170px"><span class="meta" style="font-weight:700;color:#b45309">Sat 1:00 PM</span><span style="font-weight:600">No. 3 Kansas vs. No. 12 Arizona</span><span class="meta">CBS</span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

@@ -41,6 +41,7 @@
                 <button type="button" aria-pressed="@((Status ?? "") == value ? "true" : "false")" @onclick="() => Go(status: value)">@label<span class="adm-seg__n">@count</span></button>
             }
         </div>
+        <span class="adm-toolbar__count" role="status">@totalRows.ToString("N0", CultureInfo.InvariantCulture) @(totalRows == 1 ? "source" : "sources")@(countErrors > 0 ? $" · {countErrors} failing" : "")</span>
     </div>
 
     @if (pendingDelete is { } target)
@@ -113,7 +114,7 @@
                                     <a class="adm-row-title" href="admin/sources/@row.Id/edit">@row.Name</a>
                                     <span class="adm-tag">@(row.CategoryName ?? "Uncategorized")</span>
                                     <span class="adm-row-sub">@row.Url</span>
-                                    @if (row.HasProblem) { <span class="adm-row-error" title="@row.LastError">@Truncate(row.LastError!, 120)</span> }
+                                    @if (row.HasProblem) { <RowError Text="@row.LastError" /> }
                                 </td>
                                 <td>@StatusFor(row)</td>
                                 <td><AdminSwitch Checked="row.Enabled" Label="@($"Enabled: {row.Name}")" Disabled="busy" OnChange="_ => ToggleAsync(row.Id)" /></td>
@@ -140,7 +141,7 @@
                             <AdminSwitch Checked="row.Enabled" Label="@($"Enabled: {row.Name}")" Disabled="busy" OnChange="_ => ToggleAsync(row.Id)" />
                             @RowMenu(row)
                         </div>
-                        @if (row.HasProblem) { <span class="adm-row-error">@Truncate(row.LastError!, 120)</span> }
+                        @if (row.HasProblem) { <RowError Text="@row.LastError" /> }
                         <div class="adm-cardrow__meta">
                             @StatusFor(row)
                             <span class="adm-tag">@(row.CategoryName ?? "Uncategorized")</span>
@@ -298,5 +299,4 @@
         </details>
     };
 
-    private static string Truncate(string text, int max) => text.Length <= max ? text : text[..max] + "…";
 }

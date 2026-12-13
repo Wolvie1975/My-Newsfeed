@@ -203,4 +203,22 @@ public class AdminYoutubeTests
         Assert.False(await AdminStore.AssignYoutubeVideoFeedAsync(db, -1, matching.Id));
     }
 
+    [Fact]
+    public async Task Feeds_filter_by_search_and_category()
+    {
+        await using var db = Create();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var tag = Guid.NewGuid().ToString("N")[..10];
+        var category = new YoutubeCategory { CategoryName = $"zz cat {tag}" };
+        db.YoutubeCategories.Add(category);
+        db.YoutubeVideoFeeds.AddRange(
+            new YoutubeVideoFeed { ChannelId = $"UCzz{tag}a", ChannelName = $"zz chan {tag}", Url = $"https://example.test/{tag}/a", YoutubeCategory = category },
+            new YoutubeVideoFeed { ChannelId = $"UCzz{tag}b", ChannelName = "Other name", Url = $"https://example.test/{tag}/b" });
+        await db.SaveChangesAsync();
+
+        Assert.Equal(2, (await AdminQuery.YoutubeFeedsAsync(db, tag, null, 0, 25)).Total);   // channel id and address match
+        Assert.Equal(1, (await AdminQuery.YoutubeFeedsAsync(db, $"zz chan {tag}", null, 0, 25)).Total);
+        Assert.Equal(1, (await AdminQuery.YoutubeFeedsAsync(db, tag, category.Id.ToString(), 0, 25)).Total);
+        Assert.Equal("Other name", (await AdminQuery.YoutubeFeedsAsync(db, tag, "none", 0, 25)).Rows.Single().ChannelName);
+    }
 }

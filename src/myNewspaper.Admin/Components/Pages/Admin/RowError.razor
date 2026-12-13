@@ -1,0 +1,11 @@
+@* A list row's last error under its name, cut to a readable length; the full text is in the tooltip. Renders nothing when empty. *@
+@if (!string.IsNullOrWhiteSpace(Text))
+{
+    <span class="adm-row-error" title="@Text">@(Text.Length <= Max ? Text : Text[..Max] + "…")</span>
+}
+
+@code {
+    private const int Max = 120;
+
+    [Parameter] public string? Text { get; set; }
+}

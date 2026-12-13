@@ -6,8 +6,7 @@
 <PageTitle>Categories</PageTitle>
 
 <AdminContent>
-    <AdminPageHeader Eyebrow="News" Title="Categories" />
-<p>Choose where each category appears. Enabled sources make it available in that hub automatically.</p>
+    <AdminPageHeader Eyebrow="News" Title="Categories" Description="Choose where each category appears. Enabled sources make it available in that hub automatically." />
 
 @if (message is not null)
 {
@@ -22,11 +21,31 @@
     <div class="adm-field">
         <label for="new-category-hub">Hub</label>
         <select id="new-category-hub" class="form-select" @bind="newHub">
-            <option value="headlines">Headlines</option><option value="sports">Sports</option><option value="entertainment">Entertainment</option><option value="tech">Tech</option>
+            @foreach (var (value, label) in Hubs)
+            {
+                <option value="@value">@label</option>
+            }
         </select>
     </div>
     <button type="submit" class="btn btn-primary"><AdminIcon Name="plus" />Add category</button>
 </form>
+
+<div class="adm-toolbar">
+    <form class="adm-search" role="search" @onsubmit="Search" @onsubmit:preventDefault>
+        <AdminIcon Name="search" />
+        <label for="category-search" class="visually-hidden">Search categories</label>
+        <input id="category-search" type="search" placeholder="Search by name" @bind="searchInput" />
+    </form>
+    <label for="category-hub" class="visually-hidden">Hub</label>
+    <select id="category-hub" class="form-select" @bind="hubFilter">
+        <option value="">All hubs</option>
+        @foreach (var (value, label) in Hubs)
+        {
+            <option value="@value">@label</option>
+        }
+    </select>
+    <span class="adm-toolbar__count" role="status">@CountText</span>
+</div>
 
 @if (pendingDelete is { } target)
 {
@@ -39,75 +58,99 @@
 
 @if (rows is null)
 {
-    <p><em>Loading…</em></p>
+    <p class="adm-help">Loading…</p>
 }
-else if (rows.Count == 0)
+else if (Shown.Count == 0)
 {
-    <p>No categories yet. Add the first one above.</p>
+    <div class="adm-card">
+        @if (rows.Count > 0)
+        {
+            <p>No categories match. <button type="button" class="btn btn-link p-0 align-baseline" @onclick="Clear">Clear the filters</button>.</p>
+        }
+        else
+        {
+            <p>No categories yet. Add the first one above.</p>
+        }
+    </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-sm align-middle category-table">
-            <thead>
-                <tr>
-                    <th>Category</th>
-                    <th>Hub</th>
-                    <th>Sources</th>
-                    <th>Added</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in rows)
-                {
+    <div class="adm-card adm-card--flush">
+        <div class="adm-table-wrap">
+            <table class="adm-table category-table">
+                <thead>
                     <tr>
-                        <td>
-                            @if (editingId == row.Id)
-                            {
-                                <form class="category-editor d-flex flex-wrap gap-2" @onsubmit="SaveRenameAsync" @onsubmit:preventDefault>
-                                    <input class="form-control form-control-sm" maxlength="@MaxNameLength"
-                                           aria-label="Category name" @bind="editName" />
-                                    <select class="form-select" aria-label="Category hub" @bind="editHub">
-                                        <option value="headlines">Headlines</option><option value="sports">Sports</option><option value="entertainment">Entertainment</option><option value="tech">Tech</option>
-                                    </select>
-                                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
-                                    <button type="button" class="btn btn-secondary btn-sm" @onclick="() => editingId = null">Cancel</button>
-                                </form>
-                            }
-                            else
-                            {
-                                @row.Name
-                            }
-                        </td>
-                        <td>@HubLabel(row.Hub)</td>
-                        <td>
-                            @if (row.SourceCount > 0)
-                            {
-                                <a href="admin/sources?categoryId=@row.Id">@row.SourceCount</a>
-                            }
-                            else
-                            {
-                                @row.SourceCount
-                            }
-                        </td>
-                        <td class="text-nowrap">@Dates.Stamp(row.DateAdded)</td>
-                        <td class="text-nowrap text-end">
-                            <button class="btn btn-outline-primary btn-sm" @onclick="() => StartRename(row)">Edit</button>
-                            @* A category in use can't be deleted; say so instead of showing a faded button. *@
-                            @if (row.SourceCount > 0)
-                            {
-                                <span class="adm-help ms-2" title="Move or uncategorize its sources first.">In use by @row.SourceCount @(row.SourceCount == 1 ? "source" : "sources")</span>
-                            }
-                            else
-                            {
-                                <button class="btn btn-outline-danger btn-sm" @onclick="() => StartDelete(row)">Delete</button>
-                            }
-                        </td>
+                        <th scope="col">Category</th>
+                        <th scope="col">Hub</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="num">Sources</th>
+                        <th scope="col">Added</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var row in Shown)
+                    {
+                        <tr>
+                            <td>
+                                @if (editingId == row.Id)
+                                {
+                                    <form class="category-editor" @onsubmit="SaveRenameAsync" @onsubmit:preventDefault>
+                                        <input class="form-control" maxlength="@MaxNameLength" aria-label="Category name" @bind="editName" />
+                                        <select class="form-select" aria-label="Category hub" @bind="editHub">
+                                            @foreach (var (value, label) in Hubs)
+                                            {
+                                                <option value="@value">@label</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => editingId = null">Cancel</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="adm-row-title">@row.Name</span>
+                                }
+                            </td>
+                            <td>@HubLabel(row.Hub)</td>
+                            <td>
+                                @if (row.SourceCount > 0) { <StatusBadge Level="HealthLevel.Ok" Text="In use" /> }
+                                else { <span class="adm-pill adm-pill--off">Unused</span> }
+                            </td>
+                            <td class="num">
+                                @if (row.SourceCount > 0)
+                                {
+                                    <a href="admin/sources?categoryId=@row.Id">@row.SourceCount</a>
+                                }
+                                else
+                                {
+                                    @row.SourceCount
+                                }
+                            </td>
+                            <td class="nowrap">@Dates.Stamp(row.DateAdded)</td>
+                            <td class="adm-actions">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => StartRename(row)">Edit<span class="visually-hidden"> @row.Name</span></button>
+                                <details class="adm-menu">
+                                    <summary aria-label="@($"More actions for {row.Name}")"><AdminIcon Name="more" /></summary>
+                                    <div class="adm-menu__list">
+                                        <a href="admin/sources?categoryId=@row.Id">View sources</a>
+                                        @* A category in use can't be deleted; say so instead of offering a button that fails. *@
+                                        @if (row.SourceCount > 0)
+                                        {
+                                            <span class="adm-menu__note">In use by @row.SourceCount @(row.SourceCount == 1 ? "source" : "sources"). Move or uncategorize them to delete it.</span>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="danger" @onclick="() => StartDelete(row)">Delete…</button>
+                                        }
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 }
 
@@ -121,7 +164,38 @@ else
     private string newName = "";
     private string newHub = "headlines";
     private string editHub = "headlines";
-    private static string HubLabel(string hub) => hub == "sports" ? "Sports" : hub == "entertainment" ? "Entertainment" : hub == "tech" ? "Tech" : "Headlines";
+    private static readonly (string Value, string Label)[] Hubs =
+        [("headlines", "Headlines"), ("sports", "Sports"), ("entertainment", "Entertainment"), ("tech", "Tech")];
+
+    private static string HubLabel(string hub) => Hubs.FirstOrDefault(h => h.Value == hub).Label ?? "Headlines";
+
+    private string searchInput = "";
+    private string search = "";
+    private string? hubFilter;
+
+    // Categories are a short configuration list, so the filters work on what is loaded.
+    private IReadOnlyList<AdminCategoryRow> Shown => (rows ?? [])
+        .Where(r => string.IsNullOrEmpty(hubFilter) || r.Hub == hubFilter)
+        .Where(r => search.Length == 0 || r.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    private string CountText
+    {
+        get
+        {
+            var shown = Shown;
+            var unused = shown.Count(r => r.SourceCount == 0);
+            return $"{shown.Count} {(shown.Count == 1 ? "category" : "categories")}{(unused > 0 ? $" · {unused} unused" : "")}";
+        }
+    }
+
+    private void Search() => search = searchInput.Trim();
+
+    private void Clear()
+    {
+        searchInput = search = "";
+        hubFilter = null;
+    }
     private int? editingId;
     private string editName = "";
     private string? message;

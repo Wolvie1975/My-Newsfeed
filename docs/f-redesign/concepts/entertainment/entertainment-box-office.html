@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept F · Box office</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<style>
+body{margin:0}
+a{color:#be185d}a:hover{color:#9d174d}
+.band{display:grid;grid-template-columns:36px minmax(0,1fr)}
+.spine{display:flex;flex-direction:column;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;border:3px solid #f4f6fa;box-sizing:content-box;flex:none}
+.line{flex:1;width:2px;background:#cfd6e2}
+.bh{margin:0;font-family:Newsreader,Georgia,serif;font-size:28px;font-weight:600;color:#141b2b;line-height:1}
+.sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4b5563;margin:2px 0 8px}
+.rh{display:flex;align-items:baseline;gap:8px;padding:8px 16px 0 0;font-size:15px;font-weight:700;color:#141b2b}
+.cnt{font-size:12px;font-weight:700;color:#4b5563;background:#e3e8f0;border-radius:999px;padding:2px 8px}
+.all{margin-left:auto;font-size:13px;font-weight:600;text-decoration:none}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:8px 0 6px;scrollbar-width:none}
+.card{flex:none;background:#fff;border-radius:12px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:1.35;color:#141b2b}
+.meta{font-size:12px;color:#4b5563}
+.tr{display:flex;gap:6px;font-size:13px;padding:4px 0;border-top:1px solid #e5e8ef;font-variant-numeric:tabular-nums}
+.rowl{display:flex;gap:10px;align-items:flex-start;padding:10px 16px 10px 0;border-top:1px solid #e5e8ef;font-size:15px;line-height:1.35;color:#141b2b}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;border:1px solid #c5ccd8;background:#fff;color:#141b2b}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#141b2b}
+.fld input,.fld select{height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 12px;font-size:15px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;color:#141b2b}
+.tb th{font-size:12px;font-weight:700;color:#4b5563;text-align:right;padding:6px 4px;border-bottom:1px solid #d3d9e4}
+.tb td{text-align:right;padding:8px 4px;border-top:1px solid #e5e8ef}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.step{display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<div style="width:390px;min-height:1300px;box-sizing:border-box;background:#f4f6fa;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;overflow:hidden">
+  <header style="background:#be185d;color:#fff;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;height:64px;box-sizing:border-box">
+    <span style="flex:1;font-family:Newsreader,Georgia,serif;font-size:22px;font-weight:600">Entertainment</span>
+    <label for="ent-page" style="position:absolute;left:-9999px">Section</label>
+    <select id="ent-page" style="height:40px;max-width:150px;border-radius:10px;border:0;padding:0 10px;font-size:14px;background:#fce7f3;color:#141b2b"><option>Entertainment home</option><option>Headlines</option><option>Movies</option><option>TV &amp; streaming</option><option>Digital releases</option><option selected="">Box office</option></select>
+    <button type="button" aria-label="Menu" style="color:#fff;background:none;border:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+  </header>
+  <nav aria-label="Sections" style="background:#9d174d;display:flex;gap:4px;padding:0 8px;overflow:hidden">
+    <a href="#" style="color:#fce7f3;font-size:14px;padding:12px 10px;text-decoration:none">Home</a><a href="#" style="color:#fce7f3;font-size:14px;padding:12px 10px;text-decoration:none">News</a><a href="#" style="color:#fce7f3;font-size:14px;padding:12px 10px;text-decoration:none">Sports</a><a href="#" style="color:#fff;font-size:14px;font-weight:700;padding:12px 10px;text-decoration:none;border-bottom:3px solid #ffffff">Entertainment</a><a href="#" style="color:#fce7f3;font-size:14px;padding:12px 10px;text-decoration:none">Tech</a>
+  </nav>
+
+  <section style="padding:18px 16px 4px;display:flex;flex-direction:column;gap:6px">
+    <span class="sub" style="margin:0">Entertainment · results and forecasts</span>
+    <h1 style="margin:0;font-family:Newsreader,Georgia,serif;font-size:32px;font-weight:600;color:#141b2b;line-height:1.1">Box office</h1>
+    <div style="display:flex;gap:8px;padding-top:6px"><span style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"><label for="bo-view" class="meta" style="font-weight:700">View</label><select id="bo-view" style="height:44px;border:1px solid #c5ccd8;border-radius:10px;padding:0 10px;font-size:15px;background:#fff;color:#141b2b"><option>Results</option><option>Forecasts</option><option>Next weekend</option></select></span></div><span class="meta">Weekend of Dec 11 – 13 · Friday actuals, Sat–Sun estimates</span>
+  </section>
+  <div style="padding:14px 0 28px 4px;display:flex;flex-direction:column">
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#be185d"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">This weekend</h2>
+        <div class="sub">Top 10</div>
+        <div style="margin-right:16px;background:#fff;border-radius:12px;padding:6px 12px 8px;overflow-x:auto"><table class="tb"><thead><tr><th>Movie</th><th>Weekend</th><th>Total</th><th>Wk</th></tr></thead><tbody><tr><td>1 Holiday blockbuster</td><td>$62.4M</td><td>$62.4M</td><td>1</td></tr><tr><td>2 Animated sequel</td><td>$31.0M</td><td>$31.0M</td><td>1</td></tr><tr><td>3 Returning hit</td><td>$14.2M</td><td>$188M</td><td>4</td></tr><tr><td>4 New thriller</td><td>$9.1M</td><td>$9.1M</td><td>1</td></tr><tr><td>5 Prestige drama</td><td>$5.3M</td><td>$5.3M</td><td>1</td></tr><tr><td>6 Family comedy</td><td>$4.0M</td><td>$41M</td><td>3</td></tr><tr><td>7 Horror film</td><td>$3.2M</td><td>$67M</td><td>5</td></tr><tr><td>8 Music biopic</td><td>$2.6M</td><td>$23M</td><td>3</td></tr><tr><td>9 Sci-fi sequel</td><td>$1.9M</td><td>$140M</td><td>6</td></tr><tr><td>10 Indie drama</td><td>$1.1M</td><td>$4M</td><td>2</td></tr></tbody></table></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#9d174d"></span><span class="line"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Next weekend</h2>
+        <div class="sub">Forecast · Dec 18 – 20</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#9d174d;align-self:center"></span>Forecasts<span class="cnt">5</span><a class="all" href="#">All →</a></div>
+        <div class="rail"><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#9d174d">Opening</span><span style="font-weight:600">Space epic</span><span class="meta">$85M – $110M</span></div><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#9d174d">Opening</span><span style="font-weight:600">Musical drama</span><span class="meta">$12M – $18M</span></div><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#9d174d">Week 2</span><span style="font-weight:600">Holiday blockbuster</span><span class="meta">$30M</span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="spine"><span class="dot" style="background:#475569"></span></div>
+      <div style="padding:0 0 20px 6px;min-width:0">
+        <h2 class="bh">Biggest totals</h2>
+        <div class="sub">This year so far</div>
+        <div class="rh"><span style="width:8px;height:8px;border-radius:50%;background:#475569;align-self:center"></span>Year to date<span class="cnt">10</span><a class="all" href="#">All →</a></div>
+        <div class="rail"><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#475569">No. 1</span><span style="font-weight:600">Superhero sequel</span><span class="meta">$612M</span></div><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#475569">No. 2</span><span style="font-weight:600">Animated original</span><span class="meta">$480M</span></div><div class="card" style="width:150px"><span class="meta" style="font-weight:700;color:#475569">No. 3</span><span style="font-weight:600">Summer action film</span><span class="meta">$402M</span></div><span style="flex:none;width:6px"></span></div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

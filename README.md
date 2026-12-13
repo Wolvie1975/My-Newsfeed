@@ -95,7 +95,7 @@ npm run test:unit                     # Node unit tests (solar calculations), no
 
 Browser checks need a running site. Each `tests/browser/*.browser.cjs` file is a
 standalone Playwright script built on [tests/browser/lib.cjs](tests/browser/lib.cjs) (addresses,
-widths, themes, screenshots, temporary profiles and clean-up); the runner executes them one at
+widths, themes, screenshots and clean-up); the runner executes them one at
 a time and keeps logs and screenshots in `test-results/browser/`:
 
 ```bash
@@ -104,8 +104,8 @@ CLEANUP_DB=WebScraper_Test npm run test:browser              # all checks agains
 CLEANUP_DB=WebScraper_Test npm run test:browser -- watch     # checks whose file names contain a filter
 ```
 
-Checks that add profiles need `ADMIN_PASSWORD` and `ADMIN_BASE_URL`. At the end the runner
-removes `zz ` profiles and unassigned devices created during the run from `CLEANUP_DB` (the
+Checks that sign in to Admin need `ADMIN_PASSWORD` and `ADMIN_BASE_URL`. At the end the runner
+removes `zz ` topics and requests created during the run from `CLEANUP_DB` (the
 database behind the site; `WebScraper` is assumed only when `BASE_URL` is the live site). Without
 `CLEANUP_DB` it only warns and prints the clean-up command to run; a clean-up that runs and fails
 fails the run.
@@ -119,8 +119,8 @@ Integration tests take the server and credentials from that connection string bu
 use the `WebScraper_Test` database (or `TEST_DATABASE`), never the live `WebScraper`, which
 `TestDatabase` refuses by name. Create or refresh the test copy on the same server with
 [deployment/create-test-database.sql](deployment/create-test-database.sql): a copy-only backup
-of WebScraper restored as WebScraper_Test, with profiles and devices removed and the base
-edition reset. Fixtures use rollback transactions, connection-local temporary tables or
+of WebScraper restored as WebScraper_Test (on a copy taken before migration 026 it also clears
+the old profile and device rows). Fixtures use rollback transactions, connection-local temporary tables or
 explicit clean-up. A test fails if a literal connection-string password is ever committed.
 Production configuration is supplied privately through runtime settings; see the
 deployment guide before rebuilding a running container.

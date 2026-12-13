@@ -1,0 +1,26 @@
+@inject NavigationManager Nav
+
+@* Admin on phones (docs/f-redesign/build.md, 2b): below 900px these two tabs replace the menu and the sidebar. Hidden
+   on bigger screens by admin.css. Counts come from AdminNavData, as in the sidebar. *@
+<nav class="adm-ptabs" aria-label="Admin on phones">
+    <a href="admin" aria-current="@Current("admin")">
+        Status
+        @if (State.Counts.Total > 0) { <span class="adm-nav__count" aria-label="@($"{State.Counts.Total} need attention")">@State.Counts.Total</span> }
+    </a>
+    <a href="admin/requests" aria-current="@Current("admin/requests")">
+        Requests
+        @if (State.WaitingRequests > 0) { <span class="adm-nav__count" aria-label="@($"{State.WaitingRequests} waiting")">@State.WaitingRequests</span> }
+    </a>
+</nav>
+
+@code {
+    [CascadingParameter] private AdminNavState? Counts { get; set; }
+    private AdminNavState State => Counts ?? AdminNavState.None;
+
+    // "page" on the tab whose path this is (the query string doesn't count); null leaves the attribute out.
+    private string? Current(string path)
+    {
+        var here = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].TrimEnd('/');
+        return string.Equals(here, path, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+    }
+}

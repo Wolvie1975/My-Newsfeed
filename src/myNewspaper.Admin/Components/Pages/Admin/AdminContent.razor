@@ -1,23 +1,46 @@
 @* Wrap each interactive admin page in this. The layout renders statically on the server and each page runs in its own
    interactive circuit, so a boundary in MainLayout would never see errors thrown by a page's event handlers. Local
-   try/catch blocks for expected cases (unique and foreign-key violations) stay in the pages. *@
-<ErrorBoundary @ref="boundary">
-    <ChildContent>@ChildContent</ChildContent>
-    <ErrorContent>
-        <div class="adm-confirm" role="alert">
-            <div class="adm-confirm__text">
-                <h2>Something went wrong</h2>
-                <p>The database may be busy or restarting. Nothing was changed by the failed action.</p>
+   try/catch blocks for expected cases (unique and foreign-key violations) stay in the pages.
+
+   Admin on phones (docs/f-redesign/build.md, 2b): below 900px only Scraper status and Requests work (PhoneAllowed);
+   every other page shows the bigger-screen card instead of its content. Both are in the markup and admin.css picks
+   one, so it works before the circuit connects and covers a new page without anything to remember. *@
+<div class="adm-content" data-phone-allowed="@PhoneAllowed">
+    @if (!PhoneAllowed)
+    {
+        <section class="adm-bigscreen" aria-label="Bigger screen needed">
+            <h2 class="adm-bigscreen__title">This page needs a bigger screen</h2>
+            <p>Open Admin on a computer to edit sources, feeds and series.</p>
+            <div class="adm-bigscreen__links">
+                <a class="btn btn-dark" href="admin">Scraper status</a>
+                <a class="btn btn-outline-dark" href="admin/requests">Requests</a>
             </div>
-            <div class="adm-confirm__actions">
-                <button type="button" class="btn btn-dark" @onclick="Recover">Try again</button>
-            </div>
-        </div>
-    </ErrorContent>
-</ErrorBoundary>
+        </section>
+    }
+    <div class="adm-content__body">
+        <ErrorBoundary @ref="boundary">
+            <ChildContent>@ChildContent</ChildContent>
+            <ErrorContent>
+                <div class="adm-confirm" role="alert">
+                    <div class="adm-confirm__text">
+                        <h2>Something went wrong</h2>
+                        <p>The database may be busy or restarting. Nothing was changed by the failed action.</p>
+                    </div>
+                    <div class="adm-confirm__actions">
+                        <button type="button" class="btn btn-dark" @onclick="Recover">Try again</button>
+                    </div>
+                </div>
+            </ErrorContent>
+        </ErrorBoundary>
+    </div>
+</div>
 
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The page works on phones (Scraper status and Requests); every other page shows the bigger-screen card there.</summary>
+    [Parameter] public bool PhoneAllowed { get; set; }
+
     private ErrorBoundary? boundary;
     private void Recover() => boundary?.Recover();
 }

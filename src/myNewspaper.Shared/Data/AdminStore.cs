@@ -187,7 +187,7 @@ public static class AdminStore
     /// channel surfaces as <see cref="DbUpdateException"/> (<see cref="IsUniqueViolation"/>).
     /// </summary>
     public static async Task<bool> SaveYoutubeFeedAsync(WebScraperContext db, int? id, string channelId, string? name, string url,
-        int? categoryId, bool householdPick, bool keepChannelId, CancellationToken ct = default)
+        int? categoryId, bool keepChannelId, CancellationToken ct = default)
     {
         if (id is null)
         {
@@ -197,7 +197,6 @@ public static class AdminStore
                 ChannelName = name,
                 Url = url,
                 YoutubeCategoryId = categoryId,
-                IsHouseholdPick = householdPick,
             });
         }
         else
@@ -208,7 +207,6 @@ public static class AdminStore
             feed.ChannelName = name;
             feed.Url = url;
             feed.YoutubeCategoryId = categoryId;
-            feed.IsHouseholdPick = householdPick;
         }
         await db.SaveChangesAsync(ct);
         return true;
@@ -242,6 +240,10 @@ public static class AdminStore
         await db.SaveChangesAsync(ct);
         return true;
     }
+
+    /// <summary>Sets an event feed's Enabled flag; false when it doesn't exist. Provider feeds can be switched too.</summary>
+    public static async Task<bool> SetSportsEventsTypeEnabledAsync(WebScraperContext db, int id, bool enabled, CancellationToken ct = default) =>
+        await db.SportsEventsTypes.Where(t => t.Id == id).ExecuteUpdateAsync(s => s.SetProperty(t => t.Enabled, enabled), ct) > 0;
 
     // ---- Results follows ---------------------------------------------------------------------------------------------
 

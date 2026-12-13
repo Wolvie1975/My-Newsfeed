@@ -9,7 +9,7 @@
         }
     </nav>
     <form class="catselect section-select" method="get" action="navigate">
-        <label for="@Id">@Label</label>
+        <label class="@(AlwaysSelect ? "sr-only" : null)" for="@Id">@Label</label>
         <select id="@Id" name="to" required onchange="this.form.requestSubmit()">
             @if (!Choices.Any(c => Path(c.Href) == Selected)) {
                 <option value="" selected disabled>Choose @Label.ToLowerInvariant()</option>

@@ -1,12 +1,10 @@
 @using System.Globalization
 @using Microsoft.Extensions.Caching.Memory
 @using myNewspaper.Web.Components.Feed
-@using myNewspaper.Shared.Profiles
 @inject IDbContextFactory<WebScraperContext> Factory
 @inject FeedDates Dates
 @inject IMemoryCache Cache
 @inject ILogger<TechFront> Log
-@inject ProfileContext Reader
 @inherits DataComponentBase
 @inject TimeProvider Clock
 
@@ -157,104 +155,140 @@
 </div>
 </div>
 
-@* Phones: the folded Tech front, from the same data. *@
+@* Phones: Concept F spine + rails, from the same data. *@
+@if (SectionChoices.For("tech") is { } techChoices)
+{
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
+            <SectionSelect Id="tech-section-m" Label="Section" Choices="techChoices" Current="tech" AlwaysSelect="true" />
+        </div>
+    </SectionContent>
+}
+
 <div class="mx-phone tab-phone">
-    <PhoneRibbon Section="tech" Kicker="@RibbonKicker" Title="Tech" />
-
-    <section class="nf-brief nf-brief--phone tc-brief--phone" aria-label="The briefing">
-        <div class="nf-brief__tiles">@Tiles</div>
-    </section>
-
-    @if (stories.Count > 0)
-    {
-        var lead = stories[0];
-        <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Lead story">
-            @if (FeedQuery.SafeHref(lead.ImageUrl) is { } image)
+    <div class="mx-spine">
+        @* ---------- Now: lead, Briefing, Latest headlines, Most covered ---------- *@
+        <TimeBand Title="Now" When="@Dates.TodayLabel(nowUtc)" Color="var(--mx-tech)">
+            @if (stories.Count > 0)
             {
-                <div class="mx-block__media" data-article-media><img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /></div>
+                var lead = stories[0];
+                <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Lead story">
+                    @if (FeedQuery.SafeHref(lead.ImageUrl) is { } image)
+                    {
+                        <div class="mx-block__media" data-article-media><img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /></div>
+                    }
+                    <span class="mx-block__kicker">@string.Join(" · ", new[] { Desk(lead), Source(lead), lead.Undated ? null : Dates.Time(lead.Date) }.Where(p => !string.IsNullOrEmpty(p)))</span>
+                    <h2 class="mx-block__title"><StoryLink Item="lead" /></h2>
+                    @if (Summary(lead) is { Length: > 0 } summary) { <p class="mx-block__quote">@summary</p> }
+                    <div class="mx-block__actions">
+                        <SaveButton Item="lead" Title="@Title(lead)" Source="@Source(lead)" Summary="@Summary(lead)" Labelled="true" />
+                        <ShareButton Url="@lead.Url" Title="@Title(lead)" Labelled="true" />
+                    </div>
+                </article>
             }
-            <span class="mx-block__kicker">@string.Join(" · ", new[] { Desk(lead), Source(lead), lead.Undated ? null : Dates.Time(lead.Date) }.Where(p => !string.IsNullOrEmpty(p)))</span>
-            <h2 class="mx-block__title"><StoryLink Item="lead" /></h2>
-            @if (Summary(lead) is { Length: > 0 } summary) { <p class="mx-block__quote">@summary</p> }
-            <div class="mx-block__actions">
-                <SaveButton Item="lead" Title="@Title(lead)" Source="@Source(lead)" Summary="@Summary(lead)" Labelled="true" />
-                <ShareButton Url="@lead.Url" Title="@Title(lead)" Labelled="true" />
-            </div>
-        </article>
-    }
-    else if (unavailable)
-    {
-        <p class="mx-empty" role="status">Headlines are temporarily unavailable. Please try again.</p>
-    }
+            else if (unavailable)
+            {
+                <p class="mx-empty" role="status">Headlines are temporarily unavailable. Please try again.</p>
+            }
 
-    @if (stories.Count > 1)
-    {
-        <section class="mx-section" aria-labelledby="tech-top-m" data-parity="headlines">
-            <div class="mx-head"><h2 id="tech-top-m">Latest headlines</h2><a href="tech/news">All headlines →</a></div>
-            <ol class="mx-top">
-                @foreach (var (item, i) in stories.Skip(1).Take(5).Select((s, i) => (s, i)))
-                {
-                    <li class="@PhoneColors.ForCategory(item.CategoryName)" data-parity-item>
-                        <span class="mx-top__n" aria-hidden="true">@(i + 1)</span>
-                        <span><span class="mx-top__title"><StoryLink Item="item" /></span><span class="mx-top__meta">@Meta(item)</span></span>
-                        <span class="mx-top__actions"><SaveButton Item="item" Title="@Title(item)" Source="@Source(item)" Summary="@Summary(item)" /><ShareButton Url="@item.Url" Title="@Title(item)" /></span>
-                    </li>
-                }
-            </ol>
-        </section>
-    }
+            <Rail Title="Briefing" Color="var(--mx-tech)">
+                <RailTime Kicker="Technology" Title="@briefing.Technology.ToString("N0", CultureInfo.InvariantCulture)"
+                          Meta="@StoriesSub(briefing.Technology)" Href="tech/technology" />
+                <RailTime Kicker="Video Games" Title="@briefing.VideoGames.ToString("N0", CultureInfo.InvariantCulture)"
+                          Meta="@StoriesSub(briefing.VideoGames)" Href="tech/video-games" />
+                <RailTime Kicker="Linux" Title="@briefing.Linux.ToString("N0", CultureInfo.InvariantCulture)"
+                          Meta="@StoriesSub(briefing.Linux)" Href="tech/linux" />
+                <RailTime Kicker="Tech videos" Title="@briefing.Videos.ToString("N0", CultureInfo.InvariantCulture)"
+                          Meta="@VideosSub(briefing.Videos)" Href="videos?categories=tech,video-games" />
+            </Rail>
 
-    @if (covered.Count > 0)
-    {
-        <section class="mx-section" aria-labelledby="tech-covered-m">
-            <div class="mx-head"><h2 id="tech-covered-m">Most covered</h2></div>
-            <CoveredList Items="@covered.Take(2).ToList()" ShowHeading="false" Parity="most-covered" />
-        </section>
-    }
+            @if (stories.Count > 1)
+            {
+                var more = stories.Skip(1).Take(5).ToList();
+                <Rail Title="Latest headlines" Count="more.Count" AllHref="tech/news" AllText="All" Color="var(--mx-tech)" Parity="headlines">
+                    @foreach (var item in more)
+                    {
+                        <RailStory Title="@Title(item)" Url="@item.Url" Image="@FeedQuery.SafeHref(item.ImageUrl)"
+                                   Kicker="@Desk(item)" Meta="@Meta(item)" Width="190" />
+                    }
+                </Rail>
+            }
 
-    <TechJustReleased Compact="true" />
+            @if (covered.Count > 0)
+            {
+                var covShown = covered.Take(2).ToList();
+                <Rail Title="Most covered" Count="covShown.Count" Color="var(--mx-world)" Parity="most-covered">
+                    @foreach (var item in covShown)
+                    {
+                        <RailStory Title="@Title(item.Lead)" Url="@item.Lead.Url"
+                                   Kicker="@($"{item.Sources} sources")" Meta="@Source(item.Lead)" Width="220" />
+                    }
+                </Rail>
+            }
+        </TimeBand>
 
-    <FoldGroup Name="tech-more" Heading="More in Tech" Foot="All tech headlines" FootHref="tech/news">
-        <Fold Title="The day so far" Color="mx-c-world" Open="true" Count="@day.Count" Parity="day-so-far"
-              AllHref="tech/news" AllText="All headlines" Gist="Newest first, every tech source">
+        @* ---------- Earlier today: The day so far, Just released ---------- *@
+        <TimeBand Title="Earlier today" Color="var(--mx-world)">
             @if (day.Count == 0)
             {
-                <p class="mx-empty">No stories yet today.</p>
+                <div class="mx-rail" data-parity="day-so-far"><p class="mx-empty">No stories yet today.</p></div>
             }
             else
             {
-                <PhoneTimeline Bare="true" Heading="The day so far" Items="@day.Select(item => TimelineItem.ForStory(item, Dates, "tech/news")).ToList()" />
+                <Rail Title="The day so far" Count="day.Count" AllHref="tech/news" AllText="All" Color="var(--mx-world)" Parity="day-so-far">
+                    @foreach (var item in day)
+                    {
+                        <RailStory Title="@Title(item)" Url="@item.Url"
+                                   Kicker="@(item.Undated ? Desk(item) : Dates.Time(item.Date))"
+                                   Meta="@string.Join(" · ", new[] { Desk(item), Source(item) }.Where(p => !string.IsNullOrEmpty(p)))" Width="190" />
+                    }
+                </Rail>
             }
-        </Fold>
-        @foreach (var category in NewsSections.TechCategories)
+            <TechJustReleased Compact="true" />
+        </TimeBand>
+
+        @* ---------- Catch up: a rail per desk ---------- *@
+        @{ var activeDesks = NewsSections.TechCategories.Where(c => DeskStories(c).Count > 0).ToList(); }
+        @if (activeDesks.Count > 0)
         {
-            var items = DeskStories(category);
-            if (items.Count == 0) continue;
-            var slug = CategorySlug(category);
-            <Fold Title="@category" Color="@PhoneColors.ForCategory(category)" Count="@items.Count" Parity="@($"desk-{slug}")"
-                  AllHref="@DeskHref(category)" AllText="@($"All {category}")"
-                  Gist="@string.Join(" · ", items.Take(2).Select(Title))">
-                @foreach (var item in items) { @FoldRow(item) }
-            </Fold>
+            <TimeBand Title="Catch up" Color="var(--mx-tech)">
+                @foreach (var category in activeDesks)
+                {
+                    var items = DeskStories(category);
+                    var slug = CategorySlug(category);
+                    <Rail Title="@category" Count="items.Count" AllHref="@DeskHref(category)" AllText="All"
+                          Color="var(--mx-tech)" Parity="@($"desk-{slug}")">
+                        @foreach (var item in items)
+                        {
+                            <RailStory Title="@Title(item)" Url="@item.Url" Kicker="@Source(item)"
+                                       Meta="@(item.Undated ? null : Dates.Time(item.Date))" Width="190" />
+                        }
+                    </Rail>
+                }
+            </TimeBand>
         }
-        <Fold Title="Tech videos" Color="mx-c-local" Count="@videos.Count" CountNoun="video" Parity="videos"
-              AllHref="videos?categories=tech,video-games" AllText="All videos"
-              Gist="@(videos.Count > 0 ? $"{videos[0].ChannelName} · {videos[0].Title}" : "No recent tech videos yet.")">
+
+        @* ---------- Watch: Tech videos ---------- *@
+        <TimeBand Title="Watch" Color="var(--mx-local)">
             @if (videos.Count == 0)
             {
-                <p class="mx-empty">No recent tech videos yet.</p>
+                <div class="mx-rail" data-parity="videos"><p class="mx-empty">No recent tech videos yet.</p></div>
             }
             else
             {
-                @foreach (var video in videos)
-                {
-                    <a class="mx-fold__row" href="@(FeedQuery.SafeHref(video.Url) ?? "videos?categories=tech,video-games")" target="_blank" rel="noopener noreferrer" data-parity-item>
-                        <span><b>@video.Title</b><small>@video.ChannelName · @Dates.Published(video.PublishedAt)</small></span>
-                    </a>
-                }
+                <Rail Title="Tech videos" Count="videos.Count" AllHref="videos?categories=tech,video-games" AllText="All"
+                      Color="var(--mx-local)" Parity="videos">
+                    @foreach (var video in videos)
+                    {
+                        <RailStory Title="@video.Title" Url="@FeedQuery.SafeHref(video.Url)" Image="@FeedQuery.SafeHref(video.ThumbnailUrl)"
+                                   Kicker="@video.ChannelName" Meta="@Dates.Published(video.PublishedAt)" Width="190" />
+                    }
+                </Rail>
             }
-        </Fold>
-    </FoldGroup>
+        </TimeBand>
+    </div>
+
+    <div class="mx-foot"><a class="mx-more" href="tech/news">All tech headlines →</a></div>
 </div>
 
 @code {

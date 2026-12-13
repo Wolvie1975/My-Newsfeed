@@ -29,7 +29,7 @@ public class NewsSectionTests
     [InlineData("/news?after=abc", "/news/all?after=abc")]
     public async Task Old_headlines_and_local_addresses_move_permanently_with_their_query(string from, string to)
     {
-        await using var app = new ProfileApp(enabled: false);
+        await using var app = new PublicApp();
         var response = await app.Browser().GetAsync(from);
         Assert.Equal(HttpStatusCode.MovedPermanently, response.StatusCode);
         Assert.Equal(to, response.Headers.Location!.OriginalString);
@@ -43,7 +43,7 @@ public class NewsSectionTests
     [InlineData("/local/weather/hourly")]
     public async Task Other_addresses_are_not_redirected(string path)
     {
-        await using var app = new ProfileApp(enabled: false);
+        await using var app = new PublicApp();
         var response = await app.Browser().GetAsync(path);
         Assert.NotEqual(HttpStatusCode.MovedPermanently, response.StatusCode);
     }

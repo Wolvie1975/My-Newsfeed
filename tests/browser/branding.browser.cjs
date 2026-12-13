@@ -9,24 +9,19 @@ const base = lib.base,
         const page = await lib.readerPage(browser);
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
-        // Preferences saved under the renamed keys still apply: seeded on the open profile with profiles on, in this
-        // browser's localStorage (before the first page loads) otherwise.
+        // Preferences saved under the renamed keys still apply: seeded in this browser's localStorage before the first
+        // page loads.
         const seeded = {
             'mynewsfeed-settings-order-v1': JSON.stringify(['services', 'teams', 'appearance', 'colors']),
             'mynewsfeed-watch-services-v1': '[8]',
             'mydailyfeed-scoreboard-teams-v1': '["soccer|eng.1|359"]',
         };
-        await page.goto(base + '/');
-        if (await page.evaluate(() => !!window.myNewspaperPrefs?.profile)) {
-            for (const [key, value] of Object.entries(seeded)) await lib.setPreference(page, key, value);
-        } else {
-            await page.addInitScript((values) => {
-                if (!localStorage.getItem('rename-test-seeded')) {
-                    for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
-                    localStorage.setItem('rename-test-seeded', '1');
-                }
-            }, seeded);
-        }
+        await page.addInitScript((values) => {
+            if (!localStorage.getItem('rename-test-seeded')) {
+                for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
+                localStorage.setItem('rename-test-seeded', '1');
+            }
+        }, seeded);
         for (const path of [
             '/',
             '/settings',

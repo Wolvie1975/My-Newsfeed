@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using myNewspaper.Admin;
-using myNewspaper.Shared.Profiles;
 using myNewspaper.Shared.Requests;
 using myNewspaper.Shared.Scores;
 
@@ -35,14 +34,14 @@ public class AdminHostTests
         var response = await client.GetAsync("/admin");
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.StartsWith("http://localhost/login", response.Headers.Location!.ToString());
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/admin/api/profiles")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/admin/api/requests/summary")).StatusCode);
         var routes = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Select(e => e.RoutePattern.RawText).ToList();
         Assert.DoesNotContain("/news/all", routes);
         Assert.DoesNotContain("/api/me", routes);
         Assert.DoesNotContain("/feed/more", routes);
         var workers = app.Services.GetServices<IHostedService>();
-        Assert.DoesNotContain(workers, w => w is RequestCheckerService or ChannelRolloutService or ScoresSyncService or LeaguePhaseService);
+        Assert.DoesNotContain(workers, w => w is RequestCheckerService or ScoresSyncService or LeaguePhaseService);
         var manifest = JsonDocument.Parse(await client.GetStringAsync("/manifest.webmanifest")).RootElement;
         Assert.Equal("/mynewspaper-admin", manifest.GetProperty("id").GetString());
         Assert.Equal("/admin", manifest.GetProperty("start_url").GetString());

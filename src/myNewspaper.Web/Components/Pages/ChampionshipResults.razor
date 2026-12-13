@@ -8,6 +8,14 @@
 @inject FeedDates Dates
 @inject ILogger<ChampionshipResults> Log
 <PageTitle>EFL Championship results · myNewspaper</PageTitle>
+@if (SectionChoices.For("sports") is { } sportsChoices)
+{
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
+            <SectionSelect Id="sports-section-m" Label="Section" Choices="sportsChoices" Current="scoreboard" AlwaysSelect="true" />
+        </div>
+    </SectionContent>
+}
 <PageHeading Section="sports" SectionCurrent="scoreboard" Title="EFL Championship results" Eyebrow="THE FINAL SCORES" Description="Completed matches from the latest available season." />
 <myNewspaper.Web.Components.Events.TeamRecordsNote />
 <SoccerLeagueLinks Provider="espn-championship" />

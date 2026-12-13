@@ -3,42 +3,21 @@ const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
 const assert = require('node:assert/strict');
 const base = lib.base;
-const password = lib.adminPassword;
 
 (async () => {
-    const profiles = (await fetch(base + '/editions', { headers: { Accept: 'text/html' } })).status !== 404;
-    if (profiles && !password) {
-        console.log('SKIP: profiles are on here; set ADMIN_PASSWORD so the check can add a throwaway profile.');
-        return;
-    }
-
     const browser = await chromium.launch({
         args: ['--disable-web-security', '--unsafely-treat-insecure-origin-as-secure=' + base],
     });
-    let admin;
-    let storageState = process.env.STORAGE_STATE;
 
     try {
-        if (profiles && !storageState) {
-            admin = await lib.signInAdmin(browser);
-
-            const profile = await lib.addProfile(admin, 'HomeTop25', { pin: '3691' });
-
-            storageState = await lib.openProfile(browser, profile, { path: '/' });
-        }
-
-        const context = await browser.newContext({ storageState });
+        const context = await browser.newContext();
         const page = await context.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
         await page.goto(base + '/');
-        const saved = page.waitForResponse(
-            (r) => new URL(r.url()).pathname === '/api/me/settings' && r.request().method() === 'PUT',
-        );
         await page.evaluate(() => {
-            window.myNewspaperPrefs.setItem('mynewsfeed-personal-v1', JSON.stringify({ order: [], hidden: [] }));
+            localStorage.setItem('mynewsfeed-personal-v1', JSON.stringify({ order: [], hidden: [] }));
         });
-        await saved;
         await page.reload({ waitUntil: 'networkidle' });
         assert.equal(await page.locator('[data-home-section="f1"]').count(), 0);
         const card = page.locator('section[data-home-section="rankings"]');
@@ -176,7 +155,6 @@ const password = lib.adminPassword;
         assert.deepEqual(errors, []);
         await card.screenshot({ path: process.env.TOP25_SCREENSHOT || 'test-results/home-top25.png' });
         const plain = await browser.newContext({
-            storageState,
             javaScriptEnabled: false,
             viewport: { width: 820, height: 900 },
         });
@@ -200,7 +178,6 @@ const password = lib.adminPassword;
             'Homepage Top 25: desktop sport pills (short names, none on phone/iPad), in-place switch by pill and dropdown (no reload, scroll kept), available source selection, matching full-page link, ranks 1–25, expanded desktop/scrolling mobile table, no standalone F1, responsive widths, no-JS Apply, no JS errors, health 200 passed.',
         );
     } finally {
-        await lib.deleteProfiles();
         await browser.close();
     }
 })().catch((e) => {

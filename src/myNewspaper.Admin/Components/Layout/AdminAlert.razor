@@ -8,8 +8,8 @@
 @inherits DataComponentBase
 @inject TimeProvider Clock
 
-@* The admin's Requests alert in the public header (profiles handoff 5.4). PublicLayout renders it only inside
-   AuthorizeView, so readers never get it. The count is two cheap COUNTs; the panel's list loads from
+@* The admin's Requests alert in the header. The layout renders it only inside
+   AuthorizeView, so readers never get it. The count is one cheap COUNT; the panel's list loads from
    /admin/api/requests/summary when it's opened (admin-alert.js). Without JavaScript it's a link to Admin · Requests. *@
 <div class="adm-alert" data-admin-alert>
     <a class="adm-alert__button" href="admin/requests" data-enhance-nav="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="admin-alert-panel"
