@@ -212,7 +212,7 @@ public class PhoneSportsTests
         var game = Game(1, "Kansas", "TCU") with { EventDate = FeedDates.Create("America/Chicago").Today.AddDays(6) };
         var html = await RenderSports<PhoneCollege>(new() { ["Events"] = new EventsPage([game], 1) });
         Assert.Contains("No games today", html);
-        Assert.Contains("This week", html);
+        Assert.Contains("Today", html);
         Assert.Contains("Kansas at TCU", html);
         Assert.DoesNotContain("data-college-featured-day", html);
     }
@@ -291,38 +291,39 @@ public class PhoneSportsTests
         var teams = Enumerable.Range(1, 7).Select(i => new StandingTeam(new SportsStanding { TeamName = i == 1 ? "Gotham FC" : "Team " + i, Position = i, Rank = i }, team.Statistics)).ToArray();
         var group = new StandingGroup("soccer", "Regular season", teams, StandingsQuery.Columns(source.ProviderKey, teams, source.Sport));
         var html = System.Net.WebUtility.HtmlDecode(await RenderSports<PhoneStandings>(new() { ["Data"] = new StandingsPage([source], source, [group]) }));
-        Assert.Contains("mx-number mx-number--record\">58</div>", html);
-        Assert.Contains("mx-tile__value\">58 pts</b>", html);
-        Assert.Contains("W 17 · D 7 · L 5", html);
-        Assert.Contains(">PTS</span>", html);
-        Assert.DoesNotContain(">29<", html);
+        Assert.Contains("mx-band-table", html);
+        Assert.Contains("Gotham FC", html);
+        Assert.Contains("Team 7", html);
+        Assert.Contains(">58<", html);
         var rows = System.Net.WebUtility.HtmlDecode(await RenderSports<PhoneStandingRows>(new() { ["Group"] = group, ["Teams"] = new[] { team }, ["Soccer"] = true }));
         Assert.Contains("<strong>58</strong>", rows);
         Assert.Contains("W 17 · D 7 · L 5", rows);
     }
 
     [Theory]
-    [InlineData("espn-nwsl", "Soccer", true)]
-    [InlineData("espn-epl", "Soccer", true)]
-    [InlineData("espn-championship", "Soccer", true)]
-    [InlineData("big12", "Soccer", true)]
-    [InlineData("big12", "Football", true)]
-    [InlineData("big12", "Basketball", true)]
-    [InlineData("big12", "Volleyball", true)]
-    [InlineData("espn-nba", "Basketball", false)]
-    public async Task Single_table_soccer_leagues_list_every_place_after_the_leader_in_one_section(string provider, string sport, bool single)
+    [InlineData("espn-nwsl", "Soccer")]
+    [InlineData("espn-epl", "Soccer")]
+    [InlineData("espn-championship", "Soccer")]
+    [InlineData("big12", "Soccer")]
+    [InlineData("big12", "Football")]
+    [InlineData("big12", "Basketball")]
+    [InlineData("big12", "Volleyball")]
+    [InlineData("espn-nba", "Basketball")]
+    public async Task Standings_lists_every_team_in_one_band_table_without_folding(string provider, string sport)
     {
         var stats = SoccerTeam().Statistics;
         var source = new SportsStandingsSource { Id = 1, Enabled = true, ProviderKey = provider, Sport = sport, DisplayName = "League", LastSuccessAt = DateTime.UtcNow };
         var teams = Enumerable.Range(1, 9).Select(i => new StandingTeam(new SportsStanding { TeamName = "Team " + i, Position = i, Rank = i }, stats)).ToArray();
         var group = new StandingGroup("soccer", "Regular season", teams, StandingsQuery.Columns(provider, teams, sport));
         var html = System.Net.WebUtility.HtmlDecode(await RenderSports<PhoneStandings>(new() { ["Data"] = new StandingsPage([source], source, [group]) }));
-        Assert.Equal(single, html.Contains("The rest of the table"));
-        Assert.Equal(!single, html.Contains("Places 7–9"));
+        Assert.Contains("mx-band-table", html);
+        Assert.Contains("Team 1", html);
+        Assert.Contains("Team 9", html);
+        Assert.DoesNotContain("Places 7–9", html);
     }
 
     [Fact]
-    public async Task Mls_leads_with_the_most_points_overall_and_lists_each_conference_in_full()
+    public async Task Mls_lists_each_conference_in_full_as_separate_bands()
     {
         var source = new SportsStandingsSource { Id = 1, Enabled = true, ProviderKey = "espn-mls", Sport = "Soccer", DisplayName = "MLS", LastSuccessAt = DateTime.UtcNow };
         StandingTeam Team(string name, int position, int points) => new(new SportsStanding { TeamName = name, Position = position, Rank = position },
@@ -330,9 +331,8 @@ public class PhoneSportsTests
         var east = new StandingGroup("east", "Eastern Conference", Enumerable.Range(1, 9).Select(i => Team("East " + i, i, 60 - i)).ToArray(), StandingsQuery.Columns("espn-mls", [], "Soccer"));
         var west = new StandingGroup("west", "Western Conference", Enumerable.Range(1, 9).Select(i => Team("West " + i, i, 70 - i)).ToArray(), StandingsQuery.Columns("espn-mls", [], "Soccer"));
         var html = System.Net.WebUtility.HtmlDecode(await RenderSports<PhoneStandings>(new() { ["Data"] = new StandingsPage([source], source, [east, west]) }));
-        Assert.Contains("Most points · Western Conference", html);
-        Assert.Contains("mx-block__title\">West 1</h2>", html);
-        Assert.Contains("mx-number mx-number--record\">69</div>", html);
+        Assert.Contains("Eastern Conference", html);
+        Assert.Contains("Western Conference", html);
         Assert.Contains("East 9", html);
         Assert.Contains("West 9", html);
         Assert.DoesNotContain("· 7–9", html);

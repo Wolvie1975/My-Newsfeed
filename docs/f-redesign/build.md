@@ -89,7 +89,15 @@ browser checks can't run until the .NET work below is in, and the SQL hasn't run
   `AdminContent` wrappers had dropped the page's 18px block spacing, and a ⋯ menu on the last row was clipped.
   `admin-layout` checks every list at 1280px (2c).
 
-Left: Phase 1 release and Phase 3.
+- [x] **3a–3d, Phone F layout** `SectionStrip`, `PageRibbon`, `TimeBand`, `Rail`, rail cards (`RailStory`, `RailPoster`,
+  `RailGame`, `RailTime`, `RailRows`), `BandRows`, `TimeBands.cs` (with `TimeBandsTests`); `PublicLayout` header
+  title/dropdown (`SectionOutlet`/`SectionContent`), Home and all four fronts, News/Sports/Entertainment/Tech sub
+  pages, Where to watch, YouTube, Saved, and Settings updated to Concept F.
+- [x] **3e, verification (local)** `phone-f.browser.cjs` passed across 26 pages at 320/390/430px in light and dark
+  mode (0 overflow, strip/dropdown/spine/rails, contrast audit on Home/News/Sports); `layout-parity.browser.cjs`
+  passed across all 5 fronts; `tools/verify.sh` passed (1035/1035 .NET tests, JS unit tests, CSS check, lint, format).
+
+Left: Phase 1 deploy, live check, and `db/026_profiles_removal_drop.sql` (after explicit user confirmation).
 
 ### Handoff: where 2a stopped (December 12, 2026, 20:55 CST)
 

@@ -49,7 +49,7 @@
             }
             @foreach (var g in Data.Groups)
             {
-                var cols = g.Columns.Take(4).ToList();
+                var cols = g.Columns;
                 <TimeBand Title="@g.Name" When="@($"{g.Teams.Count} teams")" Color="var(--mx-world)" Parity="@($"standings-{g.Id}")">
                     <div class="mx-band-table">
                         <table>
