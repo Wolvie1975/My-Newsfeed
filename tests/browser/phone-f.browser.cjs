@@ -56,9 +56,8 @@ lib.run(async (browser) => {
                 const info = await page.evaluate(() => {
                     const overflow = document.documentElement.scrollWidth - window.innerWidth;
                     const strip = document.querySelector('.mx-strip');
-                    const stripLinks = strip
-                        ? [...strip.querySelectorAll('a')].every((a) => a.getBoundingClientRect().height >= 44)
-                        : false;
+                    const stripSelect = strip?.querySelector('select');
+                    const stripLinks = stripSelect ? stripSelect.getBoundingClientRect().height >= 44 : false;
                     const headerSelect = document.querySelector('.mx-hctl select');
                     const spine = document.querySelector('.mx-spine');
                     const rails = [...document.querySelectorAll('.mx-rail__list')].map((ul, i) => ({

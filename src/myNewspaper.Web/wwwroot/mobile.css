@@ -2411,35 +2411,44 @@ span.mx-stepper__btn {
 
     /* ---------- Section strip under the header ---------- */
     .pub .mx-strip {
-        display: flex;
-        gap: 4px;
-        padding: 0 8px;
-        overflow-x: auto;
+        display: block;
+        padding: 6px 12px 10px;
         background: var(--sec, #00479f);
-        scrollbar-width: none;
     }
     :root[data-theme='dark'] .pub .mx-strip {
         background: var(--surface-2, #1b2436);
     }
-    .pub .mx-strip a {
+    .pub .mx-strip__form {
         display: flex;
-        flex: none;
         align-items: center;
-        min-height: 44px;
-        padding: 0 10px;
-        border-bottom: 3px solid transparent;
-        color: var(--sec-kicker, #dbeafe);
-        font-size: 14px;
-        text-decoration: none;
+        gap: 8px;
+        margin: 0;
     }
-    .pub .mx-strip a[aria-current] {
-        border-bottom-color: #ffffff;
+    .pub .mx-strip select {
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.14);
         color: #ffffff;
+        font: inherit;
+        font-size: 15px;
         font-weight: 700;
     }
-    .pub .mx-strip a:focus-visible {
+    .pub .mx-strip select option {
+        background: var(--surface, #ffffff);
+        color: var(--text, #111827);
+    }
+    :root[data-theme='dark'] .pub .mx-strip select {
+        border-color: var(--border, #2b384e);
+        background: var(--surface, #111827);
+        color: var(--text, #f8fafc);
+    }
+    .pub .mx-strip select:focus-visible {
         outline: 2px solid #ffffff;
-        outline-offset: -4px;
+        outline-offset: 2px;
     }
 
     /* ---------- Page ribbon on sub pages: kicker, title, the page's own controls ---------- */

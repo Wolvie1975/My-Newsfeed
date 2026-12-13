@@ -1,18 +1,25 @@
-@* Section strip under the phone header (Concept F): Home, News, Sports, Entertainment, Tech, Where to watch, YouTube. *@
+@* Section dropdown under the phone header (Concept F): Home, News, Sports, Entertainment, Tech, Where to watch, YouTube. *@
 <nav class="mx-strip" aria-label="Sections">
-    <a href="" aria-current="@(ActiveSection == "home" ? "page" : null)">Home</a>
-    <a href="news" aria-current="@Current("news")">News</a>
-    <a href="sports" aria-current="@Current("sports")">Sports</a>
-    <a href="entertainment" aria-current="@Current("entertainment")">Entertainment</a>
-    <a href="tech" aria-current="@Current("tech")">Tech</a>
-    <a href="watch" aria-current="@Current("watch")">Where to watch</a>
-    <a href="videos" aria-current="@Current("videos")">YouTube</a>
+    <form class="mx-strip__form" method="get" action="navigate">
+        <label class="sr-only" for="phone-section-select">Section</label>
+        <select id="phone-section-select" name="to" required onchange="this.form.requestSubmit()">
+            @if (ActiveSection is null)
+            {
+                <option value="" selected disabled>Jump to section…</option>
+            }
+            <option value="/" selected="@(ActiveSection == "home")">Home</option>
+            <option value="/news" selected="@(ActiveSection == "news")">News</option>
+            <option value="/sports" selected="@(ActiveSection == "sports")">Sports</option>
+            <option value="/entertainment" selected="@(ActiveSection == "entertainment")">Entertainment</option>
+            <option value="/tech" selected="@(ActiveSection == "tech")">Tech</option>
+            <option value="/watch" selected="@(ActiveSection == "watch")">Where to watch</option>
+            <option value="/videos" selected="@(ActiveSection == "videos")">YouTube</option>
+        </select>
+        <noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript>
+    </form>
 </nav>
 
 @code {
     [Parameter] public string? ActiveSection { get; set; }
     [Parameter] public bool Exact { get; set; }
-
-    private string? Current(string section) =>
-        ActiveSection == section ? (Exact ? "page" : "true") : null;
 }
