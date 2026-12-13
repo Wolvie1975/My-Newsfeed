@@ -84,65 +84,69 @@
     </div>
 </div>
 
+@if (SectionChoices.For("tech") is { } techChoices)
+{
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
+            <SectionSelect Id="tech-section-m" Label="Section" Choices="techChoices" Current="tech/linux/releases" AlwaysSelect="true" />
+        </div>
+    </SectionContent>
+}
+
 <div class="mx-phone tab-phone mx-c-linux">
-    <PhoneRibbon Section="tech" Desk="linux" Kicker="Tech · Linux" Title="Release history" />
-
-    @if (projects.Count > 0)
-    {
-        <nav class="td-pills td-pills--phone" aria-label="Filter by project">
-            <a class="td-pill" href="tech/linux/releases" aria-current="@(string.IsNullOrWhiteSpace(Project) ? "page" : null)">
-                <span>All</span>
-            </a>
-            @foreach (var p in projects)
-            {
-                <a class="td-pill" href="@($"tech/linux/releases?project={Uri.EscapeDataString(p.Slug)}")"
-                   aria-current="@(string.Equals(Project, p.Slug, StringComparison.OrdinalIgnoreCase) ? "page" : null)">
-                    <span>@p.Name</span>
-                </a>
-            }
-        </nav>
-    }
-
-    @if (releases.Count == 0)
-    {
-        <section class="mx-section">
-            <p class="ef-empty">No tracked releases available yet. <a href="tech/linux">Back to Linux →</a></p>
-        </section>
-    }
-    else
-    {
-        var today = Dates.TodayAt(nowUtc);
-        @foreach (var monthGroup in releases.GroupBy(r => new DateOnly(Dates.TodayAt(r.ReleasedAt).Year, Dates.TodayAt(r.ReleasedAt).Month, 1)))
+    <PageRibbon Kicker="Tech · Linux" Title="Release history">
+        @if (projects.Count > 0)
         {
-            <section class="mx-section mx-c-linux">
-                <div class="mx-head"><h2>@monthGroup.Key.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</h2></div>
-                <ul class="td-tracker-list">
-                    @foreach (var r in monthGroup)
+            <form method="get" action="tech/linux/releases">
+                <label class="sr-only" for="linux-project-m">Project</label>
+                <select id="linux-project-m" name="project" onchange="this.form.requestSubmit()">
+                    <option value="" selected="@(string.IsNullOrWhiteSpace(Project))">All projects</option>
+                    @foreach (var p in projects)
                     {
-                        var relDay = Dates.TodayAt(r.ReleasedAt);
-                        var isToday = relDay == today;
-                        <li class="td-tracker-list__row @(isToday ? "td-tracker-list__row--today" : null)">
-                            <div class="td-tracker-list__left">
-                                <b>@r.Project</b>
-                                <span>@r.Kind · @r.Source</span>
-                            </div>
-                            <div class="td-tracker-list__right">
-                                @if (FeedQuery.SafeHref(r.NotesUrl) is { } notesHref)
-                                {
-                                    <a class="td-tracker-list__ver" href="@notesHref" target="_blank" rel="noopener noreferrer">@r.Version ↗</a>
-                                }
-                                else
-                                {
-                                    <b class="td-tracker-list__ver">@r.Version</b>
-                                }
-                                <span class="@(isToday ? "td-tracker-today" : null)">@FormatReleased(relDay, today)</span>
-                            </div>
-                        </li>
+                        <option value="@p.Slug" selected="@(string.Equals(Project, p.Slug, StringComparison.OrdinalIgnoreCase))">@p.Name</option>
                     }
-                </ul>
-            </section>
+                </select>
+                <noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript>
+            </form>
         }
-    }
+    </PageRibbon>
+
+    <div class="mx-spine">
+        @if (releases.Count == 0)
+        {
+            <TimeBand Title="Release history" Color="var(--mx-tech)">
+                <p class="mx-empty">No tracked releases available yet. <a href="tech/linux">Back to Linux →</a></p>
+            </TimeBand>
+        }
+        else
+        {
+            var bands = TimeBands.ForReleases(releases, r => Dates.TodayAt(r.ReleasedAt));
+            @foreach (var band in bands)
+            {
+                <TimeBand Title="@band.Title" Color="var(--mx-tech)">
+                    <BandRows>
+                        @foreach (var r in band.Items)
+                        {
+                            <li>
+                                <span class="mx-rows__time">@Dates.Published(r.ReleasedAt)</span>
+                                <span class="mx-rows__main">
+                                    <span class="mx-rows__kicker">@r.Kind · @r.Source</span>
+                                    @if (FeedQuery.SafeHref(r.NotesUrl) is { } notesHref)
+                                    {
+                                        <a href="@notesHref" target="_blank" rel="noopener noreferrer">@r.Project @r.Version</a>
+                                    }
+                                    else
+                                    {
+                                        @($"{r.Project} {r.Version}")
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </BandRows>
+                </TimeBand>
+            }
+        }
+    </div>
 </div>
 
 @code {

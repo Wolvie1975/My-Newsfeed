@@ -1,5 +1,5 @@
 @* A short-table card inside a Rail (standings division, five ranked teams, forecast). *@
-<li data-parity-item>
+<li data-parity-item="@(ParityItem ? "" : null)">
     <div class="mx-card @WidthClass">
         @if (!string.IsNullOrWhiteSpace(Kicker))
         {
@@ -24,6 +24,7 @@
     [Parameter] public string? Title { get; set; }
     [Parameter] public string? Meta { get; set; }
     [Parameter] public int? Width { get; set; } = 220;
+    [Parameter] public bool ParityItem { get; set; } = true;
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private string WidthClass => Width is 120 or 190 or 220 or 240 ? $"mx-card--w{Width}" : "";

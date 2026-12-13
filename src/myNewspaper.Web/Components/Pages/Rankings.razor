@@ -113,99 +113,103 @@
     </div>
 </div>
 
-@* Phone layout *@
+@* Phone layout (Concept F) *@
 <div class="mx-phone" data-phone-sports="college-rankings">
-    @if (data.Sources.Count > 1)
-    {
-        @if (data.Sources.Count <= 3)
+    <PageRibbon Kicker="College Sports" Title="Top 25">
+        @if (data.Sources.Count > 1)
         {
-            <nav class="sec-pills mb-3" aria-label="Polls">
-                @foreach (var source in data.Sources)
-                {
-                    <a href="@($"college/rankings?sport={sportKey}&sourceId={source.Id}")" aria-current="@(data.Selected?.Id == source.Id ? "page" : null)">@source.DisplayName</a>
-                }
-            </nav>
-        }
-        else
-        {
-            <form class="catselect st-select mb-3" method="get" action="@BasePath">
+            <form method="get" action="@BasePath">
                 <input type="hidden" name="sport" value="@sportKey" />
-                <label class="sr-only" for="ranking-source">Sport and poll</label>
-                <select id="ranking-source" name="sourceId" onchange="this.form.requestSubmit()">
+                <label class="sr-only" for="ranking-source-m">Sport and poll</label>
+                <select id="ranking-source-m" name="sourceId" onchange="this.form.requestSubmit()">
                     @foreach (var source in data.Sources) { <option value="@source.Id" selected="@(data.Selected?.Id == source.Id)">@source.DisplayName</option> }
                 </select>
                 <noscript><button class="nf-btn nf-btn--secondary" type="submit">Apply</button></noscript>
             </form>
         }
-    }
-    @if (data.AvailabilityError is { } error)
-    {
-        <p class="mx-note" role="status">@error <a href="@RetryHref">Try again</a></p>
-    }
-    else if (data.Selected is null)
-    {
-        <p class="mx-note">No ranking sources are enabled for this selection.</p>
-    }
-    else if (data.Poll is not { } phonePoll || data.Teams.Count == 0)
-    {
-        <p class="mx-note">Rankings not available yet.</p>
-    }
-    else
-    {
-        @if (RankingsQuery.Freshness(data.Selected, Clock.GetUtcNow().UtcDateTime) is { } warning) { <p class="mx-note" role="status">@warning</p> }
-        @if (RankingsQuery.OldPoll(phonePoll, Clock.GetUtcNow().UtcDateTime)) { <p class="mx-note">Latest available poll; published more than two weeks ago.</p> }
-        <ol class="rk-list" aria-label="@phonePoll.PollName">
-            <li class="rk-row rk-row--head" aria-hidden="true"><span>Rk</span><span>School</span><span>Rec</span><span>Move</span></li>
-            @foreach (var team in data.Teams)
-            {
-                var move = RankingsQuery.Movement(team);
-                <li class="rk-row @(team.IsBig12 == true ? "ranking-big12" : null)">
-                    <b class="rk-row__rank">@(team.Rank?.ToString() ?? "—")</b>
-                    <span class="rk-row__school">
-                        @if (FeedQuery.SafeHref(team.TeamUrl) is { } teamUrl) { <a href="@teamUrl" target="_blank" rel="noopener noreferrer">@team.TeamName</a> }
-                        else { <span>@team.TeamName</span> }
-                        @if (team.FirstPlaceVotes is > 0) { <span class="poll-votes">(@team.FirstPlaceVotes)</span> }
-                        @if (team.IsBig12 == true) { <span class="big12-badge">Big 12</span> }
-                    </span>
-                    <span class="rk-row__rec">@(team.Record ?? "—")</span>
-                    <span class="rk-row__move @(move.StartsWith("Up") ? "rk-up" : move.StartsWith("Down") ? "rk-down" : move == "New" ? "rk-new" : null)" title="@($"Previous: {RankingsQuery.Previous(team)}")">@MoveLabel(move)</span>
-                </li>
-            }
-        </ol>
-        <p class="mx-note">@(RankingsQuery.OldPoll(phonePoll, Clock.GetUtcNow().UtcDateTime) ? "Latest available poll dated" : "Poll dated") @Dates.Published(phonePoll.PublishedAtUtc) · Big 12 highlighted · data via ESPN</p>
-        @if (FeedQuery.SafeHref(phonePoll.SourceUrl) is { } sourceUrl)
+    </PageRibbon>
+
+    <div class="mx-spine">
+        @if (data.AvailabilityError is { } error)
         {
-            <a class="mx-more" href="@sourceUrl" target="_blank" rel="noopener noreferrer">View source table ↗</a>
+            <TimeBand Title="This week" Color="var(--mx-us)">
+                <p class="mx-empty" role="status">@error <a href="@RetryHref">Try again</a></p>
+            </TimeBand>
         }
-        <FoldGroup Name="college-rankings-more" Heading="More in College Sports">
+        else if (data.Selected is null)
+        {
+            <TimeBand Title="This week" Color="var(--mx-us)">
+                <p class="mx-empty">No ranking sources are enabled for this selection.</p>
+            </TimeBand>
+        }
+        else if (data.Poll is not { } phonePoll || data.Teams.Count == 0)
+        {
+            <TimeBand Title="This week" Color="var(--mx-us)">
+                <p class="mx-empty">Rankings not available yet.</p>
+            </TimeBand>
+        }
+        else
+        {
+            <TimeBand Title="This week" When="@phonePoll.PollName" Color="var(--mx-us)">
+                @if (RankingsQuery.Freshness(data.Selected, Clock.GetUtcNow().UtcDateTime) is { } warning) { <p class="mx-note" role="status">@warning</p> }
+                <div class="mx-band-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Rk</th>
+                                <th class="mx-band-table__name" scope="col">Team</th>
+                                <th scope="col">Rec</th>
+                                <th scope="col">Move</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var team in data.Teams)
+                            {
+                                var move = RankingsQuery.Movement(team);
+                                <tr class="@(team.IsBig12 == true ? "ranking-big12" : null)">
+                                    <td>@(team.Rank?.ToString() ?? "—")</td>
+                                    <td class="mx-band-table__name">
+                                        @if (FeedQuery.SafeHref(team.TeamUrl) is { } teamUrl) { <a href="@teamUrl" target="_blank" rel="noopener noreferrer">@team.TeamName</a> }
+                                        else { <span>@team.TeamName</span> }
+                                        @if (team.IsBig12 == true) { <span class="big12-badge">Big 12</span> }
+                                    </td>
+                                    <td>@(team.Record ?? "—")</td>
+                                    <td>@MoveLabel(move)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mx-note">Poll dated @Dates.Published(phonePoll.PublishedAtUtc) · data via ESPN</p>
+            </TimeBand>
+
             @if (Big12News.Count > 0)
             {
-                <Fold Title="Big 12 headlines" Gist="@Big12News[0].Title" Open="false" AllHref="sports/news/big12" AllText="More in Headlines">
-                    @foreach (var item in Big12News)
-                    {
-                        var href = FeedQuery.SafeHref(item.Url);
-                        var title = FeedText.StripEmoji(item.Title) is { Length: > 0 } t ? t : item.Title;
-                        var source = FeedText.SourceName(item.SourceLabel, item.SourceUrl);
-                        <a class="mx-fold__row" href="@href" target="_blank" rel="noopener noreferrer">
-                            <span><b>@title</b><small>@source@(item.Undated ? "" : " · " + Dates.Time(item.Date))</small></span>
-                        </a>
-                    }
-                </Fold>
+                <TimeBand Title="Big 12" Color="var(--mx-local)">
+                    <Rail Title="Big 12 headlines" Count="Big12News.Count" AllHref="sports/news/big12" AllText="More" Color="var(--mx-local)">
+                        @foreach (var item in Big12News)
+                        {
+                            var title = FeedText.StripEmoji(item.Title) is { Length: > 0 } t ? t : item.Title;
+                            var source = FeedText.SourceName(item.SourceLabel, item.SourceUrl);
+                            <RailStory Title="@title" Url="@item.Url" Kicker="@source" Meta="@(item.Undated ? null : Dates.Time(item.Date))" Width="190" />
+                        }
+                    </Rail>
+                </TimeBand>
             }
+
             @if (OtherPolls.Count > 0)
             {
-                <Fold Title="Other sports' polls" Gist="@($"{OtherPolls.Count} other polls")" Open="false">
-                    @foreach (var (otherSport, source) in OtherPolls)
-                    {
-                        <a class="mx-fold__row" href="@CollegeHub.RankingsHref(source)">
-                            <span><b>@otherSport.Name</b><small>@source.DisplayName</small></span>
-                            <span aria-hidden="true">→</span>
-                        </a>
-                    }
-                </Fold>
+                <TimeBand Title="Other polls" Color="var(--mx-world)">
+                    <Rail Title="Other sports’ polls" Count="OtherPolls.Count" Color="var(--mx-world)">
+                        @foreach (var (otherSport, source) in OtherPolls)
+                        {
+                            <RailTime Kicker="@otherSport.Name" Title="@source.DisplayName" Meta="View poll" Href="@CollegeHub.RankingsHref(source)" />
+                        }
+                    </Rail>
+                </TimeBand>
             }
-        </FoldGroup>
-    }
+        }
+    </div>
 </div>
 
 @code {

@@ -22,7 +22,17 @@
    or a later page keeps this layout on every width. *@
 <div class="@(Phone ? "mx-desktop tab-desktop" : SectionNews ? "mx-tool-page mx-section-news tab-desktop" : "mx-contents tab-desktop")">
 @if (SectionNews) {
-    <div class="mx-phone" data-phone-tools="headlines"><PhoneRibbon Section="@Hub" SectionCurrent="@SectionNewsCurrent" Title="@Title" Kicker="@($"{HubLabel(Hub)} · Every story, every source")" /></div>
+    @if (SectionChoices.For(Hub) is { } hubChoices)
+    {
+        <SectionContent SectionName="phone-header-control">
+            <div class="mx-hctl">
+                <SectionSelect Id="@($"{Hub}-section-m")" Label="Section" Choices="hubChoices" Current="@SectionNewsCurrent" AlwaysSelect="true" />
+            </div>
+        </SectionContent>
+    }
+    <div class="mx-phone" data-phone-tools="headlines">
+        <PageRibbon Title="@Title" Kicker="@($"{HubLabel(Hub)} · Every story, every source")" />
+    </div>
 }
 <div class="@(SectionNews ? "mx-desktop" : "mx-contents")">
 <PageHeading Section="@(SectionNews ? Hub : "news")" Choices="@(SectionNews ? (Hub == "tech" ? SectionChoices.Tech : null) : newsTabs)" SectionCurrent="@(SectionNews ? (Hub == "tech" ? "headlines" : SectionNewsCurrent) : NewsCurrent)" Title="@Title" Eyebrow="@((SectionNews ? HubLabel(Hub) : "News") + " · Every story, every source")" Description="" />
@@ -127,79 +137,121 @@ else
 
 @if (Phone && feed is { } front)
 {
-    var lead = front.Items[0];
-    var top = front.Items.Skip(1).Take(3).ToArray();
-    var latest = front.Items.Skip(4).Take(3).ToArray();
-    var shown = front.Items.Take(7).ToArray();
+    var nowUtc = Clock.GetUtcNow().UtcDateTime;
+    var bands = TimeBands.ForStories(front.Items, x => x.Undated ? null : x.Date, Dates, nowUtc);
+    var firstLead = front.Items[0];
     var folds = foldCategories.Where(c => latestByCategory.TryGetValue(c.Id, out var items) && items.Count > 0).ToArray();
-    <div class="mx-phone tab-phone">
-        <PhoneRibbon Section="news" Kicker="@RibbonKicker(front)" Title="@PhoneTitle">
+
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
             <SectionSelect Id="news-section-m" Label="Section" Choices="newsTabs" Current="@NewsCurrent" AlwaysSelect="true" />
-        </PhoneRibbon>
+        </div>
+    </SectionContent>
 
-        <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Lead story">
-            @if (FeedQuery.SafeHref(lead.ImageUrl) is { } image)
+    <div class="mx-phone tab-phone">
+        <PageRibbon Kicker="@RibbonKicker(front)" Title="@PhoneTitle">
+            @if (categories.Count > 0)
             {
-                <div class="mx-block__media" data-article-media>
-                    <img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />
-                    @if (!lead.Undated && Clock.GetUtcNow().UtcDateTime - lead.Date < TimeSpan.FromHours(1)) { <span class="mx-block__badge">Just in</span> }
-                </div>
-            }
-            <span class="mx-block__kicker">@Meta(lead, withCategory: true)</span>
-            <h2 class="mx-block__title"><StoryLink Item="lead" /></h2>
-            @if (FeedText.StripEmoji(FeedQuery.Excerpt(lead.Description, 160)) is { Length: > 0 } standfirst)
-            { <p class="mx-block__quote">@standfirst</p> }
-            <div class="mx-block__actions">
-                <SaveButton Item="lead" Title="@StoryTitle(lead)" Source="@SourceName(lead)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(lead.Description))" Labelled="true" />
-                <ShareButton Url="@lead.Url" Title="@StoryTitle(lead)" Labelled="true" />
-            </div>
-        </article>
-
-        @if (top.Length > 0)
-        {
-            @* "Top stories" in feed order: the site doesn't count reads, so it can't say "most read" (handoff open question). *@
-            <section class="mx-section" aria-labelledby="top-stories-h">
-                <div class="mx-head"><h2 id="top-stories-h">Top stories</h2></div>
-                <ol class="mx-top">
-                    @for (var i = 0; i < top.Length; i++)
-                    {
-                        var item = top[i];
-                        <li class="@PhoneColors.ForCategory(item.CategoryName)">
-                            <span class="mx-top__n" aria-hidden="true">@(i + 1)</span>
-                            <span><span class="mx-top__title"><StoryLink Item="item" /></span><span class="mx-top__meta">@Meta(item, withCategory: true)</span></span>
-                            <span class="mx-top__actions"><SaveButton Item="item" Title="@StoryTitle(item)" Source="@SourceName(item)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(item.Description))" /><ShareButton Url="@item.Url" Title="@StoryTitle(item)" /></span>
-                        </li>
-                    }
-                </ol>
-            </section>
-        }
-
-        @if (latest.Length > 0)
-        {
-            <PhoneTimeline Heading="Latest" Items="@latest.Select(Timeline).ToArray()"
-                           MoreText="@(front.Total > shown.Length ? "More stories" : null)"
-                           MoreHref="@Href(Category, new FeedCursor(shown[^1].Date, shown[^1].Id, shown[^1].Undated).ToToken())" />
-        }
-
-        @if (folds.Length > 0)
-        {
-            <FoldGroup Name="headlines-more" Heading="By category">
-                @for (var i = 0; i < folds.Length; i++)
-                {
-                    var category = folds[i];
-                    var items = latestByCategory[category.Id];
-                    <Fold Title="@FoldName(category.Name)" Gist="@string.Join(" · ", items.Take(2).Select(StoryTitle))"
-                          Color="@PhoneColors.ForCategory(category.Name)" Open="@(i == 0)" AllHref="@CategoryHref(category)" AllText="@category.Name">
-                        @foreach (var item in items)
+                <form method="get" action="news/all">
+                    @if (Source is not null) { <input type="hidden" name="source" value="@Source" /> }
+                    @if (!string.IsNullOrWhiteSpace(Q)) { <input type="hidden" name="q" value="@Q" /> }
+                    <label class="sr-only" for="news-cat-m">Category</label>
+                    <select id="news-cat-m" name="category" onchange="this.form.requestSubmit()">
+                        <option value="">All categories</option>
+                        @foreach (var cat in categories)
                         {
-                            <a class="mx-fold__row" href="@(FeedQuery.SafeHref(item.Url) ?? CategoryHref(category))" target="_blank" rel="noopener noreferrer">
-                                <span><b>@StoryTitle(item)</b><small>@Meta(item, withCategory: false)</small></span>
-                            </a>
+                            <option value="@cat.Id" selected="@(Category == cat.Id)">@cat.Name</option>
                         }
-                    </Fold>
-                }
-            </FoldGroup>
-        }
+                    </select>
+                    <noscript><button class="nf-btn nf-btn--secondary" type="submit">Apply</button></noscript>
+                </form>
+            }
+            @if (sources.Count > 0)
+            {
+                <form method="get" action="@BasePath">
+                    <input type="hidden" name="category" value="@(Category?.ToString() ?? "all")" />
+                    @if (!string.IsNullOrWhiteSpace(Q)) { <input type="hidden" name="q" value="@Q" /> }
+                    <label class="sr-only" for="news-src-m">Source</label>
+                    <select id="news-src-m" name="source" onchange="this.form.requestSubmit()">
+                        <option value="">All sources</option>
+                        @foreach (var src in sources)
+                        {
+                            <option value="@src.Id" selected="@(Source == src.Id)">@src.Name</option>
+                        }
+                    </select>
+                    <noscript><button class="nf-btn nf-btn--secondary" type="submit">Apply</button></noscript>
+                </form>
+            }
+        </PageRibbon>
+
+        <div class="mx-spine">
+            @if (folds.Length > 0)
+            {
+                <TimeBand Title="Today by category" Color="var(--mx-us)">
+                    <Rail Title="By category" Count="folds.Length" Color="var(--mx-us)">
+                        @foreach (var category in folds)
+                        {
+                            var items = latestByCategory[category.Id];
+                            var topItem = items[0];
+                            <RailStory Title="@StoryTitle(topItem)" Url="@(FeedQuery.SafeHref(topItem.Url) ?? CategoryHref(category))"
+                                       Kicker="@FoldName(category.Name)" Meta="@Meta(topItem, withCategory: false)" Width="190" External="false" />
+                        }
+                    </Rail>
+                </TimeBand>
+            }
+
+            @for (var b = 0; b < bands.Count; b++)
+            {
+                var band = bands[b];
+                var bandItems = b == 0 ? band.Items.Skip(1).ToList() : band.Items;
+                <TimeBand Title="@band.Title" When="@band.When" Color="var(--mx-world)">
+                    @if (b == 0)
+                    {
+                        <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Lead story">
+                            @if (FeedQuery.SafeHref(firstLead.ImageUrl) is { } image)
+                            {
+                                <div class="mx-block__media" data-article-media>
+                                    <img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />
+                                    @if (!firstLead.Undated && nowUtc - firstLead.Date < TimeSpan.FromHours(1)) { <span class="mx-block__badge">Just in</span> }
+                                </div>
+                            }
+                            <span class="mx-block__kicker">@Meta(firstLead, withCategory: true)</span>
+                            <h2 class="mx-block__title"><StoryLink Item="firstLead" /></h2>
+                            @if (FeedText.StripEmoji(FeedQuery.Excerpt(firstLead.Description, 160)) is { Length: > 0 } standfirst)
+                            { <p class="mx-block__quote">@standfirst</p> }
+                            <div class="mx-block__actions">
+                                <SaveButton Item="firstLead" Title="@StoryTitle(firstLead)" Source="@SourceName(firstLead)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(firstLead.Description))" Labelled="true" />
+                                <ShareButton Url="@firstLead.Url" Title="@StoryTitle(firstLead)" Labelled="true" />
+                            </div>
+                        </article>
+                    }
+                    @if (bandItems.Count > 0)
+                    {
+                        <BandRows>
+                            @foreach (var item in bandItems)
+                            {
+                                <li data-parity-item>
+                                    <span class="mx-rows__time">@(item.Undated ? "—" : Dates.Time(item.Date))</span>
+                                    <span class="mx-rows__main">
+                                        @if (!string.IsNullOrWhiteSpace(item.CategoryName))
+                                        {
+                                            <span class="mx-rows__kicker">@item.CategoryName</span>
+                                        }
+                                        <StoryLink Item="item" />
+                                        <span class="mx-rows__meta">@SourceName(item)</span>
+                                    </span>
+                                    <SaveButton Item="item" Title="@StoryTitle(item)" Source="@SourceName(item)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(item.Description))" />
+                                </li>
+                            }
+                        </BandRows>
+                    }
+                    @if (b == bands.Count - 1 && front.Next is { } next)
+                    {
+                        <a class="mx-rows__more" href="@Href(Category, next.ToToken())">Load more</a>
+                    }
+                </TimeBand>
+            }
+        </div>
     </div>
 }
 

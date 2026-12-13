@@ -102,12 +102,19 @@
 </div>
 </div>
 
-@* Phones: the folded episode calendar (docs/mobile-refresh-handoff.md), from the same schedule. *@
+@* Phones: Concept F spine + rails, from the same schedule. *@
+@if (SectionChoices.For("entertainment") is { } entChoices)
+{
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
+            <SectionSelect Id="entertainment-section-m" Label="Section" Choices="entChoices" Current="tv" AlwaysSelect="true" />
+        </div>
+    </SectionContent>
+}
 <div class="mx-phone">
-    <PhoneRibbon Kicker="@(showTitle is not null ? $"Showing {showTitle} only" : $"Your episode calendar · {schedule.Shows.Count} tracked")" Title="TV &amp; Streaming" Section="entertainment">
-        @* Weeks start today; the calendar has no past weeks. *@
-        <form class="mx-ribbon__field" method="get" action="navigate">
-            <label for="tv-week-m">Week</label>
+    <PageRibbon Kicker="@(showTitle is not null ? $"Showing {showTitle} only" : $"Your episode calendar · {schedule.Shows.Count} tracked")" Title="TV &amp; Streaming">
+        <form method="get" action="navigate">
+            <label class="sr-only" for="tv-week-m">Week</label>
             <select id="tv-week-m" name="to" required onchange="this.form.requestSubmit()">
                 @if (start != today && start != today.AddDays(7) && start != today.AddDays(14))
                 {
@@ -119,53 +126,98 @@
             </select>
             <noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript>
         </form>
-    </PhoneRibbon>
+    </PageRibbon>
 
-    @if (schedule.Items.FirstOrDefault() is { } next)
-    {
-        var nextBatch = TvBatches.Group(schedule.Items.Where(e => e.Date == next.Date))[0];
-        var href = FeedQuery.SafeHref(next.Url);
-        <article class="mx-block" aria-label="@(next.Date == today ? "Tonight" : "Next episode")">
-            <div class="mx-block__media">
-                @if (FeedQuery.SafeHref(next.Poster) is { } poster) { <img src="@poster" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /> }
-                <span class="mx-block__badge">@(next.Special ? "Special" : next.Number == 1 ? "Premiere" : "New episode")</span>
-            </div>
-            <span class="mx-block__kicker">@string.Join(" · ", new[] { DayLabel(next.Date), next.Platform, next.StartsUtc is { } s ? Dates.Time(s) : null }.Where(p => !string.IsNullOrEmpty(p)))</span>
-            <h2 class="mx-block__title">@if (href is not null) { <a href="@href" target="_blank" rel="noopener noreferrer">@next.SeriesTitle</a> } else { @next.SeriesTitle }</h2>
-            <p class="mx-block__quote">@(nextBatch.Count > 1 ? TvBatches.Label(nextBatch) : EpisodeWords(next))</p>
-            @if (next.ShowId > 0 && showTitle is null)
+    <div class="mx-spine">
+        @if (schedule.Items.Count == 0)
+        {
+            <TimeBand Title="@(start == today ? "This week" : RangeLabel)" Color="var(--mx-us)">
+                <p class="mx-empty">@(schedule.Shows.Count == 0 ? "No series are followed yet." : "No episodes scheduled for this week.")</p>
+            </TimeBand>
+        }
+        else
+        {
+            var tonightEps = schedule.Items.Where(e => e.Date == today).ToList();
+            var tomorrowEps = schedule.Items.Where(e => e.Date == today.AddDays(1)).ToList();
+            var laterEps = schedule.Items.Where(e => e.Date > today.AddDays(1)).ToList();
+
+            @if (tonightEps.Count > 0)
             {
-                <div class="mx-block__actions"><a class="mx-block__ghost" href="@($"tv?show={next.ShowId}")">Only @next.SeriesTitle</a></div>
+                <TimeBand Title="Tonight" When="@today.ToString("ddd, MMM d", Us)" Color="var(--mx-us)">
+                    <BandRows>
+                        @foreach (var ep in tonightEps)
+                        {
+                            var href = FeedQuery.SafeHref(ep.Url);
+                            <li>
+                                <span class="mx-rows__time">@(ep.StartsUtc is { } s ? Dates.Time(s) : "TBA")</span>
+                                <span class="mx-rows__main">
+                                    <span class="mx-rows__kicker">@(ep.Platform ?? "TV")</span>
+                                    @if (href is not null) { <a href="@href" target="_blank" rel="noopener noreferrer">@ep.SeriesTitle</a> }
+                                    else { @ep.SeriesTitle }
+                                    <span class="mx-rows__meta">@EpisodeWords(ep)</span>
+                                </span>
+                            </li>
+                        }
+                    </BandRows>
+                </TimeBand>
             }
-        </article>
-    }
 
-    @if (schedule.Items.Count == 0)
-    {
-        <p class="mx-empty">@(schedule.Shows.Count == 0 ? "No series are followed yet." : "No episodes scheduled for this week.")</p>
-    }
-    else
-    {
-        <PhoneTimeline Heading="@(start == today ? "This week" : RangeLabel)" Sub="@($"{schedule.Total} {(schedule.Total == 1 ? "episode" : "episodes")}")"
-                       Items="@WeekLine()" MoreText="Next week" MoreHref="@Href(start.AddDays(7))" />
-        @if (schedule.Total > schedule.Items.Count) { <p class="mx-source-note">Showing @schedule.Items.Count of @schedule.Total episodes. Use Next week to browse further.</p> }
-    }
+            @if (tomorrowEps.Count > 0)
+            {
+                <TimeBand Title="Tomorrow" When="@today.AddDays(1).ToString("ddd, MMM d", Us)" Color="var(--mx-local)">
+                    <BandRows>
+                        @foreach (var ep in tomorrowEps)
+                        {
+                            var href = FeedQuery.SafeHref(ep.Url);
+                            <li>
+                                <span class="mx-rows__time">@(ep.StartsUtc is { } s ? Dates.Time(s) : "TBA")</span>
+                                <span class="mx-rows__main">
+                                    <span class="mx-rows__kicker">@(ep.Platform ?? "TV")</span>
+                                    @if (href is not null) { <a href="@href" target="_blank" rel="noopener noreferrer">@ep.SeriesTitle</a> }
+                                    else { @ep.SeriesTitle }
+                                    <span class="mx-rows__meta">@EpisodeWords(ep)</span>
+                                </span>
+                            </li>
+                        }
+                    </BandRows>
+                </TimeBand>
+            }
 
-    <FoldGroup Name="tv-more" Heading="More TV">
+            @if (laterEps.Count > 0)
+            {
+                <TimeBand Title="Later this week" When="@RangeLabel" Color="var(--mx-world)">
+                    <BandRows>
+                        @foreach (var ep in laterEps)
+                        {
+                            var href = FeedQuery.SafeHref(ep.Url);
+                            <li>
+                                <span class="mx-rows__time">@ep.Date.ToString("ddd", Us)</span>
+                                <span class="mx-rows__main">
+                                    <span class="mx-rows__kicker">@string.Join(" · ", new[] { ep.Platform, ep.StartsUtc is { } s ? Dates.Time(s) : null }.Where(p => !string.IsNullOrEmpty(p)))</span>
+                                    @if (href is not null) { <a href="@href" target="_blank" rel="noopener noreferrer">@ep.SeriesTitle</a> }
+                                    else { @ep.SeriesTitle }
+                                    <span class="mx-rows__meta">@EpisodeWords(ep)</span>
+                                </span>
+                            </li>
+                        }
+                    </BandRows>
+                    <a class="mx-rows__more" href="@Href(start.AddDays(7))">Next week →</a>
+                </TimeBand>
+            }
+        }
+
         @if (schedule.Shows.Count > 0)
         {
-            var airing = schedule.Shows.Count(s => schedule.Items.Any(e => e.ShowId == s.Id));
-            <Fold Title="Tracked series" Color="mx-c-tech" Open="true"
-                  Gist="@($"{schedule.Shows.Count} tracked · {airing} with episodes this week")">
-                @foreach (var series in schedule.Shows)
-                {
-                    <a class="mx-fold__row" href="@($"tv?show={series.Id}")" aria-current="@(series.Title == showTitle ? "page" : null)"><span><b>@series.Title</b></span><span class="mx-fold__value">@NextLabel(series.Id)</span></a>
-                }
-                @if (schedule.Unannounced.Count > 0) { <p class="mx-fold__row"><small>Next release not announced: @string.Join(", ", schedule.Unannounced).</small></p> }
-                @if (showTitle is not null) { <a class="mx-fold__row" href="tv"><span><b>All tracked series</b></span></a> }
-            </Fold>
+            <TimeBand Title="Tracked series" When="@($"{schedule.Shows.Count} tracked")" Color="var(--mx-tech)">
+                <Rail Title="Series" Count="schedule.Shows.Count" AllHref="@(showTitle is not null ? "tv" : null)" AllText="All" Color="var(--mx-tech)">
+                    @foreach (var series in schedule.Shows)
+                    {
+                        <RailTime Kicker="@NextLabel(series.Id)" Title="@series.Title" Href="@($"tv?show={series.Id}")" />
+                    }
+                </Rail>
+            </TimeBand>
         }
-    </FoldGroup>
+    </div>
 
     <p class="mx-source-note">
         Episode data and images: <a href="https://www.tvmaze.com" target="_blank" rel="noopener noreferrer">TVmaze</a> ·

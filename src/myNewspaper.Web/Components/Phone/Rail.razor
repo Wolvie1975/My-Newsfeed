@@ -1,5 +1,5 @@
 @* Sideways rail of cards inside a TimeBand (Concept F). *@
-<div class="mx-rail" data-parity="@Parity" style="@($"--mx-rail-color: {Color}")">
+<div class="mx-rail" data-parity="@Parity" data-home-section="@HomeSection" style="@($"--mx-rail-color: {Color}")">
     <div class="mx-rail__head">
         <span class="mx-rail__dot" aria-hidden="true"></span>
         <span>@Title</span>
@@ -25,5 +25,6 @@
     /// <summary>Theme token for the rail dot and card kickers (e.g. var(--mx-us), var(--sec)).</summary>
     [Parameter] public string Color { get; set; } = "var(--sec)";
     [Parameter] public string? Parity { get; set; }
+    [Parameter] public string? HomeSection { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }

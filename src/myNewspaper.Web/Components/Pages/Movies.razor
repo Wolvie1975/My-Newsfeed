@@ -91,96 +91,108 @@
 </div>
 </div>
 
+@if (SectionChoices.For("entertainment") is { } entChoices)
+{
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
+            <SectionSelect Id="entertainment-section-m" Label="Section" Choices="entChoices" Current="movies" AlwaysSelect="true" />
+        </div>
+    </SectionContent>
+}
 @if (Phone)
 {
-    var featured = listing.Items.FirstOrDefault(m => m.Date >= today) ?? listing.Items.FirstOrDefault();
+    var theaters = listing.Items.Where(m => m.Type == "theatrical").ToList();
+    var streaming = listing.Items.Where(m => m.Type == "subscription").ToList();
+    var digital = listing.Items.Where(m => m.Type != "theatrical" && m.Type != "subscription").ToList();
     <div class="mx-phone">
-        <PhoneRibbon Kicker="@($"The release calendar · {WeekName.ToLowerInvariant()}")" Title="Movies" Section="entertainment">
-            <form class="mx-ribbon__field" method="get" action="movies">
-                <label for="movie-view-m">Release type</label>
+        <PageRibbon Kicker="@($"The release calendar · {WeekName.ToLowerInvariant()}")" Title="Movies">
+            <form method="get" action="movies">
+                <label class="sr-only" for="movie-view-m">Release type</label>
                 <select id="movie-view-m" name="type" onchange="this.form.requestSubmit()">
                     <option value="" selected="@(Type is null)">All releases</option>
                     <option value="theatrical" selected="@(Type == "theatrical")">In theaters</option>
                     <option value="subscription" selected="@(Type == "subscription")">Subscription streaming</option>
-                    <option value="digital">Digital rental / purchase</option>
+                    <option value="digital" selected="@(Type == "digital")">Digital rental / purchase</option>
                 </select>
                 <noscript><button class="nf-btn nf-btn--secondary" type="submit">Go</button></noscript>
             </form>
-        </PhoneRibbon>
+        </PageRibbon>
 
-        @* The week as a strip; a dot (and the count, for screen readers) marks days with releases. *@
-        <nav class="mx-days" aria-label="@WeekName">
-            @for (var offset = 0; offset < 7; offset++)
-            {
-                var day = weekStart.AddDays(offset);
-                var count = listing.Items.Count(m => m.Date == day);
-                <a href="@("movies" + PhoneQuery + "#movies-week-m")" aria-current="@(day == today ? "date" : null)" class="@(count > 0 ? "mx-days__has" : null)">
-                    <span class="mx-days__dow">@day.ToString("ddd", Us)</span>
-                    <b>@day.Day</b>
-                    <span class="sr-only">@(count == 0 ? "no releases" : count == 1 ? "1 release" : $"{count} releases")</span>
-                </a>
-            }
-        </nav>
-
-        @if (Type == "theatrical")
-        {
-            <a class="mx-more mx-more--inset mx-theater-link" href="https://www.amctheatres.com/" target="_blank" rel="noopener noreferrer">Visit AMC Theatres <span aria-hidden="true">↗</span></a>
-        }
-
-        @if (featured is { Date: { } featuredDate } next)
-        {
-            var action = MovieCommerceQuery.Resolve(next.Title, next.Type, next.MovieActionUrl, next.MovieActionLabel, next.MovieActionKind);
-            <article class="mx-block" aria-label="Next release">
-                <div class="mx-block__media">
-                    @if (FeedQuery.SafeHref(next.Poster) is { } poster) { <img src="@poster" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /> }
-                    @if (featuredDate <= today) { <span class="mx-block__badge">@(next.Type == "theatrical" ? "In theaters now" : next.Type == "subscription" ? "Streaming now" : "Out now")</span> }
-                </div>
-                <span class="mx-block__kicker">@featuredDate.ToString("ddd, MMM d", Us) · @Where(next)</span>
-                <h2 class="mx-block__title"><a href="@WatchHref(next)">@next.Title</a></h2>
-                <div class="mx-block__actions">
-                    <a class="mx-block__ghost" href="@WatchHref(next)">Where to watch</a>
-                    @if (action is not null) { <a class="mx-block__ghost" href="@action.Url" target="_blank" rel="noopener noreferrer" aria-label="@(action.Label + " · " + next.Title)">@action.Label <span aria-hidden="true">↗</span></a> }
-                </div>
-            </article>
-        }
-
-        <div id="movies-week-m">
-            @if (listing.Items.Count == 0)
-            {
-                <p class="mx-empty">No releases are listed for @WeekName.ToLowerInvariant() yet.</p>
-            }
-            else
-            {
-                <PhoneTimeline Heading="@WeekName" Sub="@($"{listing.Total} {(listing.Total == 1 ? "release" : "releases")}")"
-                               Items="@WeekLine()" MoreText="Next week" MoreHref="@WeekHref(weekStart.AddDays(7))" />
-            }
-            @if (weekStart > CurrentWeekStart) { <a class="mx-more mx-more--inset" href="@WeekHref(weekStart.AddDays(-7))">← Previous week</a> }
-        </div>
-
-        <FoldGroup Name="movies-more" Heading="More movies" Foot="Choose your services" FootHref="settings#my-services">
-            @{ var first = true; }
-            @if (ahead.Count > 0)
-            {
-                <Fold Title="Looking ahead" Color="mx-c-tech" Open="@first" AllHref="@WeekHref(weekStart.AddDays(7))" AllText="Next week"
-                      Gist="@string.Join(" · ", ahead.Take(2).Select(m => m.Title))">
-                    @foreach (var movie in ahead)
-                    {
-                        <a class="mx-fold__row" href="@WatchHref(movie)"><span><b>@movie.Title</b><small>@(movie.Date?.ToString("ddd, MMM d", Us)) · @Where(movie)</small></span></a>
-                    }
-                </Fold>
-                first = false;
-            }
+        <div class="mx-spine">
             @if (boxOffice.Count > 0)
             {
-                <Fold Title="In theaters" Color="mx-c-us" Open="@first" AllHref="box-office" AllText="Box office"
-                      Gist="@($"{boxOffice[0].Title} No. 1 with {BoxOfficeChartQuery.Compact(boxOffice[0].WeekendGross)}")">
-                    @foreach (var movie in boxOffice)
-                    {
-                        <a class="mx-fold__row" href="box-office"><span><b>@movie.Title</b><small>@BoxOfficeMove(movie)</small></span><span class="mx-fold__value">@BoxOfficeChartQuery.Compact(movie.WeekendGross)</span></a>
-                    }
-                </Fold>
+                <TimeBand Title="Now playing" When="In theaters" Color="var(--mx-gain)">
+                    <Rail Title="Box office top 10" Count="boxOffice.Count" AllHref="box-office" AllText="All" Color="var(--mx-gain)" Parity="box-office">
+                        @foreach (var movie in boxOffice)
+                        {
+                            <RailPoster Title="@movie.Title" Poster="@movie.PosterUrl" Href="box-office"
+                                        Kicker="@($"#{movie.Rank} · {BoxOfficeChartQuery.Compact(movie.WeekendGross)}")"
+                                        Meta="@BoxOfficeMove(movie)" />
+                        }
+                    </Rail>
+                </TimeBand>
             }
-        </FoldGroup>
+
+            <TimeBand Title="@WeekName" When="@($"{listing.Total} {(listing.Total == 1 ? "release" : "releases")}")" Color="var(--mx-business)">
+                @if (listing.Items.Count == 0)
+                {
+                    <p class="mx-empty">No releases are listed for @WeekName.ToLowerInvariant() yet.</p>
+                }
+                else
+                {
+                    @if (theaters.Count > 0)
+                    {
+                        <Rail Title="Theaters" Count="theaters.Count" Color="var(--mx-business)">
+                            @foreach (var m in theaters)
+                            {
+                                <RailPoster Title="@m.Title" Poster="@m.Poster" Href="@WatchHref(m)"
+                                            Kicker="@(m.Date?.ToString("ddd, MMM d", Us))" Meta="@Where(m)" />
+                            }
+                        </Rail>
+                    }
+                    @if (digital.Count > 0)
+                    {
+                        <Rail Title="Digital" Count="digital.Count" Color="var(--mx-tech)">
+                            @foreach (var m in digital)
+                            {
+                                <RailPoster Title="@m.Title" Poster="@m.Poster" Href="@WatchHref(m)"
+                                            Kicker="@(m.Date?.ToString("ddd, MMM d", Us))" Meta="@Where(m)" />
+                            }
+                        </Rail>
+                    }
+                    @if (streaming.Count > 0)
+                    {
+                        <Rail Title="Streaming" Count="streaming.Count" Color="var(--mx-us)">
+                            @foreach (var m in streaming)
+                            {
+                                <RailPoster Title="@m.Title" Poster="@m.Poster" Href="@WatchHref(m)"
+                                            Kicker="@(m.Date?.ToString("ddd, MMM d", Us))" Meta="@Where(m)" />
+                            }
+                        </Rail>
+                    }
+                }
+            </TimeBand>
+
+            @if (ahead.Count > 0 || weekStart > CurrentWeekStart)
+            {
+                <TimeBand Title="Looking ahead" Color="var(--mx-world)">
+                    @if (ahead.Count > 0)
+                    {
+                        <Rail Title="Coming soon" Count="ahead.Count" AllHref="@WeekHref(weekStart.AddDays(7))" AllText="Next week" Color="var(--mx-world)">
+                            @foreach (var movie in ahead)
+                            {
+                                <RailPoster Title="@movie.Title" Poster="@movie.Poster" Href="@WatchHref(movie)"
+                                            Kicker="@(movie.Date?.ToString("ddd, MMM d", Us))" Meta="@Where(movie)" />
+                            }
+                        </Rail>
+                    }
+                    @if (weekStart > CurrentWeekStart)
+                    {
+                        <a class="mx-rows__more" href="@WeekHref(weekStart.AddDays(-7))">← Previous week</a>
+                    }
+                </TimeBand>
+            }
+        </div>
     </div>
 }
 

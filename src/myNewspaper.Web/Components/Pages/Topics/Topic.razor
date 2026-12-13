@@ -19,12 +19,88 @@
         <PageHeading Section="news" Choices="newsTabs" SectionCurrent="news/topics" Title="@name" Eyebrow="Your topic" Description="" />
         @if (topicChoices.Count > 1) { <SectionSelect Id="topic" Label="Your topics" Choices="topicChoices" Current="@($"news/topics/{t.Id}")" /> }
     </div>
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
+            <SectionSelect Id="news-section-m" Label="Section" Choices="newsTabs" Current="news/topics" AlwaysSelect="true" />
+        </div>
+    </SectionContent>
     <div class="mx-phone">
-        <PhoneRibbon Kicker="Your topic" Title="@name">
-            <SectionSelect Id="topic-m" Label="Topic" Choices="topicChoices" Current="@($"news/topics/{t.Id}")" AlwaysSelect="true" />
-        </PhoneRibbon>
+        <PageRibbon Kicker="Your topic" Title="@name">
+            @if (topicChoices.Count > 1)
+            {
+                <SectionSelect Id="topic-m" Label="Topic" Choices="topicChoices" Current="@($"news/topics/{t.Id}")" AlwaysSelect="true" />
+            }
+        </PageRibbon>
+
+        @if (DoneText is { } doneM) { <p class="tp-done" role="status">@doneM</p> }
+        <section class="tp-since" aria-label="New stories">
+            <div>
+                <span class="tp-since__kicker">Since @Dates.DayAndTime(TopicQuery.NewSince(t))</span>
+                <h2 class="tp-since__count"><b>@fresh.Count</b> new @(fresh.Count == 1 ? "story" : "stories")</h2>
+                <span class="tp-since__sub">@SubLine(t)</span>
+            </div>
+            <form method="post" action="@($"me/topics/{t.Id}/read")">
+                <AntiforgeryToken />
+                <button class="nf-btn tp-since__read" type="submit">Mark as read</button>
+            </form>
+        </section>
+
+        <div class="mx-spine">
+            <TimeBand Title="New" Color="var(--mx-us)">
+                @if (fresh.Count == 0) { <p class="mx-empty">Nothing new yet. New matches show here and on the News front.</p> }
+                else
+                {
+                    <BandRows>
+                        @foreach (var item in fresh)
+                        {
+                            <li>
+                                <span class="mx-rows__time">@(item.Undated ? "—" : Dates.Time(item.Date))</span>
+                                <span class="mx-rows__main">
+                                    <StoryLink Item="item" />
+                                    <span class="mx-rows__meta">@FeedText.SourceName(item.SourceLabel, item.SourceUrl)</span>
+                                </span>
+                                <SaveButton Item="item" Title="@(FeedText.StripEmoji(item.Title) is { Length: > 0 } st ? st : item.Title)" Source="@FeedText.SourceName(item.SourceLabel, item.SourceUrl)" />
+                            </li>
+                        }
+                    </BandRows>
+                }
+            </TimeBand>
+
+            <TimeBand Title="Earlier this month" Color="var(--mx-world)">
+                @if (earlier.Count == 0) { <p class="mx-empty">No earlier matches in the past 30 days.</p> }
+                else
+                {
+                    <BandRows>
+                        @foreach (var item in earlier.Take(Shown))
+                        {
+                            <li>
+                                <span class="mx-rows__time">@(item.Undated ? "—" : Dates.Published(item.Date))</span>
+                                <span class="mx-rows__main">
+                                    <StoryLink Item="item" />
+                                    <span class="mx-rows__meta">@FeedText.SourceName(item.SourceLabel, item.SourceUrl)</span>
+                                </span>
+                                <SaveButton Item="item" Title="@(FeedText.StripEmoji(item.Title) is { Length: > 0 } st ? st : item.Title)" Source="@FeedText.SourceName(item.SourceLabel, item.SourceUrl)" />
+                            </li>
+                        }
+                    </BandRows>
+                    @if (earlier.Count > Shown)
+                    {
+                        <a class="mx-rows__more" href="@($"news/topics/{t.Id}?shown={Shown + TopicQuery.PageSize}#tp-earlier-title")">Show earlier stories</a>
+                    }
+                }
+            </TimeBand>
+        </div>
+
+        <div class="tp-manage">
+            <a class="nf-btn nf-btn--secondary" href="@($"news/topics/follow?edit={t.Id}")">Edit topic</a>
+            <form method="post" action="@($"me/topics/{t.Id}/delete")">
+                <AntiforgeryToken />
+                <button class="nf-btn tp-stop" type="submit">Stop following</button>
+            </form>
+        </div>
     </div>
 
+    <div class="mx-desktop">
     <div class="tp-page">
         @if (DoneText is { } done) { <p class="tp-done" role="status">@done</p> }
         <section class="tp-since" aria-labelledby="tp-since-title">
@@ -72,6 +148,7 @@
                 <button class="nf-btn tp-stop" type="submit">Stop following</button>
             </form>
         </div>
+    </div>
     </div>
 }
 
