@@ -84,6 +84,12 @@ reviewer. Existing code is being brought into line in the clean-up steps listed 
   The clip pattern appears only in `.pub .sr-only` and in rules that hide text at some widths and show it at others
   (`widthDependentHiding` in `tools/check-css.cjs`, each with its reason).
 - **[Review]** Touch targets are at least 44px (AGENTS.md); use `min-height: 44px`, until a shared token replaces it.
+- **[Enforced]** Admin list pages share one pattern (December 2026, `docs/f-redesign/build.md` 2a): an
+  `.adm-toolbar` with a labelled `type="search"` box in `.adm-search`, the filter selects and the count in
+  `.adm-toolbar__count`; then `.adm-card--flush` > `.adm-table-wrap` > `table.adm-table` with `scope="col"` on every
+  header (visually hidden text for Actions); a `StatusBadge` or `.adm-pill--off` status column; `AdminSwitch` for
+  on/off; a `<details class="adm-menu">` row menu with Delete in it; `AdminPager` with a noun; a row's last error
+  through `RowError`. `admin-layout.browser.cjs` checks every list at 1280px.
 - **[Review]** Bootstrap: the **admin** site loads full Bootstrap 5 and may use its classes. The **public** site
   loads only `lib/bootstrap/bootstrap-public-subset.css` (root variables, base reset, and the classes used by
   the error page). Don't add Bootstrap classes to public markup. If a shared component needs

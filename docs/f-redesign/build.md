@@ -80,9 +80,48 @@ browser checks can't run until the .NET work below is in, and the SQL hasn't run
   and Today comes from each area's newest write (`ScraperHealth.Today`; there's no run log). Requests: a Show select
   and Mark seen, then New and Waiting on the spine; each card opens the existing editor (category, Add, Decline)
   rather than editing inline.
-- [ ] **2a** Not started.
+- [x] **2a** Sources' pattern on Categories, Pages, YouTube feeds, YouTube videos, Event feeds, Events, Results
+  follows, TV series and Schedule coverage: toolbar (labelled search, selects, count), named and scoped column
+  headers, status column, `AdminSwitch` where a row turns on and off (Event feeds gained one,
+  `AdminStore.SetSportsEventsTypeEnabledAsync`), ⋯ row menus holding Delete, `AdminPager` with a noun. Event feeds
+  and TV series gained search and status filters in `AdminQuery` (with tests); the short lists (Categories, Results
+  follows, coverage) filter what they load. `RowError` shows a row's last error. Also fixed: the 2b
+  `AdminContent` wrappers had dropped the page's 18px block spacing, and a ⋯ menu on the last row was clipped.
+  `admin-layout` checks every list at 1280px (2c).
 
-Left: Phase 1 release, 2a, the phone Status and Requests views, and Phase 3.
+Left: Phase 1 release and Phase 3.
+
+### Handoff: where 2a stopped (December 12, 2026, 20:55 CST)
+
+2a is built but **not committed**. It is in the working tree on `feature/f-redesign`, and verification is
+partly done.
+
+**Passed:**
+- `dotnet build`: no warnings.
+- DB tests for `AdminSportsTests`, `AdminYoutubeTests` and `TvTests`: 40/40.
+- `check-css`, prettier and eslint: clean.
+- `admin-layout` at 390 and 1440px, light theme only, including the new 1280px list block.
+- Screenshots of every list at 1280px; no list scrolls sideways at 1024 or 1280px.
+
+**Still to do, in this order:**
+1. Run the full `admin-layout` sweep: every width (320/390/430 and up) in both themes. It was started and then
+   stopped when the session ended. List pages are desktop-only, but the sweep also covers the phone pages and
+   the cards shown on phones.
+2. Run `tv-series-delete` (now searches with "Search TV series"; defaults to 1024/1280/1440). First add a fixture
+   to `WebScraper_Test`:
+   - insert a `TvTrackedSeries` row with ExpectedTitle `zz tv delete fixture`
+   - set `TV_FIXTURE_TITLE` to that title
+   - afterwards delete the row with `ExpectedTitle LIKE 'zz %'` (the check only removes it from the list)
+3. Optionally run `category-hubs` and `admin-requests` as regression checks.
+4. Run the full `tools/verify.sh` with Admin stopped, because a running Admin locks the DLLs.
+5. Commit locally. Leave out `.env.example`: the user deleted it and that change isn't part of this work.
+
+**How to run browser checks locally:** `.env` sets `ADMIN_BASE_URL` to the live Admin, so set
+`ADMIN_BASE_URL=http://localhost:5297` and `CLEANUP_DB=WebScraper_Test` every time. Start Admin with
+`--launch-profile http`; with `--no-launch-profile` the static files 404. This machine has no Docker, so the
+`zz` safety-net scripts can't run. Check clean-up with SQL against `WebScraper_Test`.
+
+**Database state at the stop:** no `zz` TV series, requests or topics in `WebScraper_Test` (checked 20:55 CST).
 
 ---
 

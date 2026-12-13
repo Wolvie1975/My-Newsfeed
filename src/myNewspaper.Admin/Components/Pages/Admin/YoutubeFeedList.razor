@@ -1,12 +1,13 @@
 @page "/admin/youtube-feeds"
 @rendermode InteractiveServer
+@using System.Globalization
 @inject IDbContextFactory<WebScraperContext> Factory
 @inherits DataComponentBase
 
 <PageTitle>YouTube feeds</PageTitle>
 
 <AdminContent>
-    <AdminPageHeader Eyebrow="Videos" Title="YouTube feeds">
+    <AdminPageHeader Eyebrow="Videos" Title="YouTube feeds" Description="Channels whose videos the scraper collects.">
         <Actions>
             <a class="btn btn-primary" href="admin/youtube-feeds/new"><AdminIcon Name="plus" />Add feed</a>
         </Actions>
@@ -35,6 +36,24 @@
     </div>
 }
 
+<div class="adm-toolbar">
+    <form class="adm-search" role="search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+        <AdminIcon Name="search" />
+        <label for="ytfeed-search" class="visually-hidden">Search YouTube feeds</label>
+        <input id="ytfeed-search" type="search" placeholder="Search channel, channel ID or address" @bind="searchInput" />
+    </form>
+    <label for="ytfeed-category" class="visually-hidden">Category</label>
+    <select id="ytfeed-category" class="form-select" @bind="category" @bind:after="ApplyFilterAsync">
+        <option value="">All categories</option>
+        <option value="none">No category</option>
+        @foreach (var option in categories)
+        {
+            <option value="@option.Id">@option.Name</option>
+        }
+    </select>
+    <span class="adm-toolbar__count" role="status">@totalRows.ToString("N0", CultureInfo.InvariantCulture) @(totalRows == 1 ? "feed" : "feeds")</span>
+</div>
+
 @if (pendingDelete is { } target)
 {
     <div class="alert alert-warning" role="alert">
@@ -59,91 +78,136 @@
 
 @if (rows is null)
 {
-    <p><em>Loading…</em></p>
+    <p class="adm-help">Loading…</p>
 }
 else if (rows.Count == 0)
 {
-    <p>No YouTube feeds yet. <a href="admin/youtube-feeds/new">Add the first one.</a></p>
+    <div class="adm-card">
+        @if (Filtered)
+        {
+            <p>No feeds match. <button type="button" class="btn btn-link p-0 align-baseline" @onclick="ClearAsync">Clear the filters</button>.</p>
+        }
+        else
+        {
+            <p>No YouTube feeds yet. <a href="admin/youtube-feeds/new">Add the first one.</a></p>
+        }
+    </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-sm align-middle">
-            <thead>
-                <tr>
-                    <th>Channel</th>
-                    <th>Feed address</th>
-                    <th>Category</th>
-                    <th>Videos</th>
-                    <th>Added</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in rows)
-                {
+    <div class="adm-card adm-card--flush">
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
                     <tr>
-                        <td>
-                            <div class="fw-semibold">@row.Name</div>
-                            <div class="small text-muted text-break">@row.ChannelId</div>
-                        </td>
-                        <td>
-                            @if (FeedQuery.SafeHref(row.Url) is { } href)
-                            {
-                                <a href="@href" target="_blank" rel="noopener noreferrer" class="small adm-url" title="@row.Url">@row.Url</a>
-                            }
-                            else
-                            {
-                                <span class="small text-break">@row.Url</span>
-                            }
-                        </td>
-                        <td>@(row.Category ?? "Other")</td>
-                        <td><a href="admin/youtube-videos?feedId=@row.Id">@row.VideoCount</a></td>
-                        <td class="text-nowrap">@Dates.Stamp(row.DateAdded)</td>
-                        <td class="text-nowrap text-end">
-                            <a class="btn btn-outline-primary btn-sm" href="admin/youtube-feeds/@row.Id/edit">Edit</a>
-                            <button class="btn btn-outline-danger btn-sm" @onclick="() => StartDelete(row)">Delete</button>
-                        </td>
+                        <th scope="col">Channel</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="num">Videos</th>
+                        <th scope="col">Added</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var row in rows)
+                    {
+                        <tr>
+                            <td>
+                                <a class="adm-row-title" href="admin/youtube-feeds/@row.Id/edit">@row.Name</a>
+                                <span class="adm-row-sub" title="@row.Url">@row.ChannelId</span>
+                            </td>
+                            <td>@(row.Category ?? "Other")</td>
+                            <td>
+                                @if (row.VideoCount == 0) { <StatusBadge Level="HealthLevel.Warning" Text="No videos" /> }
+                                else { <StatusBadge Level="HealthLevel.Ok" /> }
+                            </td>
+                            <td class="num"><a href="admin/youtube-videos?feedId=@row.Id">@row.VideoCount.ToString("N0", CultureInfo.InvariantCulture)</a></td>
+                            <td class="nowrap">@Dates.Stamp(row.DateAdded)</td>
+                            <td class="adm-actions">
+                                <a class="btn btn-sm btn-outline-secondary" href="admin/youtube-feeds/@row.Id/edit">Edit<span class="visually-hidden"> @row.Name</span></a>
+                                <details class="adm-menu">
+                                    <summary aria-label="@($"More actions for {row.Name}")"><AdminIcon Name="more" /></summary>
+                                    <div class="adm-menu__list">
+                                        <a href="admin/youtube-videos?feedId=@row.Id">View videos</a>
+                                        @if (FeedQuery.SafeHref(row.Url) is { } href)
+                                        {
+                                            <a href="@href" target="_blank" rel="noopener noreferrer">Open the feed ↗</a>
+                                        }
+                                        <button type="button" class="danger" @onclick="() => StartDelete(row)">Delete…</button>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <AdminPager Total="totalRows" PageIndex="pageIndex" PageSize="PageSize" Busy="paging" Noun="feeds" PageChanged="ChangePageAsync" />
     </div>
 }
-
-<AdminPager Total="totalRows" PageIndex="pageIndex" PageSize="PageSize" Busy="paging" PageChanged="ChangePageAsync" />
 
 </AdminContent>
 
 @code {
     private const int PageSize = 25;
+
+    private IReadOnlyList<AdminYoutubeFeedRow>? rows;
+    private IReadOnlyList<YoutubeCategoryOption> categories = [];
+    private AdminYoutubeFeedRow? pendingDelete;
+    private string? message;
+    private string messageKind = "success";
+    private string searchInput = "";
+    private string search = "";
+    private string? category;
     private int pageIndex;
     private int totalRows;
+    private int unlinkedVideos;
+    private int channelsWithoutFeed;
     private bool paging;
+    private bool syncing;
+
+    private bool Filtered => search.Length > 0 || !string.IsNullOrEmpty(category);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync(Ct);
+        categories = await AdminQuery.YoutubeCategoryOptionsAsync(db, Ct);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync(Ct);
+        var list = await AdminQuery.YoutubeFeedsAsync(db, search, category, pageIndex, PageSize, Ct);
+        (rows, totalRows, pageIndex, unlinkedVideos, channelsWithoutFeed) = (list.Rows, list.Total, list.PageIndex, list.UnlinkedVideos, list.ChannelsWithoutFeed);
+    }
+
+    private async Task SearchAsync()
+    {
+        search = searchInput.Trim();
+        await ApplyFilterAsync();
+    }
+
+    private async Task ApplyFilterAsync()
+    {
+        pageIndex = 0;
+        pendingDelete = null;
+        await LoadAsync();
+    }
+
+    private async Task ClearAsync()
+    {
+        searchInput = search = "";
+        category = null;
+        await ApplyFilterAsync();
+    }
+
     private async Task ChangePageAsync(int value)
     {
         if (paging) return;
         paging = true;
         try { pageIndex = Math.Max(0, value); pendingDelete = null; await LoadAsync(); }
         finally { paging = false; }
-    }
-
-
-    private IReadOnlyList<AdminYoutubeFeedRow>? rows;
-    private AdminYoutubeFeedRow? pendingDelete;
-    private string? message;
-    private string messageKind = "success";
-    private int unlinkedVideos;
-    private int channelsWithoutFeed;
-    private bool syncing;
-
-    protected override Task OnInitializedAsync() => LoadAsync();
-
-    private async Task LoadAsync()
-    {
-        await using var db = await Factory.CreateDbContextAsync(Ct);
-        var list = await AdminQuery.YoutubeFeedsAsync(db, pageIndex, PageSize, Ct);
-        (rows, totalRows, pageIndex, unlinkedVideos, channelsWithoutFeed) = (list.Rows, list.Total, list.PageIndex, list.UnlinkedVideos, list.ChannelsWithoutFeed);
     }
 
     private async Task SyncAsync()

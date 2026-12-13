@@ -206,12 +206,21 @@
     padding: 28px 36px 56px;
     box-sizing: border-box;
 }
-.adm-main__inner {
-    max-width: 1180px;
-    margin: 0 auto;
+.adm-main__inner,
+.adm-content,
+.adm-content__body {
     display: flex;
     flex-direction: column;
     gap: 18px;
+    min-width: 0;
+}
+/* The column gap spaces a page's blocks; Bootstrap's own bottom margins would double it. */
+.adm-content__body > :is(.alert, p) {
+    margin-bottom: 0;
+}
+.adm-main__inner {
+    max-width: 1180px;
+    margin: 0 auto;
 }
 .adm-crumbs {
     font-size: 13px;
@@ -515,6 +524,14 @@
 .adm-toolbar > .form-control {
     flex: 0 1 240px;
     width: auto;
+    min-height: 44px;
+}
+/* Every list (docs/f-redesign/build.md, 2a): search, one to three selects, then the count on the right. */
+.adm-toolbar__count {
+    margin-left: auto;
+    color: var(--adm-text-2);
+    font-size: 13px;
+    white-space: nowrap;
 }
 /* A toolbar that is an add form: labelled fields side by side, the button lined up with the fields. */
 .adm-toolbar--form {
@@ -591,7 +608,9 @@
 }
 
 /* ---------- Tables ---------- */
+/* Positioned, so absolutely placed text inside (the hidden Actions header) scrolls with the table instead of widening the page. */
 .adm-table-wrap {
+    position: relative;
     overflow-x: auto;
 }
 .adm-table {
@@ -633,6 +652,28 @@
 }
 .adm-table .nowrap {
     white-space: nowrap;
+}
+/* A sortable column's header is a button that reads like the other headers. */
+.adm .adm-sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+.adm .adm-sort:hover {
+    color: var(--adm-accent);
+}
+.adm-thumb {
+    width: 96px;
+}
+.adm-thumb img {
+    display: block;
+    object-fit: cover;
+    border-radius: 4px;
 }
 .adm-table tr.is-problem {
     background: color-mix(in srgb, var(--adm-bad-bg) 30%, var(--adm-surface));
@@ -1073,8 +1114,8 @@
     border-radius: 14px;
 }
 /* The wrapper scrolls, so it clips a ⋯ menu opened on the bottom row; while one is open, make room below it. */
-.adm .table-responsive:has(.adm-menu[open]) {
-    padding-bottom: 64px;
+.adm :is(.table-responsive, .adm-table-wrap):has(.adm-menu[open]) {
+    padding-bottom: 260px;
 }
 .adm .table {
     margin: 0;
@@ -1890,8 +1931,7 @@
 /* =====================================================================================================================
    Admin on phones (docs/f-redesign/build.md, 2b): below 900px, Admin does two jobs, Scraper status and Requests.
    The bar gets two tabs (.adm-ptabs) in place of the menu, and every other page shows .adm-bigscreen instead of its
-   content (AdminContent renders both; CSS picks one, so it works without a circuit and covers new pages by default). Desktop list pages share one
-   toolbar (.adm-toolbar, 2a).
+   content (AdminContent renders both; CSS picks one, so it works without a circuit and covers new pages by default).
    ===================================================================================================================== */
 .adm-ptabs,
 .adm-bigscreen,
@@ -1899,27 +1939,6 @@
 .adm-pbar,
 .adm-pqueue {
     display: none;
-}
-
-/* ---------- List toolbar (desktop and up) ---------- */
-.adm-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 16px;
-    border: 1px solid var(--adm-border);
-    border-radius: 12px;
-    background: var(--adm-surface);
-}
-.adm-toolbar__search {
-    flex: 1 1 240px;
-    min-width: 0;
-}
-.adm-toolbar__count {
-    margin-left: auto;
-    color: var(--adm-off-fg);
-    font-size: 13px;
 }
 
 @media (max-width: 900px) {
@@ -2179,14 +2198,5 @@
     .adm-pcard__go {
         color: var(--adm-accent);
         font-weight: 700;
-    }
-
-    .adm-toolbar {
-        padding: 0;
-        border: 0;
-        background: none;
-    }
-    .adm-toolbar :is(select, input, .btn) {
-        min-height: 44px;
     }
 }

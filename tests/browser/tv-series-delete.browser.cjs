@@ -1,5 +1,6 @@
 // TV series Delete (October 27, 2026): the row ⋯ menu, its confirm panel (Stop following instead, Cancel, Delete) at
-// phone and desktop widths in light and dark. It stops and deletes only TV_FIXTURE_TITLE, a throwaway followed series
+// desktop widths in light and dark (on phones Admin shows only Status and Requests, docs/f-redesign/build.md 2b). The
+// fixture is found with the list's search box (2a), so it needn't be on the first page. It stops and deletes only TV_FIXTURE_TITLE, a throwaway followed series
 // added beforehand with an unused TVmaze ID; real series are only opened and cancelled, never changed.
 const { chromium } = require('playwright');
 const lib = require('./lib.cjs');
@@ -13,7 +14,7 @@ if (!password || !title) {
     console.log('SKIP: set ADMIN_PASSWORD and TV_FIXTURE_TITLE (a throwaway followed series) to run it.');
     process.exit(0);
 }
-const widths = lib.widths('320,390,430,744,1024,1440');
+const widths = lib.widths('1024,1280,1440');
 const shots = lib.shotDir;
 
 (async () => {
@@ -27,6 +28,19 @@ const shots = lib.shotDir;
             await p.goto(base + '/admin/tv-series');
             await p.waitForLoadState('networkidle');
             await p.waitForTimeout(500);
+            await p.getByLabel('Search TV series').fill(title);
+            await p.getByLabel('Search TV series').press('Enter');
+            await p
+                .waitForFunction(
+                    (t) => {
+                        const rows = document.querySelectorAll('tbody tr');
+                        return rows.length === 1 && rows[0].textContent.includes(t);
+                    },
+                    title,
+                    { timeout: 10000 },
+                )
+                .catch(() => {});
+            await p.waitForTimeout(200);
         };
         const row = () => p.locator('tr', { hasText: title });
         const menu = () => row().locator('details.adm-menu');
@@ -65,8 +79,7 @@ const shots = lib.shotDir;
                     0,
                     `${label}: no sideways scroll`,
                 );
-                if (width === 390 || width === 1440)
-                    assert.deepEqual(await p.evaluate(audit), [], `${label}: contrast`);
+                if (width === 1440) assert.deepEqual(await p.evaluate(audit), [], `${label}: contrast`);
                 if (shots) await p.screenshot({ path: `${shots}/tv-delete-${width}-${theme}.png`, fullPage: false });
                 await confirm.getByRole('button', { name: 'Cancel' }).click();
                 await confirm.waitFor({ state: 'detached', timeout: 5000 });
@@ -76,7 +89,7 @@ const shots = lib.shotDir;
         }
 
         // Stop following instead: the switch goes off and the series stays listed.
-        await p.setViewportSize({ width: 390, height: 900 });
+        await p.setViewportSize({ width: 1280, height: 900 });
         await open();
         await menu().locator('summary').click();
         await row().getByRole('button', { name: 'Delete…' }).click();
@@ -86,7 +99,7 @@ const shots = lib.shotDir;
         assert.equal(await p.locator('.adm-confirm').count(), 0, 'panel closed after stopping');
 
         // A stopped series offers only Delete; deleting removes the row.
-        await menu().locator('summary').click();
+        if ((await menu().getAttribute('open')) === null) await menu().locator('summary').click();
         await row().getByRole('button', { name: 'Delete…' }).click();
         assert.equal(
             await p.getByRole('button', { name: 'Stop following instead' }).count(),

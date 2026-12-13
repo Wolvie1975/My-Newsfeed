@@ -241,6 +241,10 @@ public static class AdminStore
         return true;
     }
 
+    /// <summary>Sets an event feed's Enabled flag; false when it doesn't exist. Provider feeds can be switched too.</summary>
+    public static async Task<bool> SetSportsEventsTypeEnabledAsync(WebScraperContext db, int id, bool enabled, CancellationToken ct = default) =>
+        await db.SportsEventsTypes.Where(t => t.Id == id).ExecuteUpdateAsync(s => s.SetProperty(t => t.Enabled, enabled), ct) > 0;
+
     // ---- Results follows ---------------------------------------------------------------------------------------------
 
     /// <summary>

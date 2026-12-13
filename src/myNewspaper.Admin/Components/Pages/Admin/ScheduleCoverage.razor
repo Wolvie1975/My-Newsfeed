@@ -1,39 +1,153 @@
 @page "/admin/schedule-coverage"
 @rendermode InteractiveServer
 @inject IDbContextFactory<WebScraperContext> Factory
+@inject ILogger<ScheduleCoverage> Log
 @inherits DataComponentBase
 
 <PageTitle>Schedule coverage</PageTitle>
 <AdminContent>
-    <AdminPageHeader Eyebrow="Overview" Title="Schedule coverage" />
-<p>Check that enabled schedule feeds have a matching results follow. Disabled follows stay disabled.</p>
-<p><a href="admin/results">Manage results follows</a> · <a href="admin/sports-event-types">Manage schedule feeds</a></p>
-<button class="btn btn-outline-primary" disabled="@loading" @onclick="LoadAsync">Refresh</button>
+    <AdminPageHeader Eyebrow="Overview" Title="Schedule coverage" Description="Whether each enabled schedule feed has a matching results follow. Disabled follows stay disabled.">
+        <Actions>
+            <button type="button" class="btn btn-outline-secondary" disabled="@loading" @onclick="LoadAsync">Refresh</button>
+            <a class="btn btn-primary" href="admin/results">Results follows</a>
+        </Actions>
+    </AdminPageHeader>
 @if (error is not null) { <div class="alert alert-danger" role="alert">@error</div> }
-@if (rows is null) { <p>Loading…</p> }
+
+<div class="adm-toolbar">
+    <form class="adm-search" role="search" @onsubmit="Search" @onsubmit:preventDefault>
+        <AdminIcon Name="search" />
+        <label for="coverage-search" class="visually-hidden">Search schedule coverage</label>
+        <input id="coverage-search" type="search" placeholder="Search feed or sport" @bind="searchInput" />
+    </form>
+    <label for="coverage-status" class="visually-hidden">Coverage</label>
+    <select id="coverage-status" class="form-select" @bind="status">
+        <option value="">All coverage</option>
+        @foreach (var choice in Statuses)
+        {
+            <option value="@choice">@choice</option>
+        }
+    </select>
+    <span class="adm-toolbar__count" role="status">@CountText</span>
+</div>
+
+@if (rows is null) { <p class="adm-help">Loading…</p> }
+else if (Shown.Count == 0)
+{
+    <div class="adm-card">
+        @if (Filtered)
+        {
+            <p>Nothing matches. <button type="button" class="btn btn-link p-0 align-baseline" @onclick="Clear">Clear the filters</button>.</p>
+        }
+        else
+        {
+            <p>No schedule feeds yet. <a href="admin/sports-event-types/new">Add one.</a></p>
+        }
+    </div>
+}
 else
 {
-    <div class="table-responsive"><table class="table"><thead><tr><th>Schedule feed</th><th>Sport</th><th>Coverage</th><th>Results updated</th></tr></thead><tbody>
-    @foreach (var row in rows)
-    {
-        <tr><td><a href="admin/sports-event-types/@row.FeedId/edit">@row.Feed</a></td><td>@row.Sport</td>
-            <td>@row.Status @if (row.Error is not null) { <p class="text-danger">@row.Error</p> }</td><td>@Dates.Stamp(row.LastSynced)</td></tr>
-    }
-    </tbody></table></div>
+    <div class="adm-card adm-card--flush">
+        <div class="adm-table-wrap">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Schedule feed</th>
+                        <th scope="col">Sport</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Results updated</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Shown)
+                {
+                    <tr class="@(Level(row) == HealthLevel.Problem ? "is-problem" : !row.Enabled ? "is-off" : null)">
+                        <td>
+                            <a class="adm-row-title" href="admin/sports-event-types/@row.FeedId/edit">@row.Feed</a>
+                            <RowError Text="@row.Error" />
+                        </td>
+                        <td>@row.Sport</td>
+                        <td>
+                            @if (!row.Enabled) { <span class="adm-pill adm-pill--off">@row.Status</span> }
+                            else { <StatusBadge Level="Level(row)" Text="@row.Status" /> }
+                        </td>
+                        <td class="nowrap">@Dates.Stamp(row.LastSynced)</td>
+                        <td class="adm-actions">
+                            <details class="adm-menu">
+                                <summary aria-label="@($"More actions for {row.Feed}, {row.Sport}")"><AdminIcon Name="more" /></summary>
+                                <div class="adm-menu__list">
+                                    <a href="admin/sports-event-types/@row.FeedId/edit">Edit the feed</a>
+                                    <a href="admin/sports-events?typeId=@row.FeedId">View its events</a>
+                                    <a href="admin/results/new">Follow results…</a>
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
 }
 </AdminContent>
 
 @code {
     private IReadOnlyList<CoverageRow>? rows;
+    private string searchInput = "";
+    private string search = "";
+    private string? status;
     private bool loading;
     private string? error;
+
+    private bool Filtered => search.Length > 0 || !string.IsNullOrEmpty(status);
+
+    // Coverage is one row per feed and sport, bounded by the feeds table, so it is filtered here rather than in SQL.
+    private IReadOnlyList<CoverageRow> Shown => (rows ?? [])
+        .Where(r => string.IsNullOrEmpty(status) || r.Status == status)
+        .Where(r => search.Length == 0 || r.Feed.Contains(search, StringComparison.OrdinalIgnoreCase) || r.Sport.Contains(search, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    private IEnumerable<string> Statuses => (rows ?? []).Select(r => r.Status).Distinct().Order(StringComparer.Ordinal);
+
+    private string CountText
+    {
+        get
+        {
+            var shown = Shown;
+            var missing = shown.Count(r => Level(r) == HealthLevel.Problem);
+            return $"{shown.Count} {(shown.Count == 1 ? "row" : "rows")}{(missing > 0 ? $" · {missing} need attention" : "")}";
+        }
+    }
+
     protected override Task OnInitializedAsync() => LoadAsync();
+
     private async Task LoadAsync()
     {
         if (loading) return;
         loading = true; error = null;
         try { await using var db = await Factory.CreateDbContextAsync(Ct); rows = await myNewspaper.Shared.Data.ScheduleCoverage.GetAsync(db, Ct); }
-        catch (Exception) { error = "Could not read coverage. Please try again."; }
+        catch (Exception ex) when (DataFailures.IsReadFailure(ex))
+        {
+            Log.LogWarning(ex, "Schedule coverage could not be read");
+            error = "Could not read coverage. Please try again.";
+            rows ??= [];
+        }
         finally { loading = false; }
     }
+
+    private void Search() => search = searchInput.Trim();
+
+    private void Clear()
+    {
+        searchInput = search = "";
+        status = null;
+    }
+
+    private static HealthLevel Level(CoverageRow row) => row.Status switch
+    {
+        "Covered" => HealthLevel.Ok,
+        "Missing enabled results follow" or "Results sync error" => HealthLevel.Problem,
+        _ => HealthLevel.Warning,
+    };
 }
