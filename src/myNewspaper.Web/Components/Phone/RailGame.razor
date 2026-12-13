@@ -1,0 +1,47 @@
+@* A game card inside a Rail: status, two teams with scores, meta and optional Box score link. *@
+<li data-parity-item>
+    <div class="mx-card @WidthClass">
+        @if (!string.IsNullOrWhiteSpace(Status))
+        {
+            <span class="mx-card__kicker">@Status</span>
+        }
+        <span class="mx-card__team">
+            <span>@AwayName</span>
+            @if (!string.IsNullOrWhiteSpace(AwayScore))
+            {
+                <b>@AwayScore</b>
+            }
+        </span>
+        <span class="mx-card__team">
+            <span>@HomeName</span>
+            @if (!string.IsNullOrWhiteSpace(HomeScore))
+            {
+                <b>@HomeScore</b>
+            }
+        </span>
+        @if (!string.IsNullOrWhiteSpace(Meta) || !string.IsNullOrWhiteSpace(BoxScoreHref))
+        {
+            <span class="mx-card__meta">
+                @Meta
+                @if (!string.IsNullOrWhiteSpace(BoxScoreHref))
+                {
+                    @if (!string.IsNullOrWhiteSpace(Meta)) { <text> · </text> }
+                    <a href="@BoxScoreHref">Box score</a>
+                }
+            </span>
+        }
+    </div>
+</li>
+
+@code {
+    [Parameter] public string? Status { get; set; }
+    [Parameter, EditorRequired] public string AwayName { get; set; } = "";
+    [Parameter] public string? AwayScore { get; set; }
+    [Parameter, EditorRequired] public string HomeName { get; set; } = "";
+    [Parameter] public string? HomeScore { get; set; }
+    [Parameter] public string? Meta { get; set; }
+    [Parameter] public string? BoxScoreHref { get; set; }
+    [Parameter] public int? Width { get; set; } = 190;
+
+    private string WidthClass => Width is 120 or 190 or 220 or 240 ? $"mx-card--w{Width}" : "";
+}

@@ -36,9 +36,29 @@
     var onSportsSection = onSportsHub || onSportsNews || onBasketballNews || onScoreboard || onEvents || onResults || onStandings || onF1 || onCollege;
     var onEntertainmentSection = onEntertainmentHub || (onMovies && !onWatch) || onTv || onEntertainmentNews || onTvFilmNews || onBoxOffice;
     var onTechSection = onTechHub || bare.StartsWith("tech/", StringComparison.OrdinalIgnoreCase);
+
+    var (dataSection, phoneTitle, longTitle) =
+        onNewsSection ? ("news", "News", false)
+        : onSportsSection ? ("sports", "Sports", false)
+        : onEntertainmentSection ? ("entertainment", "Entertainment", true)
+        : onTechSection ? ("tech", "Tech", false)
+        : onWatch ? ("watch", "Where to watch", true)
+        : onVideos ? ("watch", "YouTube", false)
+        : onSaved ? ("tools", "Saved", false)
+        : onTeams ? ("tools", "Settings", false)
+        : ((string?)null, (string?)null, false);
+
+    var stripActive =
+        onHome ? "home"
+        : onNewsSection ? "news"
+        : onSportsSection ? "sports"
+        : onEntertainmentSection ? "entertainment"
+        : onTechSection ? "tech"
+        : null;
+    var stripExact = onHome || onNewsHome || onSportsHub || onEntertainmentHub || onTechHub;
 }
 
-<div class="pub" data-page="@(onHome ? "home" : null)">
+<div class="pub" data-page="@(onHome ? "home" : null)" data-section="@dataSection">
     @* Header as in the approved concepts: on phones a coloured bar with the mark, the date and time, Saved, the theme toggle and a Menu
        button that opens every section (also on iPad portrait, where the page below is the desktop layout); from 1024px
        a plain masthead row with the tile mark, the sections as text links and Saved and Settings on the right. *@
@@ -59,6 +79,12 @@
             </svg>
             <span class="brand-wordmark">myNewspaper</span>
         </a>
+
+        @if (phoneTitle is not null)
+        {
+            <span class="mx-htitle @(longTitle ? "mx-htitle--long" : null)">@phoneTitle</span>
+        }
+        <SectionOutlet SectionName="phone-header-control" />
 
         <nav class="site-nav site-nav--inline" aria-label="Main">
             <a href="" aria-current="@(onHome ? "page" : null)">Home</a>
@@ -179,6 +205,8 @@
             </details>
         </div>
     </header>
+
+    <SectionStrip ActiveSection="@stripActive" Exact="@stripExact" />
 
     <main class="page">
         @Body

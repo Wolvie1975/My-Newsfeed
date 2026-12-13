@@ -1,0 +1,30 @@
+@* A short-table card inside a Rail (standings division, five ranked teams, forecast). *@
+<li data-parity-item>
+    <div class="mx-card @WidthClass">
+        @if (!string.IsNullOrWhiteSpace(Kicker))
+        {
+            <span class="mx-card__kicker">@Kicker</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(Title))
+        {
+            <span class="mx-card__title">@Title</span>
+        }
+        <ul class="mx-card__rows">
+            @ChildContent
+        </ul>
+        @if (!string.IsNullOrWhiteSpace(Meta))
+        {
+            <span class="mx-card__meta">@Meta</span>
+        }
+    </div>
+</li>
+
+@code {
+    [Parameter] public string? Kicker { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Meta { get; set; }
+    [Parameter] public int? Width { get; set; } = 220;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string WidthClass => Width is 120 or 190 or 220 or 240 ? $"mx-card--w{Width}" : "";
+}

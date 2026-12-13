@@ -1,0 +1,8 @@
+@* Vertical list of rows inside a TimeBand (feeds, results, episodes, saved items). *@
+<ul class="mx-rows">
+    @ChildContent
+</ul>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

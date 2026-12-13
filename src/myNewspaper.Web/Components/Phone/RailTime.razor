@@ -1,0 +1,42 @@
+@* A scheduled-time card inside a Rail (Tonight on TV, upcoming games, calendars). *@
+<li data-parity-item>
+    @if (!string.IsNullOrWhiteSpace(Href))
+    {
+        <a class="mx-card @WidthClass" href="@Href" target="@(External ? "_blank" : null)" rel="@(External ? "noopener noreferrer" : null)">
+            @if (!string.IsNullOrWhiteSpace(Kicker))
+            {
+                <span class="mx-card__kicker">@Kicker</span>
+            }
+            <span class="mx-card__title">@Title</span>
+            @if (!string.IsNullOrWhiteSpace(Meta))
+            {
+                <span class="mx-card__meta">@Meta</span>
+            }
+        </a>
+    }
+    else
+    {
+        <div class="mx-card @WidthClass">
+            @if (!string.IsNullOrWhiteSpace(Kicker))
+            {
+                <span class="mx-card__kicker">@Kicker</span>
+            }
+            <span class="mx-card__title">@Title</span>
+            @if (!string.IsNullOrWhiteSpace(Meta))
+            {
+                <span class="mx-card__meta">@Meta</span>
+            }
+        </div>
+    }
+</li>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Kicker { get; set; }
+    [Parameter] public string? Meta { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public bool External { get; set; }
+    [Parameter] public int? Width { get; set; }
+
+    private string WidthClass => Width is 120 or 190 or 220 or 240 ? $"mx-card--w{Width}" : "";
+}
