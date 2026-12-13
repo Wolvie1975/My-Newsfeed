@@ -163,6 +163,18 @@ else
                         </ul>
                         <a class="ef-more" href="saved?list=video">All saved videos →</a>
                     </section>
+                    @if (channels.Count > 0 && string.IsNullOrWhiteSpace(Channel))
+                    {
+                        <section aria-labelledby="yt-channels-list-heading">
+                            <h2 id="yt-channels-list-heading" class="ef-label">Channels</h2>
+                            <ul class="yt-watch-list">
+                                @foreach (var c in channels)
+                                {
+                                    <li><a href="@ChannelHref(c)">@c.Name</a></li>
+                                }
+                            </ul>
+                        </section>
+                    }
                 </aside>
             }
         </div>
@@ -183,7 +195,7 @@ else
 }
 
 </div>
-<PhoneVideos Items="@(listing?.Items ?? [])" Total="@(listing?.Total ?? 0)" Featured="@featured.FirstOrDefault()" Choices="PhoneChoices" Current="@PhoneCurrent" Expanded="@(ViewQuery == "all")" Q="@Q" Category="@selectedCategory?.Slug" Channel="@Channel" />
+<PhoneVideos Items="@(listing?.Items ?? [])" Total="@(listing?.Total ?? 0)" Featured="@featured.FirstOrDefault()" LatestSample="@(isLanding ? latest : null)" IsHome="@(isLanding && ViewQuery != "all")" Channels="channels" Choices="PhoneChoices" Current="@PhoneCurrent" Expanded="@(ViewQuery == "all")" Q="@Q" Category="@selectedCategory?.Slug" Channel="@Channel" />
 @if (listing is not null && (listing.Total > 50 || page > 1)) {
 <nav class="mx-phone tab-phone mx-video-pages" aria-label="Phone video pages">@if (page > 1) { <a href="@PageHref(page - 1)">← Newer videos</a> } @if (offset + listing.Items.Count < listing.Total) { <a href="@PageHref(page + 1)">More videos →</a> }<span>Showing @(offset + listing.Items.Count) of @listing.Total</span></nav>
 }
@@ -228,6 +240,8 @@ else
     private IReadOnlyDictionary<string, int> categoryCounts = new Dictionary<string, int>();
     private IReadOnlyList<myNewspaper.Shared.Saved.SavedArticle> watchLater = [];
 
+    private bool isLanding;
+
     protected override async Task OnParametersSetAsync()
     {
         await using var db = await Factory.CreateDbContextAsync(Ct);
@@ -258,11 +272,40 @@ else
         }
         lastUpdated = await VideosQuery.GetLastUpdatedAsync(db, Ct);
         selectedChannel = channels.FirstOrDefault(IsSelected)?.Name;
+        isLanding = page == 1 && string.IsNullOrWhiteSpace(Q) && string.IsNullOrWhiteSpace(channel) && selectedCategories.Count == 0;
         // The first page leads with the featured carousel and Latest videos; later pages are the plain grid.
         featured = page == 1 && string.IsNullOrWhiteSpace(Q) ? VideoFeatured.Pick(listing.Items) : [];
         var rest = listing.Items.Where(v => !featured.Contains(v)).ToList();
-        latest = featured.Count > 0 ? rest.Take(6).ToList() : [];
-        more = rest.Skip(latest.Count).ToList();
+        latest = featured.Count > 0 ? (isLanding ? SampleLatest(rest, 10) : rest.Take(6).ToList()) : [];
+        more = isLanding ? rest.Where(v => !latest.Contains(v)).ToList() : rest.Skip(latest.Count).ToList();
+    }
+
+    private static IReadOnlyList<VideoItem> SampleLatest(IReadOnlyList<VideoItem> pool, int count)
+    {
+        if (pool.Count <= count) return pool;
+        var shuffled = pool.ToArray();
+        Random.Shared.Shuffle(shuffled);
+        var picked = new List<VideoItem>(count);
+        var seenChannels = new HashSet<string>(StringComparer.Ordinal);
+        var overflow = new List<VideoItem>();
+        foreach (var item in shuffled)
+        {
+            if (seenChannels.Add(item.ChannelId))
+            {
+                picked.Add(item);
+                if (picked.Count == count) return picked;
+            }
+            else
+            {
+                overflow.Add(item);
+            }
+        }
+        foreach (var item in overflow)
+        {
+            picked.Add(item);
+            if (picked.Count == count) break;
+        }
+        return picked;
     }
 
     private bool IsSelected(VideoChannel c) => string.Equals(Channel?.Trim(), c.ChannelId, StringComparison.Ordinal);

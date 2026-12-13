@@ -27,8 +27,6 @@
         {
             var nowUtc = Clock.GetUtcNow().UtcDateTime;
             var hideFeatured = !string.IsNullOrWhiteSpace(Q);
-            var rest = (!hideFeatured && Lead is { } lead) ? Items.Where(v => v != lead).ToList() : Items.ToList();
-            var bands = TimeBands.ForStories(rest, v => v.PublishedAt, Dates, nowUtc);
 
             @if (!hideFeatured && Lead is { } feat)
             {
@@ -49,11 +47,11 @@
                 </TimeBand>
             }
 
-            @foreach (var band in bands)
+            @if (IsHome && !Expanded && LatestSample is { Count: > 0 } sample)
             {
-                <TimeBand Title="@band.Title" When="@band.When" Color="var(--mx-tech)">
+                <TimeBand Title="Latest" When="10 random picks" Color="var(--mx-tech)">
                     <BandRows>
-                        @foreach (var video in band.Items)
+                        @foreach (var video in sample)
                         {
                             var href = FeedQuery.SafeHref(video.Url);
                             <li>
@@ -68,17 +66,43 @@
                             </li>
                         }
                     </BandRows>
+                    <a class="mx-rows__more" href="videos?view=all">All videos →</a>
                 </TimeBand>
             }
+            else
+            {
+                var rest = (!hideFeatured && Lead is { } lead) ? Items.Where(v => v != lead).ToList() : Items.ToList();
+                var bands = TimeBands.ForStories(rest, v => v.PublishedAt, Dates, nowUtc);
+                @foreach (var band in bands)
+                {
+                    <TimeBand Title="@band.Title" When="@band.When" Color="var(--mx-tech)">
+                        <BandRows>
+                            @foreach (var video in band.Items)
+                            {
+                                var href = FeedQuery.SafeHref(video.Url);
+                                <li>
+                                    <span class="mx-rows__time">@Dates.Published(video.PublishedAt)</span>
+                                    <span class="mx-rows__main">
+                                        <span class="mx-rows__kicker">@video.ChannelName</span>
+                                        @if (href is not null) { <a href="@href" target="_blank" rel="noopener noreferrer">@video.Title</a> }
+                                        else { @video.Title }
+                                        @if (VideosText.Views(video.ViewCount) is { } views) { <span class="mx-rows__meta">@views</span> }
+                                    </span>
+                                    <VideoSaveButton Item="video" />
+                                </li>
+                            }
+                        </BandRows>
+                    </TimeBand>
+                }
+            }
 
-            @if (Groups.Count > 0)
+            @if (Channels.Count > 0)
             {
                 <TimeBand Title="Channels" Color="var(--mx-local)">
-                    <Rail Title="By category & channel" Count="Groups.Count" Color="var(--mx-local)">
-                        @foreach (var group in Groups)
+                    <Rail Title="By channel" Count="Channels.Count" Color="var(--mx-local)">
+                        @foreach (var c in Channels)
                         {
-                            <RailTime Kicker="@($"{group.Count()} {(group.Count() == 1 ? "video" : "videos")}")"
-                                      Title="@group.Key" Href="@GroupHref(group.First())" />
+                            <RailTime Kicker="Channel" Title="@c.Name" Href="@($"videos?channel={Uri.EscapeDataString(c.ChannelId)}")" />
                         }
                     </Rail>
                     <a class="mx-rows__more" href="settings#requests">Request a channel →</a>
@@ -94,23 +118,17 @@
     </div>
 </div>
 @code {
+    [Parameter] public bool IsHome { get; set; }
     [Parameter] public bool Expanded { get; set; }
     [Parameter] public string? Q { get; set; }
     [Parameter] public string? Category { get; set; }
     [Parameter] public string? Channel { get; set; }
-    private string GroupHref(VideoItem video) {
-        var category = string.IsNullOrWhiteSpace(video.Category) ? Category : VideosQuery.Slug(video.Category);
-        var channel = string.IsNullOrWhiteSpace(video.Category) ? video.ChannelId : Channel;
-        return "videos?view=all" + (string.IsNullOrWhiteSpace(category) ? "" : "&category=" + Uri.EscapeDataString(category))
-            + (string.IsNullOrWhiteSpace(channel) ? "" : "&channel=" + Uri.EscapeDataString(channel))
-            + (string.IsNullOrWhiteSpace(Q) ? "" : "&q=" + Uri.EscapeDataString(Q));
-    }
     [Parameter] public IReadOnlyList<VideoItem> Items { get; set; } = [];
+    [Parameter] public IReadOnlyList<VideoItem>? LatestSample { get; set; }
+    [Parameter] public IReadOnlyList<VideoChannel> Channels { get; set; } = [];
     [Parameter] public VideoItem? Featured { get; set; }
     [Parameter] public int Total { get; set; }
     [Parameter] public IReadOnlyList<NavigationChoice> Choices { get; set; } = [];
     [Parameter] public string Current { get; set; } = "videos";
     private VideoItem? Lead => Featured ?? Items.FirstOrDefault();
-    private IReadOnlyList<IGrouping<string, VideoItem>> Groups => Items
-        .GroupBy(v => string.IsNullOrWhiteSpace(v.Category) ? v.ChannelName : v.Category).ToList();
 }
