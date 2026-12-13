@@ -2375,7 +2375,10 @@ span.mx-stepper__btn {
     .pub .mx-hctl {
         display: block;
         flex: none;
-        max-width: 170px;
+        max-width: 155px;
+    }
+    .pub .mx-hctl .catselect {
+        margin: 0;
     }
     .pub .mx-hctl select {
         width: 100%;
@@ -2388,10 +2391,11 @@ span.mx-stepper__btn {
         font: inherit;
         font-size: 14px;
     }
-    /* With a section title in the bar, the clock and the quick actions give way (Saved and the theme stay in the Menu). */
-    .pub
+    /* With a section title in the bar, the brand mark, clock and quick actions give way (Saved and the theme stay in the Menu). */
+    :root:is([data-color-scheme], :not([data-color-scheme])):is([data-theme], :not([data-theme]))
+        .pub
         .site-header:has(.mx-htitle)
-        :is(.header-clock, .header-search-link, .saved-link, .theme-toggle, .scheme-toggle) {
+        :is(.brand, .header-clock, .header-search-link, .saved-link, .theme-toggle, .scheme-toggle) {
         display: none;
     }
 
