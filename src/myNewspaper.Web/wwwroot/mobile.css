@@ -2356,6 +2356,14 @@ span.mx-stepper__btn {
         .site-header {
         background: color-mix(in srgb, var(--sec-glow) 32%, var(--surface));
     }
+    .pub .site-header:has(.mx-htitle) {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+        height: 64px;
+        min-height: 64px;
+        padding: 0 8px 0 12px;
+    }
     .pub .mx-htitle {
         display: block;
         flex: 1;
@@ -2375,14 +2383,16 @@ span.mx-stepper__btn {
     .pub .mx-hctl {
         display: block;
         flex: none;
-        max-width: 155px;
+        max-width: 150px;
     }
-    .pub .mx-hctl .catselect {
+    .pub .mx-hctl :is(.section-nav, form, .catselect, .section-select) {
         margin: 0;
+        padding: 0;
     }
     .pub .mx-hctl select {
         width: 100%;
-        min-height: 40px;
+        height: 44px;
+        min-height: 44px;
         padding: 0 28px 0 10px;
         border: 0;
         border-radius: 10px;
@@ -2391,11 +2401,11 @@ span.mx-stepper__btn {
         font: inherit;
         font-size: 14px;
     }
-    /* With a section title in the bar, the brand mark, clock and quick actions give way (Saved and the theme stay in the Menu). */
+    /* With a section title in the bar, the clock and quick actions give way (Saved and the theme stay in the Menu). */
     :root:is([data-color-scheme], :not([data-color-scheme])):is([data-theme], :not([data-theme]))
         .pub
         .site-header:has(.mx-htitle)
-        :is(.brand, .header-clock, .header-search-link, .saved-link, .theme-toggle, .scheme-toggle) {
+        :is(.header-clock, .header-search-link, .saved-link, .theme-toggle, .scheme-toggle) {
         display: none;
     }
 
