@@ -291,144 +291,214 @@
 </div>
 
 @* Phones: the folded Entertainment front (docs/mobile-refresh-handoff.md), from the same data. *@
+@* Phones: Concept F spine + rails, from the same data. *@
+@if (SectionChoices.For("entertainment") is { } entChoices)
+{
+    <SectionContent SectionName="phone-header-control">
+        <div class="mx-hctl">
+            <SectionSelect Id="entertainment-section-m" Label="Section" Choices="entChoices" Current="entertainment" AlwaysSelect="true" />
+        </div>
+    </SectionContent>
+}
+
 <div class="mx-phone tab-phone">
-    <PhoneRibbon Section="entertainment" Kicker="@($"{Dates.TodayLabel(nowUtc)}{(showResults && boxOffice.Count > 0 ? " · weekend box office is in" : "")}")" Title="Entertainment" />
-
-    <section class="nf-brief nf-brief--phone" aria-label="The briefing"><div class="nf-brief__tiles">@Tiles</div></section>
-
-    @if (stories.Count > 0)
-    {
-        var lead = stories[0];
-        var leadSummary = FeedText.StripEmoji(FeedQuery.Excerpt(lead.Description));
-        <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Lead story">
-            @if (FeedQuery.SafeHref(lead.ImageUrl) is { } image)
+    <div class="mx-spine">
+        @* ---------- Now: lead, Briefing, Latest headlines ---------- *@
+        <TimeBand Title="Now" When="@($"{Dates.TodayLabel(nowUtc)}{(showResults && boxOffice.Count > 0 ? " · weekend box office" : "")}")" Color="var(--mx-business)">
+            @if (stories.Count > 0)
             {
-                <div class="mx-block__media" data-article-media><img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /></div>
+                var lead = stories[0];
+                var leadSummary = FeedText.StripEmoji(FeedQuery.Excerpt(lead.Description));
+                <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Lead story">
+                    @if (FeedQuery.SafeHref(lead.ImageUrl) is { } image)
+                    {
+                        <div class="mx-block__media" data-article-media><img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /></div>
+                    }
+                    <span class="mx-block__kicker">@string.Join(" · ", new[] { lead.CategoryName ?? "Entertainment", Source(lead), lead.Undated ? null : Dates.Time(lead.Date) }.Where(p => !string.IsNullOrEmpty(p)))</span>
+                    <h2 class="mx-block__title"><StoryLink Item="lead" /></h2>
+                    @if (!string.IsNullOrWhiteSpace(leadSummary)) { <p class="mx-block__quote">@leadSummary</p> }
+                    <div class="mx-block__actions">
+                        <SaveButton Item="lead" Title="@Title(lead)" Source="@Source(lead)" Summary="@leadSummary" Labelled="true" />
+                        <ShareButton Url="@lead.Url" Title="@Title(lead)" Labelled="true" />
+                    </div>
+                </article>
             }
-            <span class="mx-block__kicker">@string.Join(" · ", new[] { lead.CategoryName ?? "Entertainment", Source(lead), lead.Undated ? null : Dates.Time(lead.Date) }.Where(p => !string.IsNullOrEmpty(p)))</span>
-            <h2 class="mx-block__title"><StoryLink Item="lead" /></h2>
-            @if (!string.IsNullOrWhiteSpace(leadSummary)) { <p class="mx-block__quote">@leadSummary</p> }
-            <div class="mx-block__actions">
-                <SaveButton Item="lead" Title="@Title(lead)" Source="@Source(lead)" Summary="@leadSummary" Labelled="true" />
-                <ShareButton Url="@lead.Url" Title="@Title(lead)" Labelled="true" />
-            </div>
-        </article>
-    }
-    else if (newsUnavailable)
-    {
-        <p class="mx-empty" role="status">Headlines are temporarily unavailable. Please try again.</p>
-    }
+            else if (newsUnavailable)
+            {
+                <p class="mx-empty" role="status">Headlines are temporarily unavailable. Please try again.</p>
+            }
 
-    @if (agendaUnavailable)
-    {
-        <p class="mx-empty" role="status">Schedules are temporarily unavailable. Please try again.</p>
-    }
-    else if (screenLine.Count > 0)
-    {
-        <PhoneTimeline Heading="On screen" Sub="This week" Items="screenLine" Parity="on-screen" MoreText="All releases and your TV calendar" MoreHref="movies" />
-    }
-
-    @if (stories.Count > 1)
-    {
-        <section class="mx-section" aria-labelledby="entertainment-top-m" data-parity="headlines">
-            <div class="mx-head"><h2 id="entertainment-top-m">Latest headlines</h2><a href="entertainment/news">All headlines →</a></div>
-            <ol class="mx-top">
-                @foreach (var (item, i) in stories.Skip(1).Take(5).Select((s, i) => (s, i)))
+            <Rail Title="Briefing" Color="var(--mx-business)">
+                <RailTime Kicker="Entertainment news"
+                          Title="@($"{entertainmentStoriesToday} {(entertainmentStoriesToday == 1 ? "story" : "stories")}")"
+                          Meta="@(entertainmentStoriesToday == 0 ? "nothing new yet" : "today")" Href="entertainment/news" />
+                @if (showResults && boxOffice.Count > 0)
                 {
-                    <li class="mx-c-world" data-parity-item>
-                        <span class="mx-top__n" aria-hidden="true">@(i + 1)</span>
-                        <span><span class="mx-top__title"><StoryLink Item="item" /></span><span class="mx-top__meta">@string.Join(" · ", new[] { Source(item), item.CategoryName }.Where(p => !string.IsNullOrEmpty(p)))</span></span>
-                        <span class="mx-top__actions"><SaveButton Item="item" Title="@Title(item)" Source="@Source(item)" Summary="@FeedText.StripEmoji(FeedQuery.Excerpt(item.Description))" /><ShareButton Url="@item.Url" Title="@Title(item)" /></span>
-                    </li>
+                    <RailTime Kicker="Last weekend" Title="@boxOffice[0].Title"
+                              Meta="@BoxOfficeChartQuery.Compact(boxOffice[0].WeekendGross)" Href="box-office" />
                 }
-            </ol>
-        </section>
-    }
+                else if (!showResults)
+                {
+                    var preview = forecasts.Movies.Where(f => f.Kind == BoxOfficeForecastQuery.Preview).ToList();
+                    var hasPreview = preview.Count > 0;
+                    <RailTime Kicker="Next weekend" Title="@(hasPreview ? preview[0].Title : "Not out yet")"
+                              Meta="@(hasPreview ? $"{BoxOfficeForecastQuery.Range(preview[0].Low, preview[0].High)} forecast" : "predictions publish later")" Href="box-office" />
+                }
+                <RailTime Kicker="Tonight on TV" Title="@($"{episodes.Count} {(episodes.Count == 1 ? "episode" : "episodes")}")"
+                          Meta="@(episodes.Count > 0 ? episodes[0].SeriesTitle : "TV & streaming")" Href="tv" />
+                @if (theatrical.Count > 0)
+                {
+                    <RailTime Kicker="In theaters Friday" Title="@($"{theatrical.Count} {(theatrical.Count == 1 ? "film" : "films")}")"
+                              Meta="@string.Join(", ", theatrical.Take(3).Select(m => m.Title))" Href="movies?type=theatrical" />
+                }
+            </Rail>
 
-    <FoldGroup Name="entertainment-more" Heading="More in Entertainment" Foot="Choose your services" FootHref="settings#my-services">
-        @if (showResults)
+            @if (stories.Count > 1)
+            {
+                var more = stories.Skip(1).Take(5).ToList();
+                <Rail Title="Latest headlines" Count="more.Count" AllHref="entertainment/news" AllText="All" Color="var(--mx-world)" Parity="headlines">
+                    @foreach (var item in more)
+                    {
+                        <RailStory Title="@Title(item)" Url="@item.Url" Image="@FeedQuery.SafeHref(item.ImageUrl)"
+                                   Kicker="@(item.CategoryName ?? "Entertainment")" Meta="@Source(item)" Width="190" />
+                    }
+                </Rail>
+            }
+        </TimeBand>
+
+        @* ---------- Tonight: On screen, Tonight on TV ---------- *@
+        @if (agendaUnavailable || screenLine.Count > 0 || episodes.Count > 0)
         {
-            <Fold Title="Weekend box office" Color="mx-c-business" Open="true" Count="@boxOffice.Count" CountNoun="film" Parity="box-office"
-                  AllHref="box-office" AllText="Box office and forecasts"
-                  Gist="@(boxOffice.Count > 0 ? string.Join(" · ", boxOffice.Take(2).Select(m => $"{m.Title} {BoxOfficeChartQuery.Compact(m.WeekendGross)}")) : "Results not published yet")">
+            <TimeBand Title="Tonight" Color="var(--mx-us)">
+                @if (agendaUnavailable)
+                {
+                    <p class="mx-empty" role="status">Schedules are temporarily unavailable. Please try again.</p>
+                }
+                else if (screenLine.Count > 0)
+                {
+                    <Rail Title="On screen" Count="screenLine.Count" AllHref="movies" AllText="All" Color="var(--mx-us)" Parity="on-screen">
+                        @foreach (var item in screenLine)
+                        {
+                            <RailTime Kicker="@item.Time" Title="@item.Title" Meta="@item.Sub" Href="@item.Href" External="@item.External" Width="190" />
+                        }
+                    </Rail>
+                }
+
+                @if (episodes.Count > 0)
+                {
+                    var tvShown = episodes.Take(4).ToList();
+                    <Rail Title="Tonight on TV" Count="tvShown.Count" AllHref="tv" AllText="All" Color="var(--mx-us)" Parity="tonight-tv">
+                        @foreach (var episode in tvShown)
+                        {
+                            <RailTime Kicker="@(episode.StartsUtc is { } start ? Dates.Time(start) : "TBA")"
+                                      Title="@episode.SeriesTitle" Meta="@EpisodeWhere(episode)" Href="tv" Width="190" />
+                        }
+                    </Rail>
+                }
+            </TimeBand>
+        }
+
+        @* ---------- This weekend: box office ---------- *@
+        <TimeBand Title="This weekend" Color="var(--mx-gain)">
+            @if (showResults)
+            {
                 @if (boxOffice.Count == 0)
                 {
-                    <p class="mx-empty">Results for this weekend have not been published yet.</p>
+                    <div class="mx-rail" data-parity="box-office"><p class="mx-empty">Results for this weekend have not been published yet.</p></div>
                 }
-                @foreach (var movie in boxOffice)
+                else
                 {
-                    <a class="mx-fold__row" href="box-office" data-parity-item><span><b>@movie.Title</b><small>Total @BoxOfficeChartQuery.Compact(movie.TotalDomesticGross)</small></span><span class="mx-fold__value">@BoxOfficeChartQuery.Compact(movie.WeekendGross)</span></a>
+                    <Rail Title="Weekend box office" Count="boxOffice.Count" AllHref="box-office" AllText="All" Color="var(--mx-gain)" Parity="box-office">
+                        @foreach (var movie in boxOffice)
+                        {
+                            <RailPoster Title="@movie.Title" Poster="@movie.PosterUrl" Href="box-office"
+                                        Kicker="@BoxOfficeChartQuery.Compact(movie.WeekendGross)"
+                                        Meta="@($"Total {BoxOfficeChartQuery.Compact(movie.TotalDomesticGross)}")" />
+                        }
+                    </Rail>
                 }
-            </Fold>
-        }
-        else
-        {
-            var preview = forecasts.Movies.Where(f => f.Kind == BoxOfficeForecastQuery.Preview).Take(5).ToList();
-            <Fold Title="Next weekend" Color="mx-c-business" Open="true" Count="@preview.Count" CountNoun="film" Parity="box-office"
-                  AllHref="box-office/weekend-preview" AllText="Weekend predictions"
-                  Gist="@(preview.Count > 0 ? $"{preview[0].Title}, {BoxOfficeForecastQuery.Range(preview[0].Low, preview[0].High)}" : "Predictions not published yet")">
+            }
+            else
+            {
+                var preview = forecasts.Movies.Where(f => f.Kind == BoxOfficeForecastQuery.Preview).Take(5).ToList();
                 @if (preview.Count == 0)
                 {
-                    <p class="mx-empty">Predictions for next weekend have not been published yet.</p>
+                    <div class="mx-rail" data-parity="box-office"><p class="mx-empty">Predictions for next weekend have not been published yet.</p></div>
                 }
-                @foreach (var movie in preview)
+                else
                 {
-                    <a class="mx-fold__row" href="box-office/weekend-preview" data-parity-item><span><b>@movie.Title</b><small>Predicted · Boxoffice Pro</small></span><span class="mx-fold__value">@BoxOfficeForecastQuery.Range(movie.Low, movie.High)</span></a>
+                    <Rail Title="Next weekend" Count="preview.Count" AllHref="box-office/weekend-preview" AllText="All" Color="var(--mx-gain)" Parity="box-office">
+                        @foreach (var movie in preview)
+                        {
+                            <RailPoster Title="@movie.Title" Poster="@movie.PosterUrl" Href="box-office/weekend-preview"
+                                        Kicker="@BoxOfficeForecastQuery.Range(movie.Low, movie.High)"
+                                        Meta="Predicted · Boxoffice Pro" />
+                        }
+                    </Rail>
                 }
-            </Fold>
-        }
-        @if (episodes.Count > 0)
+            }
+        </TimeBand>
+
+        @* ---------- This week: Movies this week, Friday in theaters ---------- *@
+        @if (weekMovies.Count > 0 || (theaterFriday is not null && !agendaUnavailable))
         {
-            var tvShown = episodes.Take(4).ToList();
-            <Fold Title="Tonight on TV" Color="mx-c-us" Count="@tvShown.Count" CountNoun="episode" Parity="tonight-tv" AllHref="tv" AllText="TV &amp; streaming"
-                  Gist="@string.Join(" · ", new[] { tvShown[0].SeriesTitle, tvShown[0].Platform, tvShown[0].StartsUtc is { } s ? Dates.Time(s) : null }.Where(p => !string.IsNullOrEmpty(p)))">
-                @foreach (var episode in tvShown)
+            <TimeBand Title="This week" Color="var(--mx-tech)">
+                @if (weekMovies.Count > 0)
                 {
-                    <a class="mx-fold__row" href="tv" data-parity-item><span><b>@episode.SeriesTitle</b><small>@EpisodeWhere(episode)</small></span>@if (episode.StartsUtc is { } start) { <span class="mx-fold__value">@Dates.Time(start)</span> }</a>
+                    var weekTitle = weekMovies.All(m => m.Date is { } d && d < Dates.TodayAt(nowUtc).AddDays(7)) ? "Movies this week" : "Next releases";
+                    <Rail Title="@weekTitle" Count="weekMovies.Count" AllHref="movies" AllText="All" Color="var(--mx-world)" Parity="week-movies">
+                        @foreach (var movie in weekMovies)
+                        {
+                            <RailPoster Title="@movie.Title" Poster="@movie.Poster" Href="movies"
+                                        Kicker="@ShortDate(movie.Date)"
+                                        Meta="@(movie.Platform ?? MoviesQuery.Types.GetValueOrDefault(movie.Type, movie.Type))" />
+                        }
+                    </Rail>
                 }
-            </Fold>
+
+                @if (theaterFriday is { } friday && !agendaUnavailable)
+                {
+                    var theaterShown = theatrical.Take(4).ToList();
+                    @if (theaterShown.Count == 0)
+                    {
+                        <div class="mx-rail" data-parity="friday-theaters"><p class="mx-empty">No theater releases announced for @(friday == Dates.TodayAt(nowUtc) ? "today" : "this Friday") yet.</p></div>
+                    }
+                    else
+                    {
+                        <Rail Title="Friday in theaters" Count="theaterShown.Count" AllHref="movies?type=theatrical" AllText="All" Color="var(--mx-tech)" Parity="friday-theaters">
+                            @foreach (var movie in theaterShown)
+                            {
+                                <RailPoster Title="@movie.Title" Poster="@movie.Poster" Href="movies?type=theatrical"
+                                            Meta="@movie.Certification" />
+                            }
+                        </Rail>
+                    }
+                }
+            </TimeBand>
         }
-        @if (weekMovies.Count > 0)
+
+        @* ---------- Catch up: General, TV and film ---------- *@
+        @if (desks.Count > 0)
         {
-            <Fold Title="@(weekMovies.All(m => m.Date is { } d && d < Dates.TodayAt(nowUtc).AddDays(7)) ? "Movies this week" : "Next releases")" Color="mx-c-world" Count="@weekMovies.Count" CountNoun="movie" Parity="week-movies" AllHref="movies" AllText="Release calendar"
-                  Gist="@string.Join(" · ", weekMovies.Take(2).Select(m => m.Title))">
-                @foreach (var movie in weekMovies)
+            <TimeBand Title="Catch up" Color="var(--mx-world)">
+                @foreach (var (category, items) in desks)
                 {
-                    <a class="mx-fold__row" href="movies" data-parity-item><span><b>@movie.Title</b><small>@(movie.Platform ?? MoviesQuery.Types.GetValueOrDefault(movie.Type, movie.Type))</small></span><span class="mx-fold__value">@ShortDate(movie.Date)</span></a>
+                    var label = NewsSections.LabelFor(category.Name);
+                    var slug = DeskSlug(category.Name);
+                    <Rail Title="@label" Count="items.Count" AllHref="@(NewsSections.RouteFor(category) ?? "entertainment/news")" AllText="All"
+                          Color="var(--mx-world)" Parity="@($"desk-{slug}")">
+                        @foreach (var item in items)
+                        {
+                            <RailStory Title="@Title(item)" Url="@item.Url" Kicker="@Source(item)"
+                                       Meta="@(item.Undated ? null : Dates.Time(item.Date))" Width="190" />
+                        }
+                    </Rail>
                 }
-            </Fold>
+            </TimeBand>
         }
-        @if (theaterFriday is { } friday && !agendaUnavailable)
-        {
-            var theaterShown = theatrical.Take(4).ToList();
-            <Fold Title="Friday in theaters" Color="mx-c-tech" Count="@theaterShown.Count" CountNoun="movie" Parity="friday-theaters" AllHref="movies?type=theatrical" AllText="Movies"
-                  Gist="@(theaterShown.Count > 0 ? string.Join(" · ", theaterShown.Take(2).Select(m => m.Title)) : "No theater releases announced yet")">
-                @if (theaterShown.Count == 0)
-                {
-                    <p class="mx-fold__row">No theater releases announced for @(friday == Dates.TodayAt(nowUtc) ? "today" : "this Friday") yet.</p>
-                }
-                @foreach (var movie in theaterShown)
-                {
-                    <a class="mx-fold__row" href="movies?type=theatrical" data-parity-item><span><b>@movie.Title</b>@if (movie.Certification is { } rating) { <small>@rating</small> }</span></a>
-                }
-            </Fold>
-        }
-        @foreach (var (category, items) in desks)
-        {
-            var label = NewsSections.LabelFor(category.Name);
-            var slug = DeskSlug(category.Name);
-            <Fold Title="@label" Color="@PhoneColors.ForCategory(category.Name)" Count="@items.Count" Parity="@($"desk-{slug}")"
-                  AllHref="@(NewsSections.RouteFor(category) ?? "entertainment/news")" AllText="@($"All {label}")"
-                  Gist="@string.Join(" · ", items.Take(2).Select(Title))">
-                @foreach (var item in items)
-                {
-                    <a class="mx-fold__row" href="@(FeedQuery.SafeHref(item.Url) ?? "entertainment/news")" target="_blank" rel="noopener noreferrer" data-parity-item>
-                        <span><b>@Title(item)</b><small>@string.Join(" · ", new[] { Source(item), item.Undated ? null : Dates.Time(item.Date) }.Where(p => p is not null))</small></span>
-                    </a>
-                }
-            </Fold>
-        }
-    </FoldGroup>
+    </div>
+
+    <div class="mx-foot"><a class="mx-more" href="settings#my-services">Choose your services →</a></div>
 </div>
 
 @code {

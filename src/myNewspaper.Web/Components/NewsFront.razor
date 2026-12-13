@@ -197,147 +197,201 @@
 </div>
 </div>
 
-@* Phones: the folded News front, from the same data. *@
-<div class="mx-phone tab-phone">
-    <PhoneRibbon Section="news" Kicker="@RibbonKicker" Title="News">
+@* Phones: Concept F spine + rails, from the same data. *@
+<SectionContent SectionName="phone-header-control">
+    <div class="mx-hctl">
         <SectionSelect Id="news-section-m" Label="Section" Choices="newsTabs" Current="news" AlwaysSelect="true" />
-    </PhoneRibbon>
+    </div>
+</SectionContent>
 
-    <section class="nf-brief nf-brief--phone" aria-label="The briefing"><div class="nf-brief__tiles">@Tiles</div></section>
-
-    @if (stories.Count > 0)
-    {
-        var lead = stories[0];
-        <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Lead story">
-            @if (FeedQuery.SafeHref(lead.ImageUrl) is { } image)
+<div class="mx-phone tab-phone">
+    <div class="mx-spine">
+        @* ---------- Now: lead, Briefing, More headlines, Most covered ---------- *@
+        <TimeBand Title="Now" When="@Dates.TodayLabel(nowUtc)" Color="var(--mx-us)">
+            @if (stories.Count > 0)
             {
-                <div class="mx-block__media" data-article-media><img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /></div>
+                var lead = stories[0];
+                <article class="mx-block" data-article-story="feature" data-image-layout="compact" aria-label="Lead story">
+                    @if (FeedQuery.SafeHref(lead.ImageUrl) is { } image)
+                    {
+                        <div class="mx-block__media" data-article-media><img src="@image" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" /></div>
+                    }
+                    <span class="mx-block__kicker">@string.Join(" · ", new[] { lead.CategoryName ?? "News", Source(lead), lead.Undated ? null : Dates.Time(lead.Date) }.Where(p => !string.IsNullOrEmpty(p)))</span>
+                    <h2 class="mx-block__title"><StoryLink Item="lead" /></h2>
+                    @if (Summary(lead) is { Length: > 0 } summary) { <p class="mx-block__quote">@summary</p> }
+                    <div class="mx-block__actions">
+                        <SaveButton Item="lead" Title="@Title(lead)" Source="@Source(lead)" Summary="@Summary(lead)" Labelled="true" />
+                        <ShareButton Url="@lead.Url" Title="@Title(lead)" Labelled="true" />
+                    </div>
+                </article>
             }
-            <span class="mx-block__kicker">@string.Join(" · ", new[] { lead.CategoryName ?? "News", Source(lead), lead.Undated ? null : Dates.Time(lead.Date) }.Where(p => !string.IsNullOrEmpty(p)))</span>
-            <h2 class="mx-block__title"><StoryLink Item="lead" /></h2>
-            @if (Summary(lead) is { Length: > 0 } summary) { <p class="mx-block__quote">@summary</p> }
-            <div class="mx-block__actions">
-                <SaveButton Item="lead" Title="@Title(lead)" Source="@Source(lead)" Summary="@Summary(lead)" Labelled="true" />
-                <ShareButton Url="@lead.Url" Title="@Title(lead)" Labelled="true" />
-            </div>
-        </article>
-    }
-    else if (unavailable)
-    {
-        <p class="mx-empty" role="status">Headlines are temporarily unavailable. Please try again.</p>
-    }
+            else if (unavailable)
+            {
+                <p class="mx-empty" role="status">Headlines are temporarily unavailable. Please try again.</p>
+            }
 
-    @if (stories.Count > 1)
-    {
-        <section class="mx-section" aria-labelledby="news-top-m" data-parity="headlines">
-            <div class="mx-head"><h2 id="news-top-m">More headlines</h2><a href="news/all">All headlines →</a></div>
-            <ol class="mx-top">
-                @foreach (var (item, i) in stories.Skip(1).Select((s, i) => (s, i)))
+            <Rail Title="Briefing" Color="var(--mx-us)">
+                <RailTime Kicker="Kansas City now" Title="@(Now is { } now ? $"{now.Temperature}°" : "Forecast")"
+                          Meta="@(Now?.Summary ?? "National Weather Service")" Href="news/kansas-city#local-weather" />
+                @if (TopTopic is { } topTopic)
                 {
-                    <li class="@PhoneColors.ForCategory(item.CategoryName)" data-parity-item>
-                        <span class="mx-top__n" aria-hidden="true">@(i + 1)</span>
-                        <span><span class="mx-top__title"><StoryLink Item="item" /></span><span class="mx-top__meta">@Meta(item)</span></span>
-                        <span class="mx-top__actions"><SaveButton Item="item" Title="@Title(item)" Source="@Source(item)" Summary="@Summary(item)" /><ShareButton Url="@item.Url" Title="@Title(item)" /></span>
-                    </li>
+                    <RailTime Kicker="Your top topic" Title="@topTopic.Name" Meta="@($"{topTopic.New} new since marked read")"
+                              Href="@($"news/topics/{topTopic.Topic.Id}")" />
                 }
-            </ol>
-        </section>
-    }
+                @if (mostCoveredLead is { } mc)
+                {
+                    <RailTime Kicker="Most covered" Title="@($"{mc.Sources} sources")" Meta="@Title(mc.Lead)"
+                              Href="@(FeedQuery.SafeHref(mc.Lead.Url) ?? "news/all")" External="@(FeedQuery.SafeHref(mc.Lead.Url) is not null)" />
+                }
+                @if (ActiveAlert is { } alert)
+                {
+                    <RailTime Kicker="Weather alert" Title="@alert.Event" Meta="@AlertSub(alert)" Href="news/kansas-city#local-weather" />
+                }
+            </Rail>
 
-    @if (covered.Count > 0)
-    {
-        <section class="mx-section" aria-labelledby="news-covered-m">
-            <div class="mx-head"><h2 id="news-covered-m">Most covered</h2></div>
-            <CoveredList Items="@covered.Take(3).ToList()" ShowHeading="false" Parity="most-covered" />
-        </section>
-    }
+            @if (stories.Count > 1)
+            {
+                var more = stories.Skip(1).ToList();
+                <Rail Title="More headlines" Count="more.Count" AllHref="news/all" AllText="All" Color="var(--mx-us)" Parity="headlines">
+                    @foreach (var item in more)
+                    {
+                        <RailStory Title="@Title(item)" Url="@item.Url" Image="@FeedQuery.SafeHref(item.ImageUrl)"
+                                   Kicker="@(item.CategoryName ?? "News")" Meta="@Meta(item)" Width="190" />
+                    }
+                </Rail>
+            }
 
-    <FoldGroup Name="news-more" Heading="More News" Foot="@(topics is { Count: < TopicQuery.Limit } ? "Follow a topic" : null)" FootHref="news/topics/follow">
+            @if (covered.Count > 0)
+            {
+                var covShown = covered.Take(3).ToList();
+                <Rail Title="Most covered" Count="covShown.Count" Color="var(--mx-world)" Parity="most-covered">
+                    @foreach (var item in covShown)
+                    {
+                        <RailStory Title="@Title(item.Lead)" Url="@item.Lead.Url"
+                                   Kicker="@($"{item.Sources} sources")" Meta="@Source(item.Lead)" Width="220" />
+                    }
+                </Rail>
+            }
+        </TimeBand>
+
+        @* ---------- Earlier today: The day so far ---------- *@
         @if (day.Count > 0)
         {
-            <Fold Title="The day so far" Color="mx-c-world" Open="true" Count="@day.Count" Parity="day-so-far"
-                  AllHref="news/all" AllText="All headlines" Gist="Newest first, from every source">
-                <PhoneTimeline Bare="true" Heading="The day so far" Items="@day.Select(Timeline).ToList()" />
-            </Fold>
-        }
-        @if (topics is { } followed)
-        {
-            <Fold Title="Your topics" Color="mx-c-world" Count="@followed.Count" CountNoun="topic" Parity="your-topics"
-                  AllHref="@(followed.Count < TopicQuery.Limit ? "news/topics/follow" : null)" AllText="Follow a topic"
-                  Gist="@(followed.Count > 0 ? string.Join(" · ", followed.Take(2).Select(t => t.New > 0 ? $"{t.Name} · {t.New} new" : t.Name)) : "Follow a word or phrase")">
-                @if (followed.Count == 0)
-                {
-                    <p class="mx-empty">Follow a word or phrase and see every story that mentions it.</p>
-                }
-                @foreach (var topic in followed)
-                {
-                    <a class="mx-fold__row" href="@($"news/topics/{topic.Topic.Id}")" data-parity-item>
-                        <span><b>@topic.Name</b><small>Only you see this</small></span>
-                        <span class="mx-fold__value">@(topic.New > 0 ? topic.New.ToString(CultureInfo.InvariantCulture) : "–")</span>
-                    </a>
-                }
-            </Fold>
-        }
-        @if (trending.Count > 0)
-        {
-            <div class="nw-trending--phone" aria-labelledby="news-trending-m" data-parity="trending">
-                <div class="mx-head"><h2 id="news-trending-m">Trending in headlines</h2></div>
-                <ul class="nw-chips-rail">
-                    @foreach (var phrase in trending)
+            <TimeBand Title="Earlier today" Color="var(--mx-world)">
+                <Rail Title="The day so far" Count="day.Count" AllHref="news/all" AllText="All" Color="var(--mx-world)" Parity="day-so-far">
+                    @foreach (var item in day)
                     {
-                        <li class="nw-chip" data-parity-item>
-                            <a class="nw-chip__text" href="@($"news/all?q={Uri.EscapeDataString(phrase.Text)}")">@phrase.Text</a>
-                            <span class="nw-chip__count">@phrase.Stories</span>
-                            <a class="nw-chip__follow" href="@($"news/topics/follow?terms={Uri.EscapeDataString(phrase.Text)}&hub=headlines")" aria-label="@($"Follow {phrase.Text}")">+</a>
-                        </li>
+                        <RailStory Title="@Title(item)" Url="@item.Url"
+                                   Kicker="@(item.Undated ? item.CategoryName : Dates.Time(item.Date))"
+                                   Meta="@string.Join(" · ", new[] { item.CategoryName, Source(item) }.Where(p => !string.IsNullOrEmpty(p)))" Width="190" />
                     }
-                </ul>
-            </div>
+                </Rail>
+            </TimeBand>
         }
-        @if (kansasCity is { } kc)
+
+        @* ---------- Around here: Kansas City with weather ---------- *@
+        @if (kansasCity is { } kcPhone)
         {
-            var kcItems = Latest(kc).Take(5).ToList();
-            <Fold Title="Kansas City" Color="mx-c-local" Count="@kcItems.Count" Parity="kc" AllHref="news/kansas-city" AllText="Kansas City"
-                  Gist="@string.Join(" · ", new[] { WeatherShort }.Concat(kcItems.Take(1).Select(Title)).Where(p => !string.IsNullOrEmpty(p)))">
-                @if (WeatherLine is { } line)
-                {
-                    <a class="mx-fold__row" href="news/kansas-city#local-weather"><span><b>@line</b><small>Local weather</small></span></a>
-                }
-                @foreach (var item in kcItems) { @FoldRow(item) }
-            </Fold>
-        }
-        @if (opinion is { } op && Latest(op).Count > 0)
-        {
-            var opItems = Latest(op).Take(4).ToList();
-            <Fold Title="Opinion" Color="mx-c-ink" Count="@opItems.Count" Parity="opinion" AllHref="@CategoryHref(op)" AllText="All opinion" Gist="@string.Join(" · ", opItems.Take(2).Select(Title))">
-                @foreach (var item in opItems) { @FoldRow(item) }
-            </Fold>
-        }
-        @foreach (var desk in desks.Where(d => Latest(d).Count > 0))
-        {
-            var deskItems = Latest(desk).Take(4).ToList();
-            <Fold Title="@desk.Name" Color="@PhoneColors.ForCategory(desk.Name)" Count="@deskItems.Count" Parity="@DeskParityKey(desk.Name)"
-                  AllHref="@CategoryHref(desk)" AllText="@desk.Name" Gist="@string.Join(" · ", deskItems.Take(2).Select(Title))">
-                @foreach (var item in deskItems) { @FoldRow(item) }
-            </Fold>
-        }
-        @if (photos.Count > 0)
-        {
-            <Fold Title="In pictures" Color="mx-c-local" Count="@photos.Count" CountNoun="photo" Parity="in-pictures" Gist="@string.Join(" · ", photos.Take(2).Select(Title))">
-                <ul class="nf-pictures__strip">
-                    @foreach (var photo in photos)
+            var kcItems = Latest(kcPhone).Take(5).ToList();
+            <TimeBand Title="Around here" When="Kansas City" Color="var(--mx-local)">
+                <Rail Title="Kansas City" Count="kcItems.Count" AllHref="news/kansas-city" AllText="All" Color="var(--mx-local)" Parity="kc">
+                    @if (WeatherLine is { } line)
                     {
-                        <li data-parity-item>
-                            <a href="@FeedQuery.SafeHref(photo.Url)" target="_blank" rel="noopener noreferrer">
-                                <img src="@FeedQuery.SafeHref(photo.ImageUrl)" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('li').remove()" />
-                                <span><b>@Title(photo)</b><small>@Source(photo)</small></span>
-                            </a>
-                        </li>
+                        <li class="mx-rail__item-weather"><a class="mx-card mx-card--w190" href="news/kansas-city#local-weather">
+                            <span class="mx-card__kicker">Local weather</span>
+                            <span class="mx-card__title">@line</span>
+                            <span class="mx-card__meta">Kansas City forecast</span>
+                        </a></li>
                     }
-                </ul>
-            </Fold>
+                    @foreach (var item in kcItems)
+                    {
+                        <RailStory Title="@Title(item)" Url="@item.Url" Kicker="@Source(item)" Meta="@(item.Undated ? null : Dates.Time(item.Date))" Width="190" />
+                    }
+                </Rail>
+            </TimeBand>
         }
-    </FoldGroup>
+
+        @* ---------- For you: Your topics, Trending ---------- *@
+        @if (topics is not null || trending.Count > 0)
+        {
+            <TimeBand Title="For you" Color="var(--mx-business)">
+                @if (topics is { } followed)
+                {
+                    <Rail Title="Your topics" Count="followed.Count" AllHref="@(followed.Count < TopicQuery.Limit ? "news/topics/follow" : null)" AllText="Follow" Color="var(--mx-business)" Parity="your-topics">
+                        @if (followed.Count == 0)
+                        {
+                            <li><a class="mx-card mx-card--w220" href="news/topics/follow">
+                                <span class="mx-card__kicker">Topics</span>
+                                <span class="mx-card__title">Follow a word or phrase</span>
+                                <span class="mx-card__meta">See every story that mentions it</span>
+                            </a></li>
+                        }
+                        @foreach (var topic in followed)
+                        {
+                            <RailTime Kicker="@(topic.New > 0 ? $"{topic.New} new" : "Topic")" Title="@topic.Name"
+                                      Meta="Site topic" Href="@($"news/topics/{topic.Topic.Id}")" />
+                        }
+                    </Rail>
+                }
+                @if (trending.Count > 0)
+                {
+                    <Rail Title="Trending in headlines" Count="trending.Count" Color="var(--mx-world)" Parity="trending">
+                        @foreach (var phrase in trending)
+                        {
+                            <RailTime Kicker="@($"{phrase.Stories} {(phrase.Stories == 1 ? "story" : "stories")}")"
+                                      Title="@phrase.Text" Meta="Search headlines"
+                                      Href="@($"news/all?q={Uri.EscapeDataString(phrase.Text)}")" />
+                        }
+                    </Rail>
+                }
+            </TimeBand>
+        }
+
+        @* ---------- By desk: a rail per desk ---------- *@
+        @{ var activeDesks = desks.Where(d => Latest(d).Count > 0).ToList(); }
+        @if (activeDesks.Count > 0)
+        {
+            <TimeBand Title="By desk" Color="var(--mx-tech)">
+                @foreach (var desk in activeDesks)
+                {
+                    var deskItems = Latest(desk).Take(4).ToList();
+                    <Rail Title="@desk.Name" Count="deskItems.Count" AllHref="@CategoryHref(desk)" AllText="All" Color="var(--mx-tech)" Parity="@DeskParityKey(desk.Name)">
+                        @foreach (var item in deskItems)
+                        {
+                            <RailStory Title="@Title(item)" Url="@item.Url" Kicker="@Source(item)" Meta="@(item.Undated ? null : Dates.Time(item.Date))" Width="190" />
+                        }
+                    </Rail>
+                }
+            </TimeBand>
+        }
+
+        @* ---------- Anytime: Opinion, In pictures ---------- *@
+        @if ((opinion is { } op1 && Latest(op1).Count > 0) || photos.Count > 0)
+        {
+            <TimeBand Title="Anytime" Color="var(--mx-world)">
+                @if (opinion is { } op && Latest(op).Count > 0)
+                {
+                    var opItems = Latest(op).Take(4).ToList();
+                    <Rail Title="Opinion" Count="opItems.Count" AllHref="@CategoryHref(op)" AllText="All" Color="var(--mx-world)" Parity="opinion">
+                        @foreach (var item in opItems)
+                        {
+                            <RailStory Title="@Title(item)" Url="@item.Url" Kicker="@Source(item)" Meta="@(item.Undated ? null : Dates.Time(item.Date))" Width="190" />
+                        }
+                    </Rail>
+                }
+                @if (photos.Count > 0)
+                {
+                    <Rail Title="In pictures" Count="photos.Count" Color="var(--mx-local)" Parity="in-pictures">
+                        @foreach (var photo in photos)
+                        {
+                            <RailStory Title="@Title(photo)" Url="@photo.Url" Image="@FeedQuery.SafeHref(photo.ImageUrl)"
+                                       Kicker="@Source(photo)" Width="190" />
+                        }
+                    </Rail>
+                }
+            </TimeBand>
+        }
+    </div>
 </div>
 
 @code {
