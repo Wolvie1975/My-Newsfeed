@@ -54,8 +54,10 @@
         : onSportsSection ? "sports"
         : onEntertainmentSection ? "entertainment"
         : onTechSection ? "tech"
+        : onWatch ? "watch"
+        : onVideos ? "videos"
         : null;
-    var stripExact = onHome || onNewsHome || onSportsHub || onEntertainmentHub || onTechHub;
+    var stripExact = onHome || onNewsHome || onSportsHub || onEntertainmentHub || onTechHub || onWatch || onVideos;
 }
 
 <div class="pub" data-page="@(onHome ? "home" : null)" data-section="@dataSection">
